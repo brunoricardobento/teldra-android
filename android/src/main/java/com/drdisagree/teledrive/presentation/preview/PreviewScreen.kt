@@ -123,6 +123,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.media.PipController
+import com.drdisagree.teledrive.core.music.MusicController
+import com.drdisagree.teledrive.core.music.MusicItems
 import com.drdisagree.teledrive.core.media.StreamingService
 import com.drdisagree.teledrive.core.media.TelegramDataSourceFactory
 import com.drdisagree.teledrive.domain.model.DriveFile
@@ -251,6 +253,19 @@ fun PreviewScreen(
         initialPage = state.initialIndex.coerceAtMost(state.files.lastIndex),
         pageCount = { state.files.size }
     )
+    // Teldra: abrir uma música entrega-a ao leitor de música (com as outras músicas
+    // da mesma lista) em vez de a tocar dentro da pré-visualização.
+    val musicController = koinInject<MusicController>()
+    val openedFile = state.files[state.initialIndex.coerceIn(0, state.files.lastIndex)]
+    if (MusicItems.isMusic(openedFile)) {
+        LaunchedEffect(openedFile.id) {
+            musicController.playFromPreview(state.files.filter(MusicItems::isMusic), openedFile.id)
+            onBack()
+        }
+        LoadingState()
+        return
+    }
+
     val pagedFile = state.files[pagerState.currentPage.coerceAtMost(state.files.lastIndex)]
     // The pager holds a snapshot, so the open row is read live and edits made elsewhere show at
     // once.

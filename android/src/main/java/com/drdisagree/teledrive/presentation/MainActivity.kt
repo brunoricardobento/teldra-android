@@ -23,6 +23,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.drdisagree.teledrive.core.common.AppNotifications
 import com.drdisagree.teledrive.core.files.PendingShare
 import com.drdisagree.teledrive.core.media.PipController
+import com.drdisagree.teledrive.core.music.MusicController
+import com.drdisagree.teledrive.core.music.MusicPlaybackService
+import com.drdisagree.teledrive.presentation.music.MusicOverlay
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.presentation.platform.LauncherIconSwitcher
 import com.drdisagree.teledrive.presentation.platform.ProvidePlatformActions
@@ -40,6 +43,8 @@ class MainActivity : FragmentActivity() {
 
     private val settingsRepository: SettingsRepository by inject()
     private val pipController: PipController by inject()
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private val musicController: MusicController by inject()
 
 
     /**
@@ -111,7 +116,13 @@ class MainActivity : FragmentActivity() {
         handleIntent(intent)
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun handleIntent(intent: Intent?) {
+        // Toque na notificação da música: abre o ecrã «A tocar».
+        if (intent?.action == MusicPlaybackService.ACTION_OPEN_NOW_PLAYING) {
+            musicController.setExpanded(true)
+            return
+        }
         val shared = sharedUris(intent)
         val sharedText = intent?.takeIf { it.action == Intent.ACTION_SEND }
             ?.getStringExtra(Intent.EXTRA_TEXT)
@@ -161,11 +172,13 @@ class MainActivity : FragmentActivity() {
         setContent {
             ProvideTvFocus {
                 ProvidePlatformActions {
-                    TeleDriveApp(
-                        pendingShare = pendingShare,
-                        notificationDestination = destination.collectAsStateWithLifecycle().value,
-                        onDestinationHandled = { destination.value = null }
-                    )
+                    MusicOverlay {
+                        TeleDriveApp(
+                            pendingShare = pendingShare,
+                            notificationDestination = destination.collectAsStateWithLifecycle().value,
+                            onDestinationHandled = { destination.value = null }
+                        )
+                    }
                 }
             }
         }

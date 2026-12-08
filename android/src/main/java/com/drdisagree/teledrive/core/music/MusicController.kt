@@ -1,0 +1,277 @@
+package com.drdisagree.teledrive.core.music
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.drdisagree.teledrive.domain.model.DriveFile
+import com.drdisagree.teledrive.domain.repository.FileRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/** O que o ecrã «A tocar» e o minileitor mostram. */
+data class MusicUiState(
+    val current: MusicTrack? = null,
+    val artworkData: ByteArray? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val shuffle: Boolean = false,
+    val repeat: RepeatMode = RepeatMode.OFF,
+    val speed: Float = 1f,
+    /** A fila «A seguir» (ainda por tocar). */
+    val upNext: List<MusicTrack> = emptyList(),
+    /** O resto da lista depois da fila, pela ordem em que vai tocar. */
+    val nextFromList: List<MusicTrack> = emptyList(),
+    val sleepTimer: SleepTimer = SleepTimer.Off,
+    val error: String? = null,
+) {
+    val hasMedia: Boolean get() = current != null
+}
+
+/**
+ * Ponte entre a app e o [MusicPlaybackService] (MediaController do Media3).
+ * Um só por app (Koin single); liga-se ao serviço na primeira utilização.
+ */
+@UnstableApi
+class MusicController(
+    private val context: Context,
+    private val store: MusicStore,
+    private val fileRepository: FileRepository,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var controller: MediaController? = null
+    private val pending = ArrayList<(MediaController) -> Unit>()
+    private var connecting = false
+
+    private val _state = MutableStateFlow(MusicUiState())
+    val state: StateFlow<MusicUiState> = _state.asStateFlow()
+
+    init {
+        scope.launch { store.sleepTimer.collect { refresh() } }
+        scope.launch { store.queue.collect { refresh() } }
+        scope.launch {
+            while (isActive) {
+                delay(250)
+                if (controller?.isPlaying == true) refreshPosition()
+            }
+        }
+    }
+
+    /** Pedido para abrir o ecrã «A tocar» (ao tocar uma música ou pela notificação). */
+    private val _expanded = MutableStateFlow(false)
+    val expanded: StateFlow<Boolean> = _expanded.asStateFlow()
+    fun setExpanded(open: Boolean) { _expanded.value = open }
+
+    /** Caminho da pasta no disco («/Música/Álbum»), para as listas .m3u8 e os .lrc. */
+    suspend fun folderPathOf(folderId: String?): String {
+        val names = ArrayList<String>()
+        var id = folderId
+        var guard = 0
+        while (id != null && guard++ < 64) {
+            val folder = fileRepository.getFolder(id) ?: break
+            names += folder.name
+            id = folder.parentId
+        }
+        return "/" + names.asReversed().joinToString("/")
+    }
+
+    /** Toca a música aberta na pré-visualização, com as outras músicas da mesma lista. */
+    fun playFromPreview(files: List<DriveFile>, startId: String) {
+        val start = files.firstOrNull { it.id == startId } ?: return
+        scope.launch {
+            val path = folderPathOf(start.folderId)
+            playFiles(files, path, startId)
+            _expanded.value = true
+        }
+    }
+
+    /** Liga-se ao serviço (se houver uma sessão gravada, o minileitor aparece logo). */
+    fun connect() = withController { }
+
+    // ------------------------------------------------------------ mandar tocar
+
+    /**
+     * Toca [files] (normalmente as músicas da pasta aberta) a começar em [startId].
+     * As outras do mesmo sítio ficam na lista, para «seguinte» e aleatório.
+     */
+    fun playFiles(files: List<DriveFile>, folderPath: String, startId: String?, shuffle: Boolean? = null) {
+        val tracks = files.filter(MusicItems::isMusic).map { MusicItems.fromFile(it, folderPath) }
+        playTracks(tracks, startId, shuffle)
+    }
+
+    fun playTracks(tracks: List<MusicTrack>, startId: String?, shuffle: Boolean? = null) {
+        if (tracks.isEmpty()) return
+        val start = tracks.indexOfFirst { it.id == startId }.coerceAtLeast(0)
+        withController { c ->
+            store.setQueue(emptyList())
+            if (shuffle != null) c.shuffleModeEnabled = shuffle
+            c.setMediaItems(tracks.map(MusicItems::toMediaItem), start, C.TIME_UNSET)
+            c.prepare()
+            c.play()
+        }
+    }
+
+    /** «Tocar a seguir»: entra logo depois da música atual. */
+    fun playNext(tracks: List<MusicTrack>) = insert(tracks, MusicStore.Insert.NEXT)
+
+    /** «Adicionar à fila»: entra no fim da fila «A seguir» (antes do resto da lista). */
+    fun addToQueue(tracks: List<MusicTrack>) = insert(tracks, MusicStore.Insert.END)
+
+    private fun insert(tracks: List<MusicTrack>, how: MusicStore.Insert) {
+        if (tracks.isEmpty()) return
+        withController { c ->
+            if (c.mediaItemCount == 0) { playTracks(tracks, null); return@withController }
+            val queue = store.queue.value
+            val index = when {
+                c.shuffleModeEnabled -> c.mediaItemCount       // a ordem aleatória põe-nas no sítio certo
+                how == MusicStore.Insert.NEXT -> c.currentMediaItemIndex + 1
+                else -> (c.currentMediaItemIndex + 1 + queue.size).coerceAtMost(c.mediaItemCount)
+            }
+            store.pendingInsert = how
+            val ids = tracks.map { it.id }
+            store.setQueue(if (how == MusicStore.Insert.NEXT) ids + queue else queue + ids)
+            c.addMediaItems(index, tracks.map(MusicItems::toMediaItem))
+            store.pendingInsert = MusicStore.Insert.END
+        }
+    }
+
+    fun removeFromUpNext(position: Int) = withController { c ->
+        val target = upcomingIndices(c).getOrNull(position) ?: return@withController
+        val id = c.getMediaItemAt(target).mediaId
+        store.setQueue(store.queue.value.toMutableList().apply { remove(id) })
+        c.removeMediaItem(target)
+    }
+
+    /** Arrastar na fila «A seguir» (só sem aleatório; com aleatório a ordem é a do aleatório). */
+    fun moveInUpNext(from: Int, to: Int) = withController { c ->
+        if (c.shuffleModeEnabled) return@withController
+        val base = c.currentMediaItemIndex + 1
+        val q = store.queue.value
+        if (from !in q.indices || to !in q.indices) return@withController
+        c.moveMediaItem(base + from, base + to)
+        store.setQueue(q.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    /** Salta para a n-ésima música do que vem a seguir (fila + lista). */
+    fun jumpTo(position: Int) = withController { c ->
+        val target = upcomingIndices(c).getOrNull(position) ?: return@withController
+        val skippedQueue = store.queue.value.size.coerceAtMost(position)
+        store.setQueue(store.queue.value.drop(skippedQueue))
+        c.seekTo(target, 0)
+        c.play()
+    }
+
+    fun togglePlay() = withController { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
+    fun next() = withController { it.seekToNext() }
+    /** Como no Spotify: depois de 3 s recomeça a música; antes disso vai para a anterior. */
+    fun previous() = withController { it.seekToPrevious() }
+    fun seekTo(ms: Long) = withController { it.seekTo(ms) }
+    fun seekBy(deltaMs: Long) = withController { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) }
+    fun setShuffle(on: Boolean) = withController { it.shuffleModeEnabled = on }
+    fun cycleRepeat() = withController { c ->
+        c.repeatMode = when (c.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+    fun setSpeed(speed: Float) = withController { it.setPlaybackSpeed(speed) }
+    fun stop() = withController { c -> c.stop(); c.clearMediaItems(); store.setQueue(emptyList()) }
+
+    fun setSleepTimer(timer: SleepTimer) = store.setSleepTimer(timer)
+    fun sleepInMinutes(minutes: Int) = store.setSleepTimer(SleepTimer.inMinutes(System.currentTimeMillis(), minutes))
+
+    fun setExcludedFromShuffle(trackId: String, excluded: Boolean) = store.updateSettings { s ->
+        s.copy(shuffleExcluded = if (excluded) s.shuffleExcluded + trackId else s.shuffleExcluded - trackId)
+    }
+
+    // ------------------------------------------------------------ estado
+
+    private fun upcomingIndices(c: Player): List<Int> {
+        val out = ArrayList<Int>()
+        val timeline = c.currentTimeline
+        if (timeline.isEmpty) return out
+        var idx = c.currentMediaItemIndex
+        val repeat = if (c.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else c.repeatMode
+        while (out.size < timeline.windowCount - 1) {
+            idx = timeline.getNextWindowIndex(idx, repeat, c.shuffleModeEnabled)
+            if (idx == C.INDEX_UNSET || idx == c.currentMediaItemIndex) break
+            out += idx
+        }
+        return out
+    }
+
+    private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) = refresh()
+    }
+
+    private fun refresh() {
+        val c = controller ?: return
+        val item = c.currentMediaItem
+        val upcoming = upcomingIndices(c).map { MusicItems.trackOf(c.getMediaItemAt(it)) }
+        val queued = store.queue.value.size.coerceAtMost(upcoming.size)
+        _state.value = MusicUiState(
+            current = item?.let { MusicItems.trackOf(it, c.mediaMetadata) },
+            artworkData = c.mediaMetadata.artworkData,
+            isPlaying = c.isPlaying,
+            isBuffering = c.playbackState == Player.STATE_BUFFERING,
+            positionMs = c.currentPosition.coerceAtLeast(0),
+            durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: (item?.mediaMetadata?.durationMs ?: 0),
+            shuffle = c.shuffleModeEnabled,
+            repeat = when (c.repeatMode) {
+                Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                else -> RepeatMode.OFF
+            },
+            speed = c.playbackParameters.speed,
+            upNext = upcoming.take(queued),
+            nextFromList = upcoming.drop(queued),
+            sleepTimer = store.sleepTimer.value,
+            error = c.playerError?.localizedMessage,
+        )
+    }
+
+    private fun refreshPosition() {
+        val c = controller ?: return
+        _state.value = _state.value.copy(
+            positionMs = c.currentPosition.coerceAtLeast(0),
+            durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: _state.value.durationMs,
+        )
+    }
+
+    private fun withController(action: (MediaController) -> Unit) {
+        controller?.let { action(it); return }
+        pending += action
+        if (connecting) return
+        connecting = true
+        val token = SessionToken(context, ComponentName(context, MusicPlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener({
+            connecting = false
+            val c = runCatching { future.get() }.getOrNull() ?: run { pending.clear(); return@addListener }
+            controller = c
+            c.addListener(listener)
+            val todo = pending.toList(); pending.clear()
+            todo.forEach { it(c) }
+            refresh()
+        }, ContextCompat.getMainExecutor(context))
+    }
+}
+
+/** Para os ecrãs: texto «artista · álbum» de uma música. */
+fun MusicTrack.subtitle(): String = listOfNotNull(artist?.takeIf { it.isNotBlank() }, album?.takeIf { it.isNotBlank() })
+    .joinToString(" · ")
+

@@ -1,0 +1,13 @@
+package com.drdisagree.teledrive.core.music
+
+import androidx.media3.common.util.UnstableApi
+import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.module
+
+@UnstableApi
+val musicModule = module {
+    single { MusicStore(androidContext()) }
+    single { MusicDataSourceFactory(get(), get(), get()) }
+    single { MusicController(androidContext(), get(), get()) }
+    single { LyricsLoader(get(), get()) }
+}

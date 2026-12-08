@@ -7,6 +7,7 @@ import com.drdisagree.teledrive.core.files.filesModule
 import com.drdisagree.teledrive.core.files.sharedFilesModule
 import com.drdisagree.teledrive.core.logging.debugLogModule
 import com.drdisagree.teledrive.core.media.mediaModule
+import com.drdisagree.teledrive.core.music.musicModule
 import com.drdisagree.teledrive.core.network.networkModule
 import com.drdisagree.teledrive.core.power.powerModule
 import com.drdisagree.teledrive.core.permissions.permissionsModule
@@ -31,6 +32,7 @@ val appModules = listOf(
     dispatchersModule,
     filesModule,
     mediaModule,
+    musicModule,
     networkModule,
     powerModule,
     permissionsModule,

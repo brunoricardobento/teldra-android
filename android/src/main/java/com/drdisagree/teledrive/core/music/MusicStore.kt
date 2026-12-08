@@ -1,0 +1,96 @@
+package com.drdisagree.teledrive.core.music
+
+import android.content.Context
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Tudo o que o leitor de música guarda no telemóvel, em JSON dentro de
+ * files/musica/: definições, fila para retomar, posições de áudios longos e
+ * histórico. Partilhado (Koin single) entre o serviço de reprodução e o ecrã.
+ */
+class MusicStore(context: Context) {
+
+    private val dir = File(context.filesDir, "musica").apply { mkdirs() }
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+
+    private val _settings = MutableStateFlow(read("definicoes.json", MusicSettings.serializer()) ?: MusicSettings())
+    val settings: StateFlow<MusicSettings> = _settings.asStateFlow()
+
+    private val _sleepTimer = MutableStateFlow<SleepTimer>(SleepTimer.Off)
+    /** O temporizador não se grava: ao reabrir a app começa sempre desligado. */
+    val sleepTimer: StateFlow<SleepTimer> = _sleepTimer.asStateFlow()
+
+    var resume: ResumePositions = read("posicoes.json", ResumePositions.serializer()) ?: ResumePositions()
+        private set
+
+    private val _history = MutableStateFlow(read("historico.json", ListeningHistory.serializer()) ?: ListeningHistory())
+    val history: StateFlow<ListeningHistory> = _history.asStateFlow()
+
+    fun updateSettings(change: (MusicSettings) -> MusicSettings) {
+        val next = change(_settings.value)
+        _settings.value = next
+        write("definicoes.json", MusicSettings.serializer(), next)
+    }
+
+    fun setSleepTimer(timer: SleepTimer) { _sleepTimer.value = timer }
+
+    /** Ids das músicas da fila «A seguir» que ainda não tocaram, pela ordem. */
+    private val _queue = MutableStateFlow<List<String>>(emptyList())
+    val queue: StateFlow<List<String>> = _queue.asStateFlow()
+
+    fun setQueue(ids: List<String>) { _queue.value = ids }
+
+    enum class Insert { NEXT, END }
+
+    /** Como entra a próxima música acrescentada (lido pela ordem aleatória). */
+    @Volatile var pendingInsert: Insert = Insert.END
+
+    fun saveSession(session: SavedSession) = write("sessao.json", SavedSession.serializer(), session)
+
+    fun loadSession(): SavedSession? = read("sessao.json", SavedSession.serializer())
+
+    fun recordPosition(track: MusicTrack, positionMs: Long, speed: Float) {
+        val next = resume.record(track, positionMs, speed, System.currentTimeMillis())
+        if (next !== resume) {
+            resume = next
+            write("posicoes.json", ResumePositions.serializer(), next)
+        }
+    }
+
+    fun recordPlay(trackId: String) {
+        val next = _history.value.record(trackId, System.currentTimeMillis())
+        _history.value = next
+        write("historico.json", ListeningHistory.serializer(), next)
+    }
+
+    private fun <T> read(name: String, serializer: KSerializer<T>): T? = runCatching {
+        File(dir, name).takeIf { it.exists() }?.readText()?.let { json.decodeFromString(serializer, it) }
+    }.getOrNull()
+
+    private fun <T> write(name: String, serializer: KSerializer<T>, value: T) {
+        runCatching {
+            val tmp = File(dir, "$name.tmp")
+            tmp.writeText(json.encodeToString(serializer, value))
+            tmp.renameTo(File(dir, name))
+        }
+    }
+}
+
+/** A lista que estava a tocar, para «retomar onde ficaste» depois de fechar a app. */
+@Serializable
+data class SavedSession(
+    val tracks: List<MusicTrack>,
+    val index: Int,
+    val positionMs: Long,
+    val shuffle: Boolean,
+    val repeat: RepeatMode,
+    /** Quantas músicas a seguir à atual vieram da fila «A seguir». */
+    val queuedAfterCurrent: Int = 0,
+    val queue: List<String> = emptyList(),
+)
