@@ -162,6 +162,11 @@ fun AppNavHost(
                 )
             }
         }
+        composable<Route.Music> {
+            UnderBottomBar {
+                LocalPlatformScreens.current.Music()
+            }
+        }
         composable<Route.GalleryAlbum> {
             UnderBottomBar {
                 GalleryScreen(

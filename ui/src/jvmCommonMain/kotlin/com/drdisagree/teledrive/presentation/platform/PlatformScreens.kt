@@ -7,6 +7,10 @@ interface PlatformScreens {
 
     @Composable
     fun Preview(onBack: () -> Unit, onEditNote: (String, String) -> Unit)
+
+    /** Teldra: separador Música (biblioteca e leitor). */
+    @Composable
+    fun Music()
 }
 
 val LocalPlatformScreens = staticCompositionLocalOf<PlatformScreens> {

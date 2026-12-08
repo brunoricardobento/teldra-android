@@ -72,6 +72,7 @@
 	<!-- Bottom navigation -->
     <string name="nav_files">File</string>
     <string name="nav_gallery">Galleria</string>
+    <string name="nav_music">Musica</string>
     <string name="nav_home">Home</string>
     <string name="nav_settings">Impostazioni</string>
 

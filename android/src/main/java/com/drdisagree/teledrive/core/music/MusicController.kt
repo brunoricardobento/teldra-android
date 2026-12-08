@@ -223,8 +223,10 @@ class MusicController(
         val item = c.currentMediaItem
         val upcoming = upcomingIndices(c).map { MusicItems.trackOf(c.getMediaItemAt(it)) }
         val queued = store.queue.value.size.coerceAtMost(upcoming.size)
+        val current = item?.let { MusicItems.trackOf(it, c.mediaMetadata) }
+        current?.let(store::rememberTags)
         _state.value = MusicUiState(
-            current = item?.let { MusicItems.trackOf(it, c.mediaMetadata) },
+            current = current,
             artworkData = c.mediaMetadata.artworkData,
             isPlaying = c.isPlaying,
             isBuffering = c.playbackState == Player.STATE_BUFFERING,

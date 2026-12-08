@@ -32,6 +32,18 @@ class MusicStore(context: Context) {
     private val _history = MutableStateFlow(read("historico.json", ListeningHistory.serializer()) ?: ListeningHistory())
     val history: StateFlow<ListeningHistory> = _history.asStateFlow()
 
+    /** Etiquetas lidas de cada música quando tocou (artista, álbum…), para a biblioteca. */
+    private val _tags = MutableStateFlow(read("etiquetas.json", TagCache.serializer())?.tracks ?: emptyMap())
+    val tags: StateFlow<Map<String, MusicTrack>> = _tags.asStateFlow()
+
+    fun rememberTags(track: MusicTrack) {
+        if (track.artist == null && track.album == null && track.genre == null) return
+        if (_tags.value[track.id] == track) return
+        val next = _tags.value + (track.id to track)
+        _tags.value = next
+        write("etiquetas.json", TagCache.serializer(), TagCache(next))
+    }
+
     fun updateSettings(change: (MusicSettings) -> MusicSettings) {
         val next = change(_settings.value)
         _settings.value = next
@@ -81,6 +93,9 @@ class MusicStore(context: Context) {
         }
     }
 }
+
+@Serializable
+data class TagCache(val tracks: Map<String, MusicTrack> = emptyMap())
 
 /** A lista que estava a tocar, para «retomar onde ficaste» depois de fechar a app. */
 @Serializable

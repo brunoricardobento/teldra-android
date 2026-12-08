@@ -5,9 +5,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -15,6 +17,7 @@ import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.nav_files
 import com.drdisagree.teledrive.resources.nav_gallery
 import com.drdisagree.teledrive.resources.nav_home
+import com.drdisagree.teledrive.resources.nav_music
 import com.drdisagree.teledrive.resources.nav_settings
 
 enum class TopLevelDestination(
@@ -31,5 +34,6 @@ enum class TopLevelDestination(
         Icons.AutoMirrored.Filled.InsertDriveFile
     ),
     GALLERY(Route.Gallery, Res.string.nav_gallery, Icons.Outlined.Photo, Icons.Filled.Photo),
+    MUSIC(Route.Music, Res.string.nav_music, Icons.Outlined.MusicNote, Icons.Filled.MusicNote),
     SETTINGS(Route.Settings, Res.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings)
 }

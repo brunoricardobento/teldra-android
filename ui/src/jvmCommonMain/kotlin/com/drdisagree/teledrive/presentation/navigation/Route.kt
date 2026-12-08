@@ -19,6 +19,10 @@ sealed interface Route {
     @Serializable
     data object Gallery : Route
 
+    /** Teldra: separador Música. */
+    @Serializable
+    data object Music : Route
+
     @Serializable
     data class GalleryAlbum(val folderId: String?, val title: String) : Route
 

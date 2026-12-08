@@ -10,4 +10,5 @@ val musicModule = module {
     single { MusicDataSourceFactory(get(), get(), get()) }
     single { MusicController(androidContext(), get(), get()) }
     single { LyricsLoader(get(), get()) }
+    single { MusicLibraryRepository(get(), get(), get(), get(), androidContext()) }
 }

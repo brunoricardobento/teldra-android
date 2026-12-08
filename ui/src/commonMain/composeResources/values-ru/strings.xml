@@ -100,6 +100,7 @@
     <!-- Bottom navigation -->
     <string name="nav_files">Файлы</string>
     <string name="nav_gallery">Галерея</string>
+    <string name="nav_music">Музыка</string>
     <string name="nav_home">Главная</string>
     <string name="nav_settings">Настройки</string>
 

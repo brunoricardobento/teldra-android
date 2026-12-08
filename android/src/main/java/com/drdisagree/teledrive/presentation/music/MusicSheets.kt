@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,13 +29,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,11 +50,13 @@ import androidx.media3.common.util.UnstableApi
 import com.drdisagree.teledrive.core.music.LrcLyrics
 import com.drdisagree.teledrive.core.music.LyricsLoader
 import com.drdisagree.teledrive.core.music.MusicController
+import com.drdisagree.teledrive.core.music.MusicLibraryRepository
 import com.drdisagree.teledrive.core.music.MusicTrack
 import com.drdisagree.teledrive.core.music.MusicUiState
 import com.drdisagree.teledrive.core.music.ResumePositions
 import com.drdisagree.teledrive.core.music.SleepTimer
 import com.drdisagree.teledrive.core.music.subtitle
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 // ------------------------------------------------------------------ fila
@@ -64,8 +70,39 @@ import org.koin.compose.koinInject
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 internal fun QueueSheet(state: MusicUiState, music: MusicController, excluded: Set<String>, onDismiss: () -> Unit) {
+    val repo = koinInject<MusicLibraryRepository>()
+    val scope = rememberCoroutineScope()
+    var saveDialog by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf<String?>(null) }
+    if (saveDialog) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { saveDialog = false },
+            title = { Text("Guardar como lista") },
+            text = {
+                Column {
+                    Text("Fica em /Listas no disco, como .m3u8 (abre também no PC).", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Nome") })
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    val all = listOfNotNull(state.current) + state.upNext + state.nextFromList
+                    saveDialog = false
+                    scope.launch { saved = if (repo.save(name, all)) "Lista «${name.trim()}» guardada" else "Não foi possível guardar a lista" }
+                }) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { saveDialog = false }) { Text("Cancelar") } },
+        )
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(saved ?: "Fila", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                    TextButton(onClick = { saveDialog = true }) { Text("Guardar como lista") }
+                }
+            }
             state.current?.let { cur ->
                 item { Header("A tocar") }
                 item { TrackRow(cur, highlighted = true) }
