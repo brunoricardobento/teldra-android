@@ -16,7 +16,8 @@ fun TeleDriveTheme(
     themeStyle: ThemeStyle = ThemeStyle.VIBRANT,
     content: @Composable () -> Unit
 ) {
-    val useSystem = themeColor == null || themeColor == ThemeColor.AUTO
+    // Teldra: sem escolha feita usa o azul do Teldra; as cores do sistema só com «Automático».
+    val useSystem = themeColor == ThemeColor.AUTO
     val colorScheme = (if (useSystem) platformColorScheme(darkTheme) else null)
         ?: rememberDynamicColorScheme(
             seedColor = (themeColor ?: ThemeColor.BLUE).seedColor,

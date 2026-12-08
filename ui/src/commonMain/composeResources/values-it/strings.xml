@@ -1,6 +1,6 @@
 <resources>
     <!-- App-wide -->
-	<string name="app_name">TeleDrive</string>
+	<string name="app_name">Teldra</string>
     <string name="app_backed_up">Salvato</string>
     <string name="app_drive_recreated">Il tuo drive è stato eliminato su Telegram, pertanto ne è stato creato uno nuovo e vuoto</string>
     <string name="app_no_results">Nessun risultato</string>
@@ -144,8 +144,8 @@
 
     <!-- App lock -->
     <string name="lock_no_screen_lock">Il blocco schermo non è disponibile su questo dispositivo. Sblocco in corso.</string>
-    <string name="lock_prompt_title">Sblocca TeleDrive</string>
-    <string name="lock_screen_title">TeleDrive è bloccato</string>
+    <string name="lock_prompt_title">Sblocca Teldra</string>
+    <string name="lock_screen_title">Teldra è bloccato</string>
     <string name="lock_too_many_attempts">Troppi tentativi. Riprova più tardi.</string>
     <string name="lock_unlock">Sblocca</string>
     <string name="session_broken_action">Accedi di nuovo</string>
@@ -174,7 +174,7 @@
     <string name="onboarding_api_id">API ID</string>
     <string name="onboarding_api_id_number">L\'API ID deve essere un numero</string>
     <string name="onboarding_choose_api_dev_tools">Seleziona "API development tools" e crea un\'app. Puoi usare qualsiasi nome.</string>
-    <string name="onboarding_copy_api_keys">Copia l\'api_id e l\'api_hash in TeleDrive.</string>
+    <string name="onboarding_copy_api_keys">Copia l\'api_id e l\'api_hash in Teldra.</string>
     <string name="onboarding_get_api_keys">Ottieni le tue chiavi API</string>
     <string name="onboarding_my_telegram_org">my.telegram.org</string>
     <string name="onboarding_one_time_setup_keys">Configurazione una tantum. Le tue chiavi rimangono su questo dispositivo, crittografate.</string>
@@ -238,7 +238,7 @@
     <string name="onboarding_allow_media">Consenti l\'accesso ai file multimediali</string>
     <string name="onboarding_files_access_covers_documents">L\'accesso a tutti i file include documenti, download e le cartelle della scheda SD. Senza di esso, non è possibile eseguire il backup di tali cartelle.</string>
     <string name="onboarding_storage_access">Accesso all\'archiviazione</string>
-    <string name="onboarding_teledrive_needs_media_files">TeleDrive necessita dell\'accesso ai tuoi file multimediali e agli altri file per effettuarne il backup, e alle notifiche per mostrare l\'avanzamento dei trasferimenti.</string>
+    <string name="onboarding_teledrive_needs_media_files">Teldra necessita dell\'accesso ai tuoi file multimediali e agli altri file per effettuarne il backup, e alle notifiche per mostrare l\'avanzamento dei trasferimenti.</string>
 
     <!-- Onboarding: drive setup -->
     <string name="onboarding_channel_files_in_channel">%1$d file in questo canale</string>
@@ -592,7 +592,7 @@
 	
 	<!-- Drives and channels -->
     <string name="channels_channel_container">contenitore del canale</string>
-    <string name="channels_create_one_teledrive_store">Creane uno e TeleDrive memorizzerà i tuoi file in quel canale privato.</string>
+    <string name="channels_create_one_teledrive_store">Creane uno e Teldra memorizzerà i tuoi file in quel canale privato.</string>
     <string name="channels_creates_private_channel_account">Crea un canale privato nel tuo account. Il nome ti aiuta a distinguere i vari drive.</string>
     <string name="channels_creating_drive">Creazione del drive</string>
     <string name="channels_delete_confirm_hint">Digita %1$s per confermare</string>
@@ -764,7 +764,7 @@
     <string name="settings_color_style">Stile colore</string>
     <string name="settings_color_style_system">Segue i colori di sistema</string>
     <string name="settings_app_icon_note_android">Alcuni launcher rimuovono la scorciatoia dalla schermata Home quando l'icona cambia.</string>
-    <string name="settings_app_icon_note_desktop">Cambia l'icona della finestra e della barra delle applicazioni mentre TeleDrive è in esecuzione.</string>
+    <string name="settings_app_icon_note_desktop">Cambia l'icona della finestra e della barra delle applicazioni mentre Teldra è in esecuzione.</string>
     <string name="language_system">Predefinito di sistema</string>
     <string name="language_english">Inglese</string>
     <string name="language_russian">Russo</string>
@@ -879,9 +879,9 @@
     <!-- Permissions -->
     <string name="permission_all_files_rationale">Necessario per eseguire il backup di documenti, download e cartelle della scheda SD</string>
     <string name="permission_all_files_title">Accesso a tutti i file</string>
-    <string name="permission_battery_rationale">Consente il caricamento e la sincronizzazione anche dopo la chiusura di TeleDrive</string>
+    <string name="permission_battery_rationale">Consente il caricamento e la sincronizzazione anche dopo la chiusura di Teldra</string>
     <string name="permission_battery_title">Utilizzo della batteria senza restrizioni</string>
-    <string name="permission_missing_message">TeleDrive non può leggere %1$s senza la tua autorizzazione.</string>
+    <string name="permission_missing_message">Teldra non può leggere %1$s senza la tua autorizzazione.</string>
     <string name="permission_not_allowed">​​Non consentito · %1$s</string>
     <string name="permission_notifications_rationale">Mostra l\'avanzamento dei trasferimenti e del backup</string>
     <string name="permission_notifications_title">Notifiche</string>

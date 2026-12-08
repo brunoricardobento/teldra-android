@@ -1,6 +1,6 @@
 <resources>
     <!-- App-wide -->
-    <string name="app_name">TeleDrive</string>
+    <string name="app_name">Teldra</string>
     <string name="app_backed_up">Dicadangkan</string>
     <string name="app_drive_recreated">Drive Anda telah dihapus di Telegram, sehingga drive kosong baru telah dibuat</string>
     <string name="app_no_results">Tidak ada hasil</string>
@@ -133,8 +133,8 @@
 
     <!-- App lock -->
     <string name="lock_no_screen_lock">Kunci layar tidak tersedia di perangkat ini. Aplikasi akan terbuka.</string>
-    <string name="lock_prompt_title">Buka kunci TeleDrive</string>
-    <string name="lock_screen_title">TeleDrive terkunci</string>
+    <string name="lock_prompt_title">Buka kunci Teldra</string>
+    <string name="lock_screen_title">Teldra terkunci</string>
     <string name="lock_too_many_attempts">Terlalu banyak percobaan. Coba lagi nanti.</string>
     <string name="lock_unlock">Buka kunci</string>
     <string name="session_broken_action">Masuk kembali</string>
@@ -163,7 +163,7 @@
     <string name="onboarding_api_id">API ID</string>
     <string name="onboarding_api_id_number">API ID harus berupa angka</string>
     <string name="onboarding_choose_api_dev_tools">Pilih "API development tools" dan buat aplikasi. Gunakan nama apa saja.</string>
-    <string name="onboarding_copy_api_keys">Salin api_id dan api_hash ke TeleDrive.</string>
+    <string name="onboarding_copy_api_keys">Salin api_id dan api_hash ke Teldra.</string>
     <string name="onboarding_get_api_keys">Dapatkan kunci API Anda</string>
     <string name="onboarding_my_telegram_org">my.telegram.org</string>
     <string name="onboarding_one_time_setup_keys">Pengaturan sekali saja. Kunci Anda tersimpan secara lokal dan terenkripsi.</string>
@@ -227,7 +227,7 @@
     <string name="onboarding_allow_media">Izinkan akses ke media</string>
     <string name="onboarding_files_access_covers_documents">Akses ke semua file mencakup dokumen, unduhan, dan kartu SD. Tanpa izin ini, folder tersebut tidak dapat dicadangkan.</string>
     <string name="onboarding_storage_access">Akses penyimpanan</string>
-    <string name="onboarding_teledrive_needs_media_files">TeleDrive memerlukan izin akses file dan media untuk mencadangkannya, serta notifikasi untuk menampilkan progres transfer.</string>
+    <string name="onboarding_teledrive_needs_media_files">Teldra memerlukan izin akses file dan media untuk mencadangkannya, serta notifikasi untuk menampilkan progres transfer.</string>
 
     <!-- Onboarding: drive setup -->
     <string name="onboarding_channel_files_in_channel">%1$d file di channel ini</string>
@@ -587,7 +587,7 @@
 
     <!-- Drives and channels -->
     <string name="channels_channel_container">channel-container</string>
-    <string name="channels_create_one_teledrive_store">Buat sebuah drive dan TeleDrive akan menyimpan file Anda di channel pribadi tersebut.</string>
+    <string name="channels_create_one_teledrive_store">Buat sebuah drive dan Teldra akan menyimpan file Anda di channel pribadi tersebut.</string>
     <string name="channels_creates_private_channel_account">Membuat sebuah channel Telegram pribadi di akun Anda. Penamaan membantu Anda membedakan berbagai drive Anda.</string>
     <string name="channels_creating_drive">Membuat drive</string>
     <string name="channels_delete_confirm_hint">Ketik %1$s untuk mengonfirmasi</string>
@@ -759,7 +759,7 @@
     <string name="settings_color_style">Gaya warna</string>
     <string name="settings_color_style_system">Mengikuti warna sistem</string>
     <string name="settings_app_icon_note_android">Beberapa launcher menghapus pintasan layar utama saat ikon diganti.</string>
-    <string name="settings_app_icon_note_desktop">Mengganti ikon jendela dan taskbar selama TeleDrive berjalan.</string>
+    <string name="settings_app_icon_note_desktop">Mengganti ikon jendela dan taskbar selama Teldra berjalan.</string>
     <string name="language_system">Sistem Default</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
@@ -874,9 +874,9 @@
     <!-- Permissions -->
     <string name="permission_all_files_rationale">Wajib diizinkan untuk mencadangkan Dokumen, Unduhan, dan folder di Kartu SD</string>
     <string name="permission_all_files_title">Akses Semua File</string>
-    <string name="permission_battery_rationale">Menjaga proses unggah dan sinkronisasi tetap berjalan walau aplikasi TeleDrive ditutup</string>
+    <string name="permission_battery_rationale">Menjaga proses unggah dan sinkronisasi tetap berjalan walau aplikasi Teldra ditutup</string>
     <string name="permission_battery_title">Penggunaan baterai tak dibatasi (unrestricted)</string>
-    <string name="permission_missing_message">TeleDrive tidak dapat membaca %1$s Anda tanpa izin akses.</string>
+    <string name="permission_missing_message">Teldra tidak dapat membaca %1$s Anda tanpa izin akses.</string>
     <string name="permission_not_allowed">Tidak Diizinkan \u00b7 %1$s</string>
     <string name="permission_notifications_rationale">Menampilkan progres transfer dan status cadangan di bilah notifikasi</string>
     <string name="permission_notifications_title">Notifikasi</string>
