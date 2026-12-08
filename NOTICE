@@ -1,0 +1,15 @@
+Teldra para Android
+Copyright 2026 Bruno Bento
+
+Este produto é derivado do TeleDrive (https://github.com/Mahmud0808/TeleDrive),
+Copyright Mahmud0808 (DrDisagree), distribuído sob a Licença Apache 2.0.
+O texto da licença está no ficheiro LICENSE.
+
+Alterações em relação ao TeleDrive (a lista completa está no histórico git,
+a partir do commit «Teldra: nome, ícone e identificador próprios»):
+- nome da app «Teldra», ícone próprio e identificador
+  io.github.brunoricardobento.teldra (instala-se ao lado do TeleDrive);
+- compilação automática só para Android, com chave de teste própria.
+
+«TeleDrive» é o nome do projeto original; o Teldra não é afiliado nem
+apoiado pelo seu autor.

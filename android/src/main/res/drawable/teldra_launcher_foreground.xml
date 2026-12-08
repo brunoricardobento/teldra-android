@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «T» branco do Teldra, centrado na zona segura (66 dp) do ícone adaptativo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M36,36 L72,36 Q74,36 74,38 L74,43 Q74,45 72,45 L58.5,45 L58.5,70 Q58.5,72 56.5,72 L51.5,72 Q49.5,72 49.5,70 L49.5,45 L36,45 Q34,45 34,43 L34,38 Q34,36 36,36 Z" />
+</vector>
