@@ -54,3 +54,45 @@ jobs:
           name: Teldra-android
           path: android/build/outputs/apk/debug/*-universal-debug.apk
           if-no-files-found: error
+
+  # Emulador Android (sem conta do Telegram): instala a app, toca músicas de
+  # teste pelo leitor real e guarda capturas de ecrã no artefacto «Teldra-emulador».
+  emulador:
+    name: Emulador
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Ativar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Compilar a app e os testes
+        run: ./gradlew :android:assembleDebug :android:assembleDebugAndroidTest -PsplitAbis=false -Pabi=x86_64
+
+      - name: Testar no emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/teste-emulador.sh
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Teldra-emulador
+          path: emulador/
+          if-no-files-found: warn
