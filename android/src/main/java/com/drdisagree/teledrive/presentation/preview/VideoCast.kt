@@ -81,7 +81,19 @@ class VideoCastState {
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun rememberVideoCast(fileId: String, title: String, player: Player?, isActivePage: Boolean): VideoCastState {
+fun rememberVideoCast(
+    fileId: String,
+    title: String,
+    player: Player?,
+    isActivePage: Boolean,
+    /** Ficheiros fora do disco do Telegram (Google Drive): nome e legendas (id, nome). */
+    fileName: String? = null,
+    subtitles: List<Pair<String, String>>? = null,
+    /** Outro leitor (VLC): posição, pausa e retomar no telemóvel. */
+    localPosition: (() -> Long)? = null,
+    onLocalPause: (() -> Unit)? = null,
+    onLocalResume: ((Long) -> Unit)? = null,
+): VideoCastState {
     val context = LocalContext.current
     val state = remember(fileId) { VideoCastState() }
     val server = koinInject<CastStreamServer>()
@@ -89,6 +101,9 @@ fun rememberVideoCast(fileId: String, title: String, player: Player?, isActivePa
     val sidecars = koinInject<SidecarSubtitles>()
     val active by rememberUpdatedState(isActivePage)
     val localPlayer by rememberUpdatedState(player)
+    val position by rememberUpdatedState(localPosition)
+    val pause by rememberUpdatedState(onLocalPause)
+    val resume by rememberUpdatedState(onLocalResume)
     val cast = remember { runCatching { Cast.getSingletonInstance(context) }.getOrNull() }
 
     DisposableEffect(cast, fileId) {
@@ -105,7 +120,9 @@ fun rememberVideoCast(fileId: String, title: String, player: Player?, isActivePa
             override fun onSessionResumeFailed(session: CastSession, error: Int) {}
 
             fun stopped() {
-                if (state.loaded) localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
+                if (state.loaded) {
+                    resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
+                }
                 state.session = null
                 state.loaded = false
             }
@@ -120,21 +137,26 @@ fun rememberVideoCast(fileId: String, title: String, player: Player?, isActivePa
         if (!isActivePage || state.loaded) return@LaunchedEffect
         // Dá tempo ao leitor de música de largar o aparelho, se lá estava.
         delay(1200)
-        val file = files.getFile(fileId) ?: return@LaunchedEffect
-        val url = server.urlFor(fileId, file.name) ?: return@LaunchedEffect
-        val subs = sidecars.find(fileId).filter { it.name.endsWith(".srt", true) || it.name.endsWith(".vtt", true) }
-        val tracks = subs.mapIndexedNotNull { i, s ->
-            val vtt = server.subtitleUrlFor(s.fileId) ?: return@mapIndexedNotNull null
+        val name = fileName ?: files.getFile(fileId)?.name ?: return@LaunchedEffect
+        val fileMime = if (fileName != null) "" else files.getFile(fileId)?.mimeType.orEmpty()
+        val url = server.urlFor(fileId, name) ?: return@LaunchedEffect
+        // (id, nome do ficheiro, nome mostrado, língua); o recetor só mostra WebVTT (o .srt é convertido).
+        val subs = (subtitles?.map { (id, n) -> listOf(id, n, n, n.substringBeforeLast('.').substringAfterLast('.', "").takeIf { it.length in 2..3 }) }
+            ?: sidecars.find(fileId).map { listOf(it.fileId, it.name, it.label, it.language) })
+            .filter { it[1]!!.endsWith(".srt", true) || it[1]!!.endsWith(".vtt", true) }
+            .map { Triple(it[0]!!, it[2]!!, it[3]) }
+        val tracks = subs.mapIndexedNotNull { i, (subId, label, lang) ->
+            val vtt = server.subtitleUrlFor(subId) ?: return@mapIndexedNotNull null
             MediaTrack.Builder(i + 1L, MediaTrack.TYPE_TEXT)
-                .setName(s.label)
+                .setName(label)
                 .setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
                 .setContentId(vtt)
                 .setContentType("text/vtt")
-                .setLanguage(s.language ?: "und")
+                .setLanguage(lang ?: "und")
                 .build()
         }
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply { putString(MediaMetadata.KEY_TITLE, title) }
-        val mime = file.mimeType.takeIf { it.startsWith("video/") } ?: CastMime.of(file.name)
+        val mime = fileMime.takeIf { it.startsWith("video/") } ?: CastMime.of(name)
         val info = MediaInfo.Builder(url)
             .setContentUrl(url)
             .setContentType(mime)
@@ -145,11 +167,11 @@ fun rememberVideoCast(fileId: String, title: String, player: Player?, isActivePa
         val request = MediaLoadRequestData.Builder()
             .setMediaInfo(info)
             .setAutoplay(true)
-            .setCurrentTime(localPlayer?.currentPosition ?: 0L)
+            .setCurrentTime(position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
             .apply { if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(1L)) }
             .build()
         session.remoteMediaClient?.load(request)
-        localPlayer?.pause()
+        pause?.invoke() ?: localPlayer?.pause()
         state.loaded = true
     }
 

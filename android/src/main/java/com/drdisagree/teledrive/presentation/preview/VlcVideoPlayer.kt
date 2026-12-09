@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -124,6 +125,22 @@ fun VlcVideoPlayer(
         if (controls && playing) { delay(3500); controls = false }
     }
 
+    // Chromecast (só para os vídeos do Google Drive; os do Telegram já o têm no leitor normal).
+    val castEnabled = fileName != null && remember {
+        runCatching { androidx.media3.cast.Cast.getSingletonInstance(context).castContextLoadFailure == null }.getOrDefault(false)
+    }
+    val castState = if (castEnabled) rememberVideoCast(
+        fileId = fileId,
+        title = fileName.orEmpty().substringBeforeLast('.'),
+        player = null,
+        isActivePage = isActivePage,
+        fileName = fileName,
+        subtitles = subtitles,
+        localPosition = { player.time.coerceAtLeast(0) },
+        onLocalPause = { player.pause() },
+        onLocalResume = { ms -> player.setTime(ms); player.play() },
+    ) else null
+
     Box(
         modifier
             .fillMaxSize()
@@ -133,11 +150,17 @@ fun VlcVideoPlayer(
         AndroidView(factory = { VLCVideoLayout(it).also { v -> layout = v } }, modifier = Modifier.fillMaxSize())
 
         if (controls) {
-            Text(
-                "VLC",
-                color = Color.White.copy(alpha = 0.6f),
-                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
+            ) {
+                Text("VLC", color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(horizontal = 8.dp))
+                if (castEnabled) {
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                        androidx.media3.cast.MediaRouteButton()
+                    }
+                }
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -186,6 +209,7 @@ fun VlcVideoPlayer(
                 }
             }
         }
+        castState?.takeIf { it.casting }?.let { VideoCastOverlay(it, Modifier.matchParentSize()) }
     }
 }
 
