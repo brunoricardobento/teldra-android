@@ -22,6 +22,8 @@ jobs:
   android:
     name: Android
     runs-on: ubuntu-latest
+    permissions:
+      contents: write          # para publicar o APK como release
     steps:
       - uses: actions/checkout@v7
 
@@ -54,6 +56,22 @@ jobs:
           name: Teldra-android
           path: android/build/outputs/apk/debug/*-universal-debug.apk
           if-no-files-found: error
+
+      # Release com o .apk solto: link direto para abrir no telemóvel,
+      # https://github.com/brunoricardobento/teldra-android/releases/latest/download/Teldra.apk
+      # Ficam só as 5 mais recentes.
+      - name: Publicar como release (link direto)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(ls android/build/outputs/apk/debug/*-universal-debug.apk | head -1)" Teldra.apk
+          TAG="apk-${{ github.run_number }}"
+          MSG="$(git log -1 --format=%s ${{ github.sha }})"
+          gh release create "$TAG" Teldra.apk --target "${{ github.sha }}" --latest \
+            --title "Teldra Android — teste ${{ github.run_number }}" \
+            --notes "APK de teste (assinatura de teste). Commit ${GITHUB_SHA::7}: ${MSG}"
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^apk-' | sort -t- -k2 -n -r | tail -n +6 | \
+            while read -r old; do gh release delete "$old" --yes --cleanup-tag || true; done
 
   # Emulador Android (sem conta do Telegram): instala a app, toca músicas de
   # teste pelo leitor real e guarda capturas de ecrã no artefacto «Teldra-emulador».
