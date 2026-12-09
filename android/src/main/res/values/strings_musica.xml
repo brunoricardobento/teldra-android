@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do leitor de música do Teldra. -->
+<resources>
+    <string name="music_now_playing">Now playing</string>
+    <string name="music_close">Close</string>
+    <string name="music_play">Play</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_stop">Stop</string>
+    <string name="music_previous">Previous</string>
+    <string name="music_next">Next</string>
+    <string name="music_shuffle">Shuffle</string>
+    <string name="music_repeat_off">Repeat: off</string>
+    <string name="music_repeat_all">Repeat: list</string>
+    <string name="music_repeat_one">Repeat: this one</string>
+    <string name="music_repeat">Repeat</string>
+    <string name="music_queue">Queue</string>
+    <string name="music_lyrics">Lyrics</string>
+    <string name="music_sleep_timer">Sleep timer</string>
+    <string name="music_speed">Speed</string>
+    <string name="music_track_of" formatted="true">Track %1$d of %2$d</string>
+    <string name="music_swipe_to_stop">Swipe sideways to stop</string>
+    <string name="music_queue_title">Queue</string>
+    <string name="music_save_as_playlist">Save as playlist</string>
+    <string name="music_save_playlist_hint">Saved in /Listas on the drive as .m3u8 (also opens on the PC).</string>
+    <string name="music_name">Name</string>
+    <string name="music_save">Save</string>
+    <string name="music_cancel">Cancel</string>
+    <string name="music_playlist_saved" formatted="true">Playlist “%1$s” saved</string>
+    <string name="music_playlist_failed">Could not save the playlist</string>
+    <string name="music_up_next">Up next</string>
+    <string name="music_next_shuffled">Next (shuffle)</string>
+    <string name="music_next_from_list">Next from the list</string>
+    <string name="music_move_up">Move up</string>
+    <string name="music_move_down">Move down</string>
+    <string name="music_remove_from_queue">Remove from queue</string>
+    <string name="music_more">More</string>
+    <string name="music_play_next">Play next</string>
+    <string name="music_add_to_queue">Add to queue</string>
+    <string name="music_never_shuffle">Never play in shuffle</string>
+    <string name="music_back_in_shuffle">Play in shuffle again</string>
+    <string name="music_nothing_next">Nothing else up next.</string>
+    <string name="music_sleep_title">Sleep timer</string>
+    <string name="music_sleep_end_of_track">Stops at the end of this song.</string>
+    <string name="music_sleep_in" formatted="true">Stops in %1$d min (the volume fades out at the end).</string>
+    <string name="music_sleep_off">Off.</string>
+    <string name="music_minutes" formatted="true">%1$d min</string>
+    <string name="music_end_of_track">End of this song</string>
+    <string name="music_turn_off">Turn off</string>
+    <string name="music_speed_hint">Kept for this file (audiobooks and long audio).</string>
+    <string name="music_no_lyrics" formatted="true">No lyrics.\nTo see them here, put a file “%1$s.lrc” in the same folder.</string>
+    <string name="music_title">Music</string>
+    <string name="music_search">Search</string>
+    <string name="music_search_hint">Title, artist or album</string>
+    <string name="music_play_all">Play all</string>
+    <string name="music_tab_songs">Songs</string>
+    <string name="music_tab_artists">Artists</string>
+    <string name="music_tab_albums">Albums</string>
+    <string name="music_tab_folders">Folders</string>
+    <string name="music_tab_playlists">Playlists</string>
+    <string name="music_tab_recent">Recent</string>
+    <string name="music_loading">Reading the index…</string>
+    <string name="music_empty">No music on this drive yet.\nUpload audio files (MP3, FLAC, M4A, OGG…) and they show up here.</string>
+    <string name="music_artists_note">Artists and albums appear as songs play (Teldra reads each file\'s tags when it opens it).</string>
+    <string name="music_artist_summary" formatted="true">%1$d albums · %2$d songs</string>
+    <string name="music_songs_count" formatted="true">%1$d songs</string>
+    <string name="music_root">Root</string>
+    <string name="music_recently_played">Recently played</string>
+    <string name="music_most_played">Most played</string>
+    <string name="music_nothing_played">You haven\'t listened to anything yet.</string>
+    <string name="music_playlists_note">Playlists (.m3u8) saved on the drive, the same as on the PC. To create one, open the queue on the Now playing screen and tap “Save as playlist”.</string>
+    <string name="music_back">Back</string>
+    <string name="music_queue_all">Add to queue</string>
+    <string name="music_playlist_missing">None of this playlist\'s songs are on the drive.</string>
+    <string name="music_unknown">Unknown</string>
+</resources>

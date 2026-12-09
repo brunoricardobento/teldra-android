@@ -161,6 +161,17 @@ class MusicPlaybackService : MediaSessionService() {
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = applyVolume()
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            // Notificação deslizada com a música em pausa (o Media3 manda «stop»):
+            // limpa a lista e fecha o serviço; a sessão fica gravada para retomar.
+            // (IDLE sem erro com músicas na lista só acontece depois de um «stop».)
+            if (playbackState == Player.STATE_IDLE && player.playerError == null && player.mediaItemCount > 0) {
+                saveSession()
+                player.clearMediaItems()
+                stopSelf()
+            }
+        }
     }
 
     private fun items(): List<MediaItem> = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }

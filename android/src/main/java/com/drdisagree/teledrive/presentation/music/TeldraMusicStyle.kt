@@ -1,0 +1,74 @@
+package com.drdisagree.teledrive.presentation.music
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** As cores do leitor do Teldra do PC (estilos.css), para o telemóvel ter o mesmo aspeto. */
+object TeldraColors {
+    val bg = Color(0xFF0D1117)
+    val bg2 = Color(0xFF141B24)
+    val bg3 = Color(0xFF1C2532)
+    val hover = Color(0xFF233042)
+    val border = Color(0xFF263244)
+    val text = Color(0xFFE6EDF6)
+    val muted = Color(0xFF8B9BB4)
+    val accent = Color(0xFF3B9EFF)
+    val accent2 = Color(0xFF2563EB)
+    val accentSoft = Color(0x383B9EFF)      // rgba(59,158,255,.22)
+    val accentText = Color(0xFF93C5FD)
+    val stop = Color(0xDBDC2626)            // rgba(220,38,38,.86)
+    val stopBorder = Color(0xE6F87171)
+    val discFrom = Color(0xFF3B9EFF)
+    val discTo = Color(0xFF7C3AED)
+
+    /** Fundo da zona da capa: radial-gradient(circle at top,#1d3557,#0d1117). */
+    val stage = Brush.verticalGradient(listOf(Color(0xFF1D3557), bg))
+    val disc = Brush.linearGradient(listOf(discFrom, discTo))
+}
+
+enum class TeldraButtonKind { NORMAL, PLAY, STOP, ON }
+
+/** Botão como os .p-btn do PC: retângulo arredondado com ícone e texto. */
+@Composable
+fun TeldraButton(
+    onClick: () -> Unit,
+    kind: TeldraButtonKind = TeldraButtonKind.NORMAL,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val (bg, border, fg) = when (kind) {
+        TeldraButtonKind.NORMAL -> Triple(TeldraColors.bg2, TeldraColors.border, TeldraColors.text)
+        TeldraButtonKind.PLAY -> Triple(TeldraColors.accent2, TeldraColors.accent, Color.White)
+        TeldraButtonKind.STOP -> Triple(TeldraColors.stop, TeldraColors.stopBorder, Color.White)
+        TeldraButtonKind.ON -> Triple(TeldraColors.accentSoft, TeldraColors.accent, TeldraColors.accentText)
+    }
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(9.dp),
+        border = BorderStroke(1.dp, border),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = bg, contentColor = fg),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        modifier = modifier.height(40.dp),
+        content = content,
+    )
+}
+
+@Composable
+fun TeldraButtonText(text: String, bold: Boolean = false) {
+    Text(text, fontSize = 13.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+}

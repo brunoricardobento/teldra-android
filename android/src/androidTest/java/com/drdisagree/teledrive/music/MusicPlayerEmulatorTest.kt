@@ -4,6 +4,13 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import com.drdisagree.teledrive.R
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -74,10 +81,10 @@ class MusicPlayerEmulatorTest {
         waitFor("começar a tocar") { music.state.value.isPlaying && music.state.value.current?.id == tracks[0].id }
         capture("01-a-tocar")
 
-        compose.onNodeWithContentDescription("Letra").performClick()
+        compose.onNodeWithContentDescription(text(R.string.music_lyrics)).performClick()
         Thread.sleep(2500)
         capture("02-letra")
-        compose.onNodeWithContentDescription("Letra").performClick()
+        compose.onNodeWithContentDescription(text(R.string.music_lyrics)).performClick()
 
         onMain { music.next() }
         waitFor("passar à seguinte") { music.state.value.current?.id == tracks[1].id }
@@ -86,7 +93,7 @@ class MusicPlayerEmulatorTest {
         waitFor("entrar na fila") { music.state.value.upNext.map { it.id } == listOf(tracks[3].id) }
         assertEquals(tracks[3].id, music.state.value.upNext.first().id)
 
-        compose.onNodeWithContentDescription("Fila").performClick()
+        compose.onAllNodesWithText(text(R.string.music_queue), substring = true).onFirst().performClick()
         Thread.sleep(1500)
         capture("03-fila")
         Espresso.pressBack()
@@ -100,7 +107,7 @@ class MusicPlayerEmulatorTest {
         waitFor("ligar o aleatório") { music.state.value.shuffle }
         assertEquals(tracks[3].id, music.state.value.current?.id)
 
-        compose.onNodeWithContentDescription("Temporizador").performClick()
+        compose.onNodeWithContentDescription(text(R.string.music_sleep_timer)).performClick()
         Thread.sleep(1500)
         capture("04-temporizador")
         Espresso.pressBack()
@@ -109,14 +116,26 @@ class MusicPlayerEmulatorTest {
         onMain { music.setExpanded(false) }
         Thread.sleep(1500)
         capture("05-minileitor")
-        assertTrue(compose.onAllNodesWithContentDescription("Seguinte").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithContentDescription(text(R.string.music_next)).fetchSemanticsNodes().isNotEmpty())
 
         // «No fim desta música»: para sozinho quando a faixa acaba (faixas de 6 s).
         onMain { music.setSleepTimer(SleepTimer.EndOfTrack) }
         waitFor("parar no fim da música", timeoutMs = 15_000) { !music.state.value.isPlaying }
         assertFalse(music.state.value.isPlaying)
         capture("06-parado-pelo-temporizador")
+
+        // Minileitor: deslizar para o lado para a música e fecha o leitor.
+        onMain { music.playTracks(tracks, tracks[0].id, shuffle = false); music.setExpanded(false) }
+        waitFor("voltar a tocar") { music.state.value.isPlaying }
+        Thread.sleep(1000)
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.music_swipe_to_stop)))
+            .performTouchInput { swipeLeft() }
+        waitFor("parar ao deslizar") { !music.state.value.hasMedia }
+        Thread.sleep(1000)
+        capture("07-minileitor-fechado")
     }
+
+    private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     // ------------------------------------------------------------------ apoio
 

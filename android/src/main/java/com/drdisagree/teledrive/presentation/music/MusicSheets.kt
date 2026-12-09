@@ -58,6 +58,9 @@ import com.drdisagree.teledrive.core.music.SleepTimer
 import com.drdisagree.teledrive.core.music.subtitle
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.drdisagree.teledrive.R
 
 // ------------------------------------------------------------------ fila
 
@@ -72,73 +75,75 @@ import org.koin.compose.koinInject
 internal fun QueueSheet(state: MusicUiState, music: MusicController, excluded: Set<String>, onDismiss: () -> Unit) {
     val repo = koinInject<MusicLibraryRepository>()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var saveDialog by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf<String?>(null) }
     if (saveDialog) {
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { saveDialog = false },
-            title = { Text("Guardar como lista") },
+            title = { Text(stringResource(R.string.music_save_as_playlist)) },
             text = {
                 Column {
-                    Text("Fica em /Listas no disco, como .m3u8 (abre também no PC).", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Nome") })
+                    Text(stringResource(R.string.music_save_playlist_hint), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(R.string.music_name)) })
                 }
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
                     val all = listOfNotNull(state.current) + state.upNext + state.nextFromList
                     saveDialog = false
-                    scope.launch { saved = if (repo.save(name, all)) "Lista «${name.trim()}» guardada" else "Não foi possível guardar a lista" }
-                }) { Text("Guardar") }
+                    val n = name.trim()
+                    scope.launch { saved = if (repo.save(n, all)) context.getString(R.string.music_playlist_saved, n) else context.getString(R.string.music_playlist_failed) }
+                }) { Text(stringResource(R.string.music_save)) }
             },
-            dismissButton = { TextButton(onClick = { saveDialog = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { saveDialog = false }) { Text(stringResource(R.string.music_cancel)) } },
         )
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding()) {
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(saved ?: "Fila", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                    TextButton(onClick = { saveDialog = true }) { Text("Guardar como lista") }
+                    Text(saved ?: stringResource(R.string.music_queue_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                    TextButton(onClick = { saveDialog = true }) { Text(stringResource(R.string.music_save_as_playlist), color = TeldraColors.accentText) }
                 }
             }
             state.current?.let { cur ->
-                item { Header("A tocar") }
+                item { Header(stringResource(R.string.music_now_playing)) }
                 item { TrackRow(cur, highlighted = true) }
             }
             if (state.upNext.isNotEmpty()) {
-                item { Header("A seguir") }
+                item { Header(stringResource(R.string.music_up_next)) }
                 itemsIndexed(state.upNext, key = { i, t -> "q$i-${t.id}" }) { i, t ->
                     TrackRow(t) {
                         if (!state.shuffle) {
                             IconButton(onClick = { music.moveInUpNext(i, i - 1) }, enabled = i > 0) {
-                                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Subir")
+                                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.music_move_up))
                             }
                             IconButton(onClick = { music.moveInUpNext(i, i + 1) }, enabled = i < state.upNext.lastIndex) {
-                                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Descer")
+                                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.music_move_down))
                             }
                         }
                         IconButton(onClick = { music.removeFromUpNext(i) }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Retirar da fila")
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.music_remove_from_queue))
                         }
                     }
                 }
             }
             if (state.nextFromList.isNotEmpty()) {
-                item { Header(if (state.shuffle) "A seguir (aleatório)" else "A seguir da lista") }
+                item { Header(if (state.shuffle) stringResource(R.string.music_next_shuffled) else stringResource(R.string.music_next_from_list)) }
                 itemsIndexed(state.nextFromList, key = { i, t -> "l$i-${t.id}" }) { i, t ->
                     val position = state.upNext.size + i
                     var menu by remember { mutableStateOf(false) }
                     TrackRow(t, dimmed = t.id in excluded, onClick = { music.jumpTo(position) }) {
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Mais") }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.music_more)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(text = { Text("Tocar a seguir") }, onClick = { music.playNext(listOf(t)); menu = false })
-                                DropdownMenuItem(text = { Text("Adicionar à fila") }, onClick = { music.addToQueue(listOf(t)); menu = false })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.music_play_next)) }, onClick = { music.playNext(listOf(t)); menu = false })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.music_add_to_queue)) }, onClick = { music.addToQueue(listOf(t)); menu = false })
                                 val isExcluded = t.id in excluded
                                 DropdownMenuItem(
-                                    text = { Text(if (isExcluded) "Voltar a tocar no aleatório" else "Nunca tocar no aleatório") },
+                                    text = { Text(if (isExcluded) stringResource(R.string.music_back_in_shuffle) else stringResource(R.string.music_never_shuffle)) },
                                     onClick = { music.setExcludedFromShuffle(t.id, !isExcluded); menu = false },
                                 )
                             }
@@ -147,7 +152,7 @@ internal fun QueueSheet(state: MusicUiState, music: MusicController, excluded: S
                 }
             }
             if (state.upNext.isEmpty() && state.nextFromList.isEmpty()) {
-                item { Text("Não há mais músicas a seguir.", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(stringResource(R.string.music_nothing_next), modifier = Modifier.padding(24.dp), color = TeldraColors.muted) }
             }
         }
     }
@@ -177,13 +182,13 @@ private fun TrackRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val color = when {
-                highlighted -> MaterialTheme.colorScheme.primary
-                dimmed -> MaterialTheme.colorScheme.onSurfaceVariant
-                else -> MaterialTheme.colorScheme.onSurface
+                highlighted -> TeldraColors.accentText
+                dimmed -> TeldraColors.muted
+                else -> TeldraColors.text
             }
             Text(track.title, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = track.subtitle()
-            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = TeldraColors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions()
     }
@@ -195,31 +200,31 @@ private fun TrackRow(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 internal fun SleepTimerSheet(current: SleepTimer, music: MusicController, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
-            Text("Temporizador para dormir", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.music_sleep_title), style = MaterialTheme.typography.titleMedium)
             val left = (current as? SleepTimer.At)?.let { ((it.stopAtMs - System.currentTimeMillis()) / 60_000).coerceAtLeast(0) }
             Text(
                 when {
-                    current == SleepTimer.EndOfTrack -> "Para no fim desta música."
-                    left != null -> "Para daqui a ${left + 1} min (o volume baixa devagar no fim)."
-                    else -> "Desligado."
+                    current == SleepTimer.EndOfTrack -> stringResource(R.string.music_sleep_end_of_track)
+                    left != null -> stringResource(R.string.music_sleep_in, (left + 1).toInt())
+                    else -> stringResource(R.string.music_sleep_off)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TeldraColors.muted,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SleepTimer.PRESETS_MIN.forEach { m ->
-                    FilterChip(selected = false, onClick = { music.sleepInMinutes(m); onDismiss() }, label = { Text("$m min") })
+                    FilterChip(selected = false, onClick = { music.sleepInMinutes(m); onDismiss() }, label = { Text(stringResource(R.string.music_minutes, m)) })
                 }
                 FilterChip(
                     selected = current == SleepTimer.EndOfTrack,
                     onClick = { music.setSleepTimer(SleepTimer.EndOfTrack); onDismiss() },
-                    label = { Text("No fim desta música") },
+                    label = { Text(stringResource(R.string.music_end_of_track)) },
                 )
                 if (current != SleepTimer.Off) {
-                    FilterChip(selected = false, onClick = { music.setSleepTimer(SleepTimer.Off); onDismiss() }, label = { Text("Desligar") })
+                    FilterChip(selected = false, onClick = { music.setSleepTimer(SleepTimer.Off); onDismiss() }, label = { Text(stringResource(R.string.music_turn_off)) })
                 }
             }
             Spacer(Modifier.padding(8.dp))
@@ -232,13 +237,13 @@ internal fun SleepTimerSheet(current: SleepTimer, music: MusicController, onDism
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun SpeedSheet(current: Float, onPick: (Float) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
-            Text("Velocidade", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.music_speed), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Fica guardada para este ficheiro (audiolivros e áudios longos).",
+                stringResource(R.string.music_speed_hint),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TeldraColors.muted,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -263,9 +268,9 @@ internal fun LyricsPanel(track: MusicTrack, positionMs: Long, onSeek: (Long) -> 
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         if (lrc == null) {
             Text(
-                "Sem letra.\nPara a ver aqui, põe um ficheiro «${track.path.substringAfterLast('/').substringBeforeLast('.')}.lrc» na mesma pasta.",
+                stringResource(R.string.music_no_lyrics, track.path.substringAfterLast('/').substringBeforeLast('.')),
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TeldraColors.muted,
                 modifier = Modifier.padding(24.dp),
             )
             return@Box
@@ -278,7 +283,7 @@ internal fun LyricsPanel(track: MusicTrack, positionMs: Long, onSeek: (Long) -> 
                     line.text.ifBlank { "♪" },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = if (i == current) FontWeight.Bold else FontWeight.Normal,
-                    color = if (i == current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (i == current) TeldraColors.text else TeldraColors.muted,
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(if (lrc.synced) Modifier.clickable { onSeek(line.timeMs) } else Modifier)

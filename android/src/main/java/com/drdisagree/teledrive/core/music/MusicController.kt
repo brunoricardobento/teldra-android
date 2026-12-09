@@ -37,6 +37,9 @@ data class MusicUiState(
     val nextFromList: List<MusicTrack> = emptyList(),
     val sleepTimer: SleepTimer = SleepTimer.Off,
     val error: String? = null,
+    /** Posição da música atual na lista (1…total). */
+    val index: Int = 0,
+    val total: Int = 0,
 ) {
     val hasMedia: Boolean get() = current != null
 }
@@ -194,6 +197,8 @@ class MusicController(
     fun setSleepTimer(timer: SleepTimer) = store.setSleepTimer(timer)
     fun sleepInMinutes(minutes: Int) = store.setSleepTimer(SleepTimer.inMinutes(System.currentTimeMillis(), minutes))
 
+    fun excludedFromShuffle(): Set<String> = store.settings.value.shuffleExcluded
+
     fun setExcludedFromShuffle(trackId: String, excluded: Boolean) = store.updateSettings { s ->
         s.copy(shuffleExcluded = if (excluded) s.shuffleExcluded + trackId else s.shuffleExcluded - trackId)
     }
@@ -215,7 +220,21 @@ class MusicController(
     }
 
     private val listener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = refresh()
+        override fun onEvents(player: Player, events: Player.Events) {
+            refresh()
+            // Parado e sem músicas (Stop, deslizar o minileitor ou a notificação):
+            // larga o serviço para ele poder fechar e a app sair da memória.
+            if (player.mediaItemCount == 0 && player.playbackState == Player.STATE_IDLE) release()
+        }
+    }
+
+    private fun release() {
+        val c = controller ?: return
+        controller = null
+        c.removeListener(listener)
+        c.release()
+        _expanded.value = false
+        _state.value = MusicUiState()
     }
 
     private fun refresh() {
@@ -243,6 +262,8 @@ class MusicController(
             nextFromList = upcoming.drop(queued),
             sleepTimer = store.sleepTimer.value,
             error = c.playerError?.localizedMessage,
+            index = c.currentMediaItemIndex + 1,
+            total = c.mediaItemCount,
         )
     }
 

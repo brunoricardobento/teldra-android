@@ -1,6 +1,23 @@
 package com.drdisagree.teledrive.presentation.music
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.drdisagree.teledrive.R
+import kotlin.math.abs
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -32,7 +49,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,7 +107,9 @@ fun MusicOverlay(content: @Composable () -> Unit) {
                     progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
                     onOpen = { music.setExpanded(true) },
                     onPlayPause = music::togglePlay,
+                    onPrevious = music::previous,
                     onNext = music::next,
+                    onStop = music::stop,
                 )
             }
         }
@@ -106,6 +124,10 @@ fun MusicOverlay(content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Minileitor em baixo, com as cores do Teldra do PC: capa, título, e Anterior /
+ * Tocar-Pausa (azul) / Seguinte. Deslizar para o lado para a música e fecha-o.
+ */
 @Composable
 private fun MiniPlayer(
     title: String,
@@ -116,57 +138,97 @@ private fun MiniPlayer(
     progress: Float,
     onOpen: () -> Unit,
     onPlayPause: () -> Unit,
+    onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onStop: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+    var drag by remember { mutableFloatStateOf(0f) }
+    val shown by animateFloatAsState(drag, label = "minileitor")
+    val swipeLabel = stringResource(R.string.music_swipe_to_stop)
+    Surface(color = TeldraColors.bg2, contentColor = TeldraColors.text, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.navigationBarsPadding()) {
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpen)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Cover(artwork, fileId, size = 44.dp, corner = 8.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (subtitle.isNotEmpty()) {
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            Box(Modifier.fillMaxWidth().height(1.dp).background(TeldraColors.border))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val threshold = constraints.maxWidth * 0.35f
+                Column(
+                    Modifier
+                        .graphicsLayer {
+                            translationX = shown
+                            alpha = 1f - (abs(shown) / constraints.maxWidth).coerceIn(0f, 0.8f)
+                        }
+                        .semantics { stateDescription = swipeLabel }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    if (abs(drag) > threshold) onStop()
+                                    drag = 0f
+                                },
+                                onDragCancel = { drag = 0f },
+                            ) { change, amount -> change.consume(); drag += amount }
+                        }
+                ) {
+                    LinearProgressIndicator(
+                        progress = { progress.coerceIn(0f, 1f) },
+                        color = TeldraColors.accent,
+                        trackColor = TeldraColors.bg3,
+                        modifier = Modifier.fillMaxWidth().height(2.dp),
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpen)
+                            .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    ) {
+                        Cover(artwork, fileId, size = 44.dp, corner = 8.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (subtitle.isNotEmpty()) {
+                                Text(subtitle, fontSize = 12.sp, color = TeldraColors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        IconButton(onClick = onPrevious) {
+                            Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.music_previous))
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(TeldraColors.accent2)
+                                .border(BorderStroke(1.dp, TeldraColors.accent), RoundedCornerShape(9.dp))
+                                .clickable(onClick = onPlayPause),
+                        ) {
+                            Icon(
+                                if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(if (isPlaying) R.string.music_pause else R.string.music_play),
+                                tint = Color.White,
+                            )
+                        }
+                        IconButton(onClick = onNext) {
+                            Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.music_next))
+                        }
                     }
                 }
-                IconButton(onClick = onPlayPause) {
-                    Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (isPlaying) "Pausa" else "Tocar")
-                }
-                IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, contentDescription = "Seguinte") }
             }
         }
     }
 }
 
-/** Capa: a embutida no ficheiro (lida pelo leitor), senão a miniatura do Teldra, senão uma nota. */
+/** Capa: a embutida no ficheiro (lida pelo leitor), senão a miniatura do Teldra, senão o disco azul-roxo do PC. */
 @Composable
 internal fun Cover(artwork: Bitmap?, fileId: String?, size: Dp, corner: Dp, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(corner)
     val base = modifier.size(size).clip(shape)
-    when {
-        artwork != null -> Image(artwork.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = base)
-        fileId != null -> Box(base.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(size / 2))
+    if (artwork != null) {
+        Image(artwork.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = base)
+        return
+    }
+    Box(base.background(TeldraColors.disc), contentAlignment = Alignment.Center) {
+        Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(size / 2))
+        if (fileId != null) {
             AsyncImage(model = ThumbnailModel(fileId), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-        else -> Box(base.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(size / 2))
         }
     }
 }
