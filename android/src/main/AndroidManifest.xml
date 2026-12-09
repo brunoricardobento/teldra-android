@@ -336,6 +336,16 @@
             android:resource="@xml/automotive_app_desc" />
 
         <provider
+            android:name="com.drdisagree.teledrive.core.gdrive.GDriveDocumentsProvider"
+            android:authorities="${applicationId}.gdrive"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+        <provider
             android:name="com.drdisagree.teledrive.core.documents.TeldraDocumentsProvider"
             android:authorities="${applicationId}.documents"
             android:exported="true"

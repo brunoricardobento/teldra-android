@@ -11,6 +11,10 @@ interface PlatformScreens {
     /** Teldra: separador Música (biblioteca e leitor). */
     @Composable
     fun Music()
+
+    /** Teldra: Google Drive (navegar, tocar, abrir e editar). */
+    @Composable
+    fun GoogleDrive(onBack: () -> Unit)
 }
 
 val LocalPlatformScreens = staticCompositionLocalOf<PlatformScreens> {

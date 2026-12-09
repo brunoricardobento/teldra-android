@@ -72,6 +72,8 @@
     <!-- Bottom navigation -->
     <string name="nav_files">Ficheiros</string>
     <string name="nav_gallery">Galeria</string>
+    <string name="home_google_drive">Google Drive</string>
+    <string name="home_google_drive_subtitle">Navegar, tocar e editar os ficheiros do Drive</string>
     <string name="nav_music">Música</string>
     <string name="nav_home">Início</string>
     <string name="nav_settings">Definições</string>

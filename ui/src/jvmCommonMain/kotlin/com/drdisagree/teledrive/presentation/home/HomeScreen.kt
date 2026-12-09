@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
@@ -163,6 +164,8 @@ import com.drdisagree.teledrive.resources.home_status_rebuilding
 import com.drdisagree.teledrive.resources.home_storage_percent
 import com.drdisagree.teledrive.resources.home_storage_percent_min
 import com.drdisagree.teledrive.resources.home_sync_now
+import com.drdisagree.teledrive.resources.home_google_drive
+import com.drdisagree.teledrive.resources.home_google_drive_subtitle
 import com.drdisagree.teledrive.resources.home_transfer_history
 import com.drdisagree.teledrive.resources.home_transfer_history_subtitle
 import com.drdisagree.teledrive.resources.home_waiting_count
@@ -182,6 +185,7 @@ fun HomeScreen(
     onOpenTransfers: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenChannels: () -> Unit,
+    onOpenGoogleDrive: () -> Unit = {},
     onOpenCollection: (CollectionType) -> Unit,
     onOpenBackupSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
@@ -475,7 +479,8 @@ fun HomeScreen(
                             offlineBytes = state.offlineBytes,
                             onOpenCollection = onOpenCollection,
                             onOpenTransfers = onOpenTransfers,
-                            onOpenTrash = onOpenTrash
+                            onOpenTrash = onOpenTrash,
+                            onOpenGoogleDrive = onOpenGoogleDrive
                         )
                     }
                 }
@@ -493,9 +498,18 @@ private fun CollectionLinks(
     offlineBytes: Long,
     onOpenCollection: (CollectionType) -> Unit,
     onOpenTransfers: () -> Unit,
-    onOpenTrash: () -> Unit
+    onOpenTrash: () -> Unit,
+    onOpenGoogleDrive: () -> Unit
 ) {
     GroupedList(horizontalPadding = 0.dp) {
+        add {
+            CollectionRow(
+                icon = Icons.Filled.Cloud,
+                title = stringResource(Res.string.home_google_drive),
+                subtitle = stringResource(Res.string.home_google_drive_subtitle),
+                onClick = onOpenGoogleDrive
+            )
+        }
         CollectionType.entries.forEach { collection ->
             val visible = when (collection) {
                 CollectionType.ARCHIVED -> showArchived

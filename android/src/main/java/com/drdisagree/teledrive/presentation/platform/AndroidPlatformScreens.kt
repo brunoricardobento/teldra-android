@@ -15,4 +15,9 @@ object AndroidPlatformScreens : PlatformScreens {
     override fun Music() {
         MusicLibraryScreen()
     }
+
+    @Composable
+    override fun GoogleDrive(onBack: () -> Unit) {
+        com.drdisagree.teledrive.presentation.gdrive.DriveScreen(onBack = onBack)
+    }
 }

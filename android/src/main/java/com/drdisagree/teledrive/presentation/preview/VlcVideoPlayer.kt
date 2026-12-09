@@ -61,7 +61,14 @@ import org.videolan.libvlc.util.VLCVideoLayout
  * junta as legendas que estão ao lado do vídeo.
  */
 @Composable
-fun VlcVideoPlayer(fileId: String, isActivePage: Boolean, modifier: Modifier = Modifier) {
+fun VlcVideoPlayer(
+    fileId: String,
+    isActivePage: Boolean,
+    modifier: Modifier = Modifier,
+    /** Para ficheiros fora do disco do Telegram (Google Drive): nome e legendas (id, nome). */
+    fileName: String? = null,
+    subtitles: List<Pair<String, String>>? = null,
+) {
     val context = LocalContext.current
     val server = koinInject<CastStreamServer>()
     val files = koinInject<FileRepository>()
@@ -91,11 +98,12 @@ fun VlcVideoPlayer(fileId: String, isActivePage: Boolean, modifier: Modifier = M
     }
 
     LaunchedEffect(fileId) {
-        val file = files.getFile(fileId) ?: return@LaunchedEffect
-        val media = Media(libVlc, Uri.parse(server.localUrlFor(fileId, file.name)))
+        val name = fileName ?: files.getFile(fileId)?.name ?: return@LaunchedEffect
+        val media = Media(libVlc, Uri.parse(server.localUrlFor(fileId, name)))
         media.setHWDecoderEnabled(true, false)
-        sidecars.find(fileId).forEachIndexed { i, s ->
-            media.addSlave(IMedia.Slave(IMedia.Slave.Type.Subtitle, if (i == 0) 4 else 3, server.localUrlFor(s.fileId, s.name)))
+        val subs = subtitles ?: sidecars.find(fileId).map { it.fileId to it.name }
+        subs.forEachIndexed { i, (id, subName) ->
+            media.addSlave(IMedia.Slave(IMedia.Slave.Type.Subtitle, if (i == 0) 4 else 3, server.localUrlFor(id, subName)))
         }
         player.setMedia(media)
         media.release()

@@ -100,6 +100,7 @@ fun AppNavHost(
                     onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
                     onOpenTrash = { navController.navigateOnce(Route.Trash) },
                     onOpenChannels = { navController.navigateOnce(Route.Channels) },
+                    onOpenGoogleDrive = { navController.navigateOnce(Route.GoogleDrive) },
                     onOpenCollection = { navController.navigateOnce(Route.Collection(it.name)) },
                     onOpenBackupSettings = {
                         navController.navigateOnce(
@@ -168,6 +169,9 @@ fun AppNavHost(
             UnderBottomBar {
                 LocalPlatformScreens.current.Music()
             }
+        }
+        composable<Route.GoogleDrive> {
+            LocalPlatformScreens.current.GoogleDrive(onBack = { navController.popBackStackOnce() })
         }
         composable<Route.GalleryAlbum> {
             UnderBottomBar {

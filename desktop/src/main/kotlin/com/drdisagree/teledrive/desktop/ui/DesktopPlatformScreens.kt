@@ -21,4 +21,15 @@ object DesktopPlatformScreens : PlatformScreens {
             androidx.compose.material3.Text("O leitor de música está na app Android do Teldra.")
         }
     }
+
+    /** No PC, o Google Drive é um disco do Teldra (Node). */
+    @Composable
+    override fun GoogleDrive(onBack: () -> Unit) {
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxSize(),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            androidx.compose.material3.Text("No PC, o Google Drive está no Teldra como disco.")
+        }
+    }
 }

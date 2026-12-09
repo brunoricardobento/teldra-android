@@ -72,6 +72,8 @@
     <!-- Bottom navigation -->
     <string name="nav_files">Files</string>
     <string name="nav_gallery">Gallery</string>
+    <string name="home_google_drive">Google Drive</string>
+    <string name="home_google_drive_subtitle">Browse, play and edit your Drive files</string>
     <string name="nav_music">Music</string>
     <string name="nav_home">Home</string>
     <string name="nav_settings">Settings</string>

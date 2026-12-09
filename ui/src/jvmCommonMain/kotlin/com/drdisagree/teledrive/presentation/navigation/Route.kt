@@ -23,6 +23,10 @@ sealed interface Route {
     @Serializable
     data object Music : Route
 
+    /** Teldra: Google Drive (só na app Android). */
+    @Serializable
+    data object GoogleDrive : Route
+
     @Serializable
     data class GalleryAlbum(val folderId: String?, val title: String) : Route
 

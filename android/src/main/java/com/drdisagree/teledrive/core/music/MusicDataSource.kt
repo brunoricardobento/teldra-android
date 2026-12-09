@@ -27,6 +27,7 @@ class MusicDataSourceFactory(
     private val fileRepository: FileRepository,
     private val filePartDao: FilePartDao,
     private val telegram: TelegramDataSourceFactory,
+    private val gdrive: com.drdisagree.teledrive.core.gdrive.GDriveApi,
 ) : DataSource.Factory {
 
     override fun createDataSource(): DataSource = MusicDataSource()
@@ -61,6 +62,9 @@ class MusicDataSourceFactory(
 
     /** A fonte e, para cópias locais, o URI do ficheiro que ela deve abrir. */
     private suspend fun resolve(fileId: String): Pair<DataSource, Uri?>? {
+        if (fileId.startsWith(com.drdisagree.teledrive.core.gdrive.GDriveApi.ID_PREFIX)) {
+            return com.drdisagree.teledrive.core.gdrive.GDriveDataSource(gdrive, fileId.removePrefix(com.drdisagree.teledrive.core.gdrive.GDriveApi.ID_PREFIX)) to null
+        }
         val file = fileRepository.getFile(fileId) ?: return null
         file.localPath?.let { path ->
             val local = File(path)

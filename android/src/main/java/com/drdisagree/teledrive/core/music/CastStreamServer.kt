@@ -94,10 +94,10 @@ class CastStreamServer(
             if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
         }
         if (fileId.endsWith(VTT)) return serveVtt(out, fileId.removeSuffix(VTT), method)
-        val file = runBlocking { fileRepository.getFile(fileId) } ?: return status(out, "404 Not Found")
-        val total = file.sizeBytes
+        val file = info(fileId) ?: return status(out, "404 Not Found")
+        val total = file.size
         val mime = CastMime.of(file.name).takeIf { !it.startsWith("audio/") && !it.startsWith("video/") }
-            ?: file.mimeType.takeIf { it.startsWith("audio/") || it.startsWith("video/") }
+            ?: file.mime.takeIf { it.startsWith("audio/") || it.startsWith("video/") }
             ?: CastMime.of(file.name)
 
         var start = 0L
@@ -156,8 +156,8 @@ class CastStreamServer(
     }
 
     private fun serveVtt(out: OutputStream, fileId: String, method: String) {
-        val file = runBlocking { fileRepository.getFile(fileId) } ?: return status(out, "404 Not Found")
-        if (file.sizeBytes > 4L * 1024 * 1024) return status(out, "413 Payload Too Large")
+        val file = info(fileId) ?: return status(out, "404 Not Found")
+        if (file.size > 4L * 1024 * 1024) return status(out, "413 Payload Too Large")
         val source = dataSourceFactory.createDataSource()
         val bytes = try {
             source.open(DataSpec.Builder().setUri(MusicDataSourceFactory.uriFor(fileId)).build())
@@ -179,6 +179,19 @@ class CastStreamServer(
         )
         if (method != "HEAD") out.write(body)
         out.flush()
+    }
+
+    private class Info(val name: String, val size: Long, val mime: String)
+
+    /** Nome, tamanho e tipo: do disco do Telegram, ou do Google Drive para os ids «gd:…». */
+    private fun info(fileId: String): Info? {
+        if (fileId.startsWith(com.drdisagree.teledrive.core.gdrive.GDriveApi.ID_PREFIX)) {
+            val api = org.koin.core.context.GlobalContext.get().get<com.drdisagree.teledrive.core.gdrive.GDriveApi>()
+            val item = runCatching { api.get(fileId.removePrefix(com.drdisagree.teledrive.core.gdrive.GDriveApi.ID_PREFIX)) }.getOrNull() ?: return null
+            return Info(item.name, item.size ?: 0L, item.mimeType)
+        }
+        val file = runBlocking { fileRepository.getFile(fileId) } ?: return null
+        return Info(file.name, file.sizeBytes, file.mimeType)
     }
 
     private fun status(out: OutputStream, status: String) {
