@@ -1,6 +1,21 @@
 package com.drdisagree.teledrive.presentation.music
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.drdisagree.teledrive.domain.model.AppLanguage
+import com.drdisagree.teledrive.domain.repository.SettingsRepository
+import java.util.Locale
+import kotlinx.coroutines.flow.map
+import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
@@ -71,4 +86,47 @@ fun TeldraButton(
 @Composable
 fun TeldraButtonText(text: String, bold: Boolean = false) {
     Text(text, fontSize = 13.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+}
+
+// ------------------------------------------------------------------ língua
+
+/**
+ * Os textos do leitor seguem a língua escolhida nas Definições da app (e não só
+ * a do telemóvel), como o resto da interface.
+ */
+val LocalMusicResources = staticCompositionLocalOf<Resources?> { null }
+
+@Composable
+fun ProvideMusicLanguage(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val settings = koinInject<SettingsRepository>()
+    val language by remember { settings.preferences.map { it.language } }
+        .collectAsStateWithLifecycle(initialValue = AppLanguage.SYSTEM)
+    val configuration = LocalConfiguration.current
+    val resources = remember(language, configuration) {
+        if (language == AppLanguage.SYSTEM) null
+        else {
+            val config = Configuration(context.resources.configuration)
+            config.setLocale(Locale.forLanguageTag(language.code))
+            context.createConfigurationContext(config).resources
+        }
+    }
+    CompositionLocalProvider(LocalMusicResources provides resources, content = content)
+}
+
+@Composable
+fun musicResources(): Resources = LocalMusicResources.current ?: LocalContext.current.resources
+
+@Composable
+fun musicString(@StringRes id: Int, vararg args: Any): String {
+    LocalConfiguration.current        // volta a ler quando a configuração muda
+    val res = musicResources()
+    return if (args.isEmpty()) res.getString(id) else res.getString(id, *args)
+}
+
+/** Deitado (ou ecrã largo) os botões mostram o nome; ao alto só o ícone. */
+@Composable
+fun wideLayout(): Boolean {
+    val c = LocalConfiguration.current
+    return c.orientation == Configuration.ORIENTATION_LANDSCAPE || c.screenWidthDp >= 600
 }

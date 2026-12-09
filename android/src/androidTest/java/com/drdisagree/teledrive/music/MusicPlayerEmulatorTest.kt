@@ -93,7 +93,7 @@ class MusicPlayerEmulatorTest {
         waitFor("entrar na fila") { music.state.value.upNext.map { it.id } == listOf(tracks[3].id) }
         assertEquals(tracks[3].id, music.state.value.upNext.first().id)
 
-        compose.onAllNodesWithText(text(R.string.music_queue), substring = true).onFirst().performClick()
+        compose.onAllNodesWithContentDescription(text(R.string.music_queue), substring = true).onFirst().performClick()
         Thread.sleep(1500)
         capture("03-fila")
         Espresso.pressBack()

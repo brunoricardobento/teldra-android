@@ -90,36 +90,38 @@ fun MusicOverlay(content: @Composable () -> Unit) {
     val expanded = expandedRequested && !locked
     LaunchedEffect(Unit) { music.connect() }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .then(if (showMini) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
-            ) { content() }
-            if (showMini) {
-                MiniPlayer(
-                    title = state.current?.title.orEmpty(),
-                    subtitle = state.current?.subtitle().orEmpty(),
-                    artwork = rememberArtwork(state.artworkData),
-                    fileId = state.current?.id,
-                    isPlaying = state.isPlaying,
-                    progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
-                    onOpen = { music.setExpanded(true) },
-                    onPlayPause = music::togglePlay,
-                    onPrevious = music::previous,
-                    onNext = music::next,
-                    onStop = music::stop,
-                )
+    ProvideMusicLanguage {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .then(if (showMini) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
+                ) { content() }
+                if (showMini) {
+                    MiniPlayer(
+                        title = state.current?.title.orEmpty(),
+                        subtitle = state.current?.subtitle().orEmpty(),
+                        artwork = rememberArtwork(state.artworkData),
+                        fileId = state.current?.id,
+                        isPlaying = state.isPlaying,
+                        progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
+                        onOpen = { music.setExpanded(true) },
+                        onPlayPause = music::togglePlay,
+                        onPrevious = music::previous,
+                        onNext = music::next,
+                        onStop = music::stop,
+                    )
+                }
             }
-        }
-        AnimatedVisibility(
-            visible = expanded && state.hasMedia,
-            enter = slideInVertically { it },
-            exit = slideOutVertically { it },
-        ) {
-            BackHandler { music.setExpanded(false) }
-            NowPlayingScreen(state = state, music = music, onClose = { music.setExpanded(false) })
+            AnimatedVisibility(
+                visible = expanded && state.hasMedia,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it },
+            ) {
+                BackHandler { music.setExpanded(false) }
+                NowPlayingScreen(state = state, music = music, onClose = { music.setExpanded(false) })
+            }
         }
     }
 }
@@ -144,7 +146,7 @@ private fun MiniPlayer(
 ) {
     var drag by remember { mutableFloatStateOf(0f) }
     val shown by animateFloatAsState(drag, label = "minileitor")
-    val swipeLabel = stringResource(R.string.music_swipe_to_stop)
+    val swipeLabel = musicString(R.string.music_swipe_to_stop)
     Surface(color = TeldraColors.bg2, contentColor = TeldraColors.text, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.navigationBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(TeldraColors.border))
@@ -189,7 +191,7 @@ private fun MiniPlayer(
                             }
                         }
                         IconButton(onClick = onPrevious) {
-                            Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.music_previous))
+                            Icon(Icons.Filled.SkipPrevious, contentDescription = musicString(R.string.music_previous))
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -202,12 +204,12 @@ private fun MiniPlayer(
                         ) {
                             Icon(
                                 if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = stringResource(if (isPlaying) R.string.music_pause else R.string.music_play),
+                                contentDescription = musicString(if (isPlaying) R.string.music_pause else R.string.music_play),
                                 tint = Color.White,
                             )
                         }
                         IconButton(onClick = onNext) {
-                            Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.music_next))
+                            Icon(Icons.Filled.SkipNext, contentDescription = musicString(R.string.music_next))
                         }
                     }
                 }

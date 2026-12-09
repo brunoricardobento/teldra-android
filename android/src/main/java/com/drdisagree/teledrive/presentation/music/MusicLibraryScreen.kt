@@ -100,43 +100,43 @@ fun MusicLibraryScreen() {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.music_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.music_search)) }
+            Text(musicString(R.string.music_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, contentDescription = musicString(R.string.music_search)) }
         }
         if (searching) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.music_search_hint)) },
+                placeholder = { Text(musicString(R.string.music_search_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
         val all = state.library.tracks
-        val songsFmt = LocalContext.current
+        val songsFmt = musicResources()
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { music.playTracks(all, null, shuffle = false); music.setExpanded(true) }, enabled = all.isNotEmpty()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" " + stringResource(R.string.music_play_all))
+                Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" " + musicString(R.string.music_play_all))
             }
             FilledTonalButton(onClick = { music.playTracks(all, all.randomOrNull()?.id, shuffle = true); music.setExpanded(true) }, enabled = all.isNotEmpty()) {
-                Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + stringResource(R.string.music_shuffle))
+                Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + musicString(R.string.music_shuffle))
             }
         }
         if (!searching) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LibTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(stringResource(t.label)) }) }
+                LibTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(musicString(t.label)) }) }
             }
         }
 
         when {
-            state.loading -> Message(stringResource(R.string.music_loading))
-            all.isEmpty() -> Message(stringResource(R.string.music_empty))
+            state.loading -> Message(musicString(R.string.music_loading))
+            all.isEmpty() -> Message(musicString(R.string.music_empty))
             searching -> TrackList(state.library.search(query), music)
             tab == LibTab.SONGS -> TrackList(all, music)
             tab == LibTab.ARTISTS -> GroupList(
                 state.library.artists.map { a -> Triple(a.name, songsFmt.getString(R.string.music_artist_summary, a.albums.size, a.trackCount), a.albums.flatMap { it.tracks }) },
                 Icons.Filled.Person,
-                note = stringResource(R.string.music_artists_note),
+                note = musicString(R.string.music_artists_note),
             ) { open = OpenList(it.first, it.second, it.third) }
             tab == LibTab.ALBUMS -> GroupList(
                 state.library.albums.map { a -> Triple(a.title, listOfNotNull(a.artist, a.year?.toString()).joinToString(" · ").ifEmpty { songsFmt.getString(R.string.music_songs_count, a.tracks.size) }, a.tracks) },
@@ -154,14 +154,14 @@ fun MusicLibraryScreen() {
             }
             tab == LibTab.RECENT -> LazyColumn(Modifier.fillMaxSize()) {
                 if (state.recent.isNotEmpty()) {
-                    item { SectionTitle(stringResource(R.string.music_recently_played)) }
+                    item { SectionTitle(musicString(R.string.music_recently_played)) }
                     items(state.recent, key = { "r" + it.id }) { t -> TrackItem(t, state.recent, music) }
                 }
                 if (state.mostPlayed.isNotEmpty()) {
-                    item { SectionTitle(stringResource(R.string.music_most_played)) }
+                    item { SectionTitle(musicString(R.string.music_most_played)) }
                     items(state.mostPlayed, key = { "m" + it.id }) { t -> TrackItem(t, state.mostPlayed, music) }
                 }
-                if (state.recent.isEmpty()) item { Message(stringResource(R.string.music_nothing_played)) }
+                if (state.recent.isEmpty()) item { Message(musicString(R.string.music_nothing_played)) }
             }
         }
     }
@@ -216,10 +216,10 @@ private fun TrackItem(track: MusicTrack, list: List<MusicTrack>, music: MusicCon
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.music_more)) }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = musicString(R.string.music_more)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.music_play_next)) }, onClick = { music.playNext(listOf(track)); menu = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.music_add_to_queue)) }, onClick = { music.addToQueue(listOf(track)); menu = false })
+                DropdownMenuItem(text = { Text(musicString(R.string.music_play_next)) }, onClick = { music.playNext(listOf(track)); menu = false })
+                DropdownMenuItem(text = { Text(musicString(R.string.music_add_to_queue)) }, onClick = { music.addToQueue(listOf(track)); menu = false })
             }
         }
     }
@@ -263,7 +263,7 @@ private fun PlaylistList(playlists: List<PlaylistFile>, onOpen: (PlaylistFile) -
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Text(
-                stringResource(R.string.music_playlists_note),
+                musicString(R.string.music_playlists_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -290,7 +290,7 @@ private fun PlaylistList(playlists: List<PlaylistFile>, onOpen: (PlaylistFile) -
 private fun TrackListPage(title: String, subtitle: String, tracks: List<MusicTrack>, music: MusicController, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.music_back)) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = musicString(R.string.music_back)) }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -298,14 +298,14 @@ private fun TrackListPage(title: String, subtitle: String, tracks: List<MusicTra
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { music.playTracks(tracks, null, shuffle = false); music.setExpanded(true) }, enabled = tracks.isNotEmpty()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" " + stringResource(R.string.music_play))
+                Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" " + musicString(R.string.music_play))
             }
             FilledTonalButton(onClick = { music.playTracks(tracks, tracks.randomOrNull()?.id, shuffle = true); music.setExpanded(true) }, enabled = tracks.isNotEmpty()) {
-                Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + stringResource(R.string.music_shuffle))
+                Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + musicString(R.string.music_shuffle))
             }
-            FilledTonalButton(onClick = { music.addToQueue(tracks) }, enabled = tracks.isNotEmpty()) { Text(stringResource(R.string.music_queue_all)) }
+            FilledTonalButton(onClick = { music.addToQueue(tracks) }, enabled = tracks.isNotEmpty()) { Text(musicString(R.string.music_queue_all)) }
         }
-        if (tracks.isEmpty()) Message(stringResource(R.string.music_playlist_missing))
+        if (tracks.isEmpty()) Message(musicString(R.string.music_playlist_missing))
         else TrackList(tracks, music)
     }
 }

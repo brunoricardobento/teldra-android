@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -101,96 +105,49 @@ fun NowPlayingScreen(state: MusicUiState, music: MusicController, onClose: () ->
                     modifier = Modifier.weight(1f).padding(start = 4.dp),
                 )
                 CastButton()
-                IconButton(onClick = onClose) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.music_close)) }
+                IconButton(onClick = onClose) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = musicString(R.string.music_close)) }
             }
 
-            // Zona da capa
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(TeldraColors.stage)
-                    .padding(20.dp),
-            ) {
-                if (panel == Panel.LYRICS) {
-                    LyricsPanel(track = track, positionMs = state.positionMs, onSeek = music::seekTo, modifier = Modifier.weight(1f))
-                } else {
-                    SwipeableCover(Modifier.weight(1f), onNext = music::next, onPrevious = music::previous) {
-                        Cover(artwork, track.id, size = 260.dp, corner = 14.dp)
+            val wide = wideLayout()
+            val stage: @Composable (Modifier) -> Unit = { mod ->
+                // Zona da capa
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = mod
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(TeldraColors.stage)
+                        .padding(if (wide) 12.dp else 20.dp),
+                ) {
+                    if (panel == Panel.LYRICS) {
+                        LyricsPanel(track = track, positionMs = state.positionMs, onSeek = music::seekTo, modifier = Modifier.weight(1f))
+                    } else {
+                        SwipeableCover(Modifier.weight(1f), onNext = music::next, onPrevious = music::previous) { side ->
+                            Cover(artwork, track.id, size = side, corner = 14.dp)
+                        }
                     }
-                }
-                Spacer(Modifier.height(14.dp))
-                Text(track.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val who = listOfNotNull(track.artist, track.album).joinToString(" — ")
-                if (who.isNotEmpty()) Text(who, color = TeldraColors.muted, fontSize = 13.5.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (state.total > 1) {
-                    Text(stringResource(R.string.music_track_of, state.index, state.total), color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    Spacer(Modifier.height(if (wide) 8.dp else 14.dp))
+                    Text(track.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val who = listOfNotNull(track.artist, track.album).joinToString(" — ")
+                    if (who.isNotEmpty()) Text(who, color = TeldraColors.muted, fontSize = 13.5.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (state.total > 1) {
+                        Text(musicString(R.string.music_track_of, state.index, state.total), color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
                 }
             }
-
-            Spacer(Modifier.height(10.dp))
-
-            // Caixa de controlos (.p-controls)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(TeldraColors.bg3)
-                    .border(BorderStroke(1.dp, TeldraColors.border), RoundedCornerShape(11.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            ) {
-                SeekBar(positionMs = state.positionMs, durationMs = state.durationMs, onSeek = music::seekTo)
-
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    TeldraButton(onClick = music::previous, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.SkipPrevious, null, Modifier.size(18.dp)); TeldraButtonText(stringResource(R.string.music_previous))
-                    }
-                    TeldraButton(onClick = music::togglePlay, kind = TeldraButtonKind.PLAY, modifier = Modifier.weight(1f)) {
-                        Icon(if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
-                        TeldraButtonText(stringResource(if (state.isPlaying) R.string.music_pause else R.string.music_play), bold = true)
-                    }
-                    TeldraButton(onClick = { music.stop(); onClose() }, kind = TeldraButtonKind.STOP, modifier = Modifier.weight(0.8f)) {
-                        Icon(Icons.Filled.Stop, null, Modifier.size(18.dp)); TeldraButtonText(stringResource(R.string.music_stop), bold = true)
-                    }
-                    TeldraButton(onClick = music::next, modifier = Modifier.weight(1f)) {
-                        TeldraButtonText(stringResource(R.string.music_next)); Icon(Icons.Filled.SkipNext, null, Modifier.size(18.dp))
-                    }
+            val controls: @Composable (Modifier) -> Unit = { mod ->
+                Controls(state = state, track = track, music = music, wide = wide, panel = panel, onPanel = { panel = it }, onClose = onClose, modifier = mod)
+            }
+            if (wide) {
+                // Deitado: capa à esquerda, controlos (com nomes) à direita.
+                Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    stage(Modifier.weight(1f).fillMaxHeight())
+                    Spacer(Modifier.width(10.dp))
+                    controls(Modifier.weight(1.2f).verticalScroll(rememberScrollState()))
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                    TeldraButton(onClick = { panel = Panel.QUEUE }, kind = TeldraButtonKind.ON) {
-                        Icon(Icons.AutoMirrored.Filled.QueueMusic, null, Modifier.size(18.dp))
-                        TeldraButtonText(if (state.total > 1) "${stringResource(R.string.music_queue)} (${state.total})" else stringResource(R.string.music_queue))
-                    }
-                    TeldraButton(onClick = { music.setShuffle(!state.shuffle) }, kind = if (state.shuffle) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
-                        Icon(Icons.Filled.Shuffle, stringResource(R.string.music_shuffle), Modifier.size(18.dp))
-                    }
-                    TeldraButton(onClick = music::cycleRepeat, kind = if (state.repeat != RepeatMode.OFF) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
-                        Icon(
-                            if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                            stringResource(
-                                when (state.repeat) {
-                                    RepeatMode.OFF -> R.string.music_repeat_off
-                                    RepeatMode.ALL -> R.string.music_repeat_all
-                                    RepeatMode.ONE -> R.string.music_repeat_one
-                                }
-                            ),
-                            Modifier.size(18.dp),
-                        )
-                    }
-                    TeldraButton(onClick = { panel = if (panel == Panel.LYRICS) Panel.NONE else Panel.LYRICS }, kind = if (panel == Panel.LYRICS) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
-                        Icon(Icons.Filled.Lyrics, stringResource(R.string.music_lyrics), Modifier.size(18.dp))
-                    }
-                    TeldraButton(onClick = { panel = Panel.SLEEP }, kind = if (state.sleepTimer != SleepTimer.Off) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
-                        Icon(Icons.Filled.Bedtime, stringResource(R.string.music_sleep_timer), Modifier.size(18.dp))
-                    }
-                    if (ResumePositions.isLong(track) || state.speed != 1f) {
-                        TeldraButton(onClick = { panel = Panel.SPEED }) { TeldraButtonText(formatSpeed(state.speed)) }
-                    }
-                }
+            } else {
+                stage(Modifier.weight(1f).fillMaxWidth())
+                Spacer(Modifier.height(10.dp))
+                controls(Modifier.fillMaxWidth())
             }
         }
     }
@@ -200,6 +157,88 @@ fun NowPlayingScreen(state: MusicUiState, music: MusicController, onClose: () ->
         Panel.SLEEP -> SleepTimerSheet(current = state.sleepTimer, music = music, onDismiss = { panel = Panel.NONE })
         Panel.SPEED -> SpeedSheet(current = state.speed, onPick = { music.setSpeed(it); panel = Panel.NONE }, onDismiss = { panel = Panel.NONE })
         else -> Unit
+    }
+}
+
+/**
+ * Caixa de controlos (.p-controls do PC). Ao alto os botões só têm o ícone
+ * (os nomes não cabiam); deitado mostram também o nome.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun Controls(
+    state: MusicUiState,
+    track: com.drdisagree.teledrive.core.music.MusicTrack,
+    music: MusicController,
+    wide: Boolean,
+    panel: Panel,
+    onPanel: (Panel) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(11.dp))
+            .background(TeldraColors.bg3)
+            .border(BorderStroke(1.dp, TeldraColors.border), RoundedCornerShape(11.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        SeekBar(positionMs = state.positionMs, durationMs = state.durationMs, onSeek = music::seekTo)
+
+        val playLabel = musicString(if (state.isPlaying) R.string.music_pause else R.string.music_play)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            CtrlButton(Icons.Filled.SkipPrevious, musicString(R.string.music_previous), wide, music::previous, Modifier.weight(1f))
+            CtrlButton(
+                if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, playLabel, wide, music::togglePlay,
+                Modifier.weight(1f), kind = TeldraButtonKind.PLAY, bold = true,
+            )
+            CtrlButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, { music.stop(); onClose() }, Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
+            CtrlButton(Icons.Filled.SkipNext, musicString(R.string.music_next), wide, music::next, Modifier.weight(1f))
+        }
+
+        val repeatLabel = musicString(
+            when (state.repeat) {
+                RepeatMode.OFF -> R.string.music_repeat_off
+                RepeatMode.ALL -> R.string.music_repeat_all
+                RepeatMode.ONE -> R.string.music_repeat_one
+            }
+        )
+        val queueLabel = musicString(R.string.music_queue).let { if (state.total > 1) "$it (${state.total})" else it }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            CtrlButton(Icons.AutoMirrored.Filled.QueueMusic, queueLabel, wide, { onPanel(Panel.QUEUE) }, kind = TeldraButtonKind.ON)
+            CtrlButton(Icons.Filled.Shuffle, musicString(R.string.music_shuffle), wide, { music.setShuffle(!state.shuffle) },
+                kind = if (state.shuffle) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
+            CtrlButton(if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, repeatLabel, wide, music::cycleRepeat,
+                kind = if (state.repeat != RepeatMode.OFF) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
+            CtrlButton(Icons.Filled.Lyrics, musicString(R.string.music_lyrics), wide, { onPanel(if (panel == Panel.LYRICS) Panel.NONE else Panel.LYRICS) },
+                kind = if (panel == Panel.LYRICS) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
+            CtrlButton(Icons.Filled.Bedtime, musicString(R.string.music_sleep_timer), wide, { onPanel(Panel.SLEEP) },
+                kind = if (state.sleepTimer != SleepTimer.Off) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
+            if (ResumePositions.isLong(track) || state.speed != 1f) {
+                TeldraButton(onClick = { onPanel(Panel.SPEED) }) { TeldraButtonText(formatSpeed(state.speed)) }
+            }
+        }
+    }
+}
+
+/** Botão com ícone; o nome aparece só quando há espaço ([showLabel]), senão fica como descrição. */
+@Composable
+private fun CtrlButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    showLabel: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: TeldraButtonKind = TeldraButtonKind.NORMAL,
+    bold: Boolean = false,
+) {
+    TeldraButton(onClick = onClick, kind = kind, modifier = modifier) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
+        if (showLabel) {
+            Spacer(Modifier.width(4.dp))
+            TeldraButtonText(label, bold = bold)
+        }
     }
 }
 
@@ -236,7 +275,7 @@ internal fun formatSpeed(speed: Float): String =
 
 /** Deslizar a capa para o lado muda de música. */
 @Composable
-private fun SwipeableCover(modifier: Modifier, onNext: () -> Unit, onPrevious: () -> Unit, content: @Composable () -> Unit) {
+private fun SwipeableCover(modifier: Modifier, onNext: () -> Unit, onPrevious: () -> Unit, content: @Composable (Dp) -> Unit) {
     var drag by remember { mutableFloatStateOf(0f) }
     val shown by animateFloatAsState(drag, label = "capa")
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -256,7 +295,7 @@ private fun SwipeableCover(modifier: Modifier, onNext: () -> Unit, onPrevious: (
                         onDragCancel = { drag = 0f },
                     ) { change, amount -> change.consume(); drag += amount }
                 }
-        ) { content() }
+        ) { content(minOf(maxWidth, maxHeight, 300.dp)) }
     }
 }
 

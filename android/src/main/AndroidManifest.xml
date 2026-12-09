@@ -305,5 +305,7 @@
             android:name=".core.update.UpdateSkipReceiver"
             android:exported="false" />
 
+        <!-- Chromecast: deixa o seletor de saída do sistema mostrar e passar a música para a TV / Nest. -->
+        <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" />
     </application>
 </manifest>
