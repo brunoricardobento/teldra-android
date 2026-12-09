@@ -71,6 +71,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      - name: Libertar espaço em disco (o emulador precisa de vários GB)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules /usr/share/swift \
+            /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft || true
+          sudo docker image prune --all --force || true
+          df -h /
+
       - name: Ativar KVM
         run: |
           ls -l /dev/kvm || echo "Sem /dev/kvm" 

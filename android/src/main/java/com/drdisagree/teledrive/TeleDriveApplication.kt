@@ -70,6 +70,9 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
             modules(appModules)
         }
         appNotifications.createChannels()
+        // Chromecast / Android TV / Nest Mini: recetor por omissão do Google.
+        // Sem os serviços Google (alguns telemóveis) o leitor fica só no telemóvel.
+        runCatching { androidx.media3.cast.Cast.getSingletonInstance(this).initialize() }
         mediaStoreWatcher.start()
         proxyFailover.start(applicationScope)
         ForegroundReconnector(

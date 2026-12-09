@@ -6,7 +6,10 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -40,7 +43,17 @@ class MusicPlaybackService : MediaSessionService() {
     private val dataSourceFactory: MusicDataSourceFactory by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private val castServer: CastStreamServer by inject()
+
+    /** O leitor do telemóvel. */
     private lateinit var player: ExoPlayer
+
+    /**
+     * O leitor que o MediaSession usa: o do telemóvel ou, a transmitir, o Chromecast
+     * (o CastPlayer passa a lista e a posição de um para o outro). O «stop» que vem
+     * de fora (notificação deslizada em pausa, botão Stop) fecha o serviço.
+     */
+    private lateinit var sp: Player
     private var session: MediaSession? = null
     private var lastShuffleItems: List<String> = emptyList()
 
@@ -63,7 +76,8 @@ class MusicPlaybackService : MediaSessionService() {
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(30_000)
             .build()
-        player.addListener(listener)
+        sp = buildSessionPlayer(player)
+        sp.addListener(listener)
 
         val openApp = PendingIntent.getActivity(
             this, 0,
@@ -72,7 +86,7 @@ class MusicPlaybackService : MediaSessionService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        session = MediaSession.Builder(this, player)
+        session = MediaSession.Builder(this, sp)
             .setId("teldra-musica")
             .setSessionActivity(openApp)
             .setCallback(SessionCallback())
@@ -82,11 +96,34 @@ class MusicPlaybackService : MediaSessionService() {
         scope.launch { tickLoop() }
     }
 
+    private fun buildSessionPlayer(local: ExoPlayer): Player {
+        val withCast: Player = runCatching {
+            val remote = RemoteCastPlayer.Builder(this)
+                .setMediaItemConverter(TeldraCastConverter(castServer))
+                .build()
+            CastPlayer.Builder(this).setLocalPlayer(local).setRemotePlayer(remote).build()
+        }.getOrElse { local }                  // sem serviços Google: só o telemóvel
+        return object : ForwardingPlayer(withCast) {
+            override fun stop() {
+                super.stop()
+                onStopRequested()
+            }
+        }
+    }
+
+    /** Parado de fora: grava a sessão para «Retomar», limpa a lista e fecha o serviço. */
+    private fun onStopRequested() {
+        saveSession()
+        sp.clearMediaItems()
+        store.setQueue(emptyList())
+        stopSelf()
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Fechar a app pelos recentes com a música em pausa fecha também o serviço.
-        if (!player.playWhenReady || player.mediaItemCount == 0) {
+        if (!sp.playWhenReady || sp.mediaItemCount == 0) {
             saveSession()
             stopSelf()
         }
@@ -96,7 +133,7 @@ class MusicPlaybackService : MediaSessionService() {
         saveSession()
         scope.cancel()
         session?.run {
-            player.release()
+            player.release()          // o do MediaSession: CastPlayer (larga também o ExoPlayer)
             release()
         }
         session = null
@@ -112,10 +149,10 @@ class MusicPlaybackService : MediaSessionService() {
             if (queue.isNotEmpty() && queue.first() == mediaItem.mediaId) store.setQueue(queue.drop(1))
 
             // «Nunca tocar no aleatório»: salta quando lá chega sozinho.
-            if (player.shuffleModeEnabled && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
-                mediaItem.mediaId in store.settings.value.shuffleExcluded && player.hasNextMediaItem()
+            if (sp.shuffleModeEnabled && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+                mediaItem.mediaId in store.settings.value.shuffleExcluded && sp.hasNextMediaItem()
             ) {
-                player.seekToNextMediaItem()
+                sp.seekToNextMediaItem()
                 return
             }
 
@@ -123,10 +160,10 @@ class MusicPlaybackService : MediaSessionService() {
             store.recordPlay(track.id)
             if (ResumePositions.isLong(track)) {
                 val start = store.resume.startFor(track)
-                if (start > 0 && reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) player.seekTo(start)
-                player.setPlaybackSpeed(store.resume.speedFor(track))
-            } else if (player.playbackParameters.speed != 1f) {
-                player.setPlaybackSpeed(1f)
+                if (start > 0 && reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) sp.seekTo(start)
+                sp.setPlaybackSpeed(store.resume.speedFor(track))
+            } else if (sp.playbackParameters.speed != 1f) {
+                sp.setPlaybackSpeed(1f)
             }
             if (store.sleepTimer.value == SleepTimer.EndOfTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 endSleepTimer()
@@ -141,7 +178,7 @@ class MusicPlaybackService : MediaSessionService() {
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
             // Lista nova (não um simples acrescento): baralha outra vez com o aleatório justo.
-            if (player.shuffleModeEnabled && reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+            if (sp.shuffleModeEnabled && reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 val ids = items().map { it.mediaId }
                 val appendedOnly = lastShuffleItems.isNotEmpty() && ids.containsAll(lastShuffleItems)
                 if (!appendedOnly) applyFairShuffle()
@@ -161,25 +198,14 @@ class MusicPlaybackService : MediaSessionService() {
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = applyVolume()
-
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            // Notificação deslizada com a música em pausa (o Media3 manda «stop»):
-            // limpa a lista e fecha o serviço; a sessão fica gravada para retomar.
-            // (IDLE sem erro com músicas na lista só acontece depois de um «stop».)
-            if (playbackState == Player.STATE_IDLE && player.playerError == null && player.mediaItemCount > 0) {
-                saveSession()
-                player.clearMediaItems()
-                stopSelf()
-            }
-        }
     }
 
-    private fun items(): List<MediaItem> = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
+    private fun items(): List<MediaItem> = (0 until sp.mediaItemCount).map { sp.getMediaItemAt(it) }
 
     private fun applyFairShuffle() {
         val tracks = items().map { MusicItems.trackOf(it) }
         lastShuffleItems = tracks.map { it.id }
-        val current = player.currentMediaItemIndex.takeIf { it != C.INDEX_UNSET }
+        val current = sp.currentMediaItemIndex.takeIf { it != C.INDEX_UNSET }
         player.setShuffleOrder(
             FairShuffleOrder.create(tracks, current, store.settings.value.shuffleExcluded, anchor = ::insertAnchor)
         )
@@ -190,9 +216,9 @@ class MusicPlaybackService : MediaSessionService() {
      * («Tocar a seguir») ou a seguir à última da fila «A seguir».
      */
     private fun insertAnchor(): Int {
-        var idx = player.currentMediaItemIndex
+        var idx = sp.currentMediaItemIndex
         if (store.pendingInsert == MusicStore.Insert.NEXT) return idx
-        val timeline = player.currentTimeline
+        val timeline = sp.currentTimeline
         repeat(store.queue.value.size) {
             val next = timeline.getNextWindowIndex(idx, Player.REPEAT_MODE_OFF, true)
             if (next == C.INDEX_UNSET) return idx
@@ -208,11 +234,11 @@ class MusicPlaybackService : MediaSessionService() {
             val timer = store.sleepTimer.value
             player.pauseAtEndOfMediaItems = timer == SleepTimer.EndOfTrack
             if (timer is SleepTimer.At && timer.shouldStop(System.currentTimeMillis(), trackEnded = false)) {
-                player.pause()
+                sp.pause()
                 endSleepTimer()
             }
             applyVolume()
-            if (++ticks % 20 == 0 && player.isPlaying) {   // a cada 10 s
+            if (++ticks % 20 == 0 && sp.isPlaying) {   // a cada 10 s
                 recordPosition()
                 saveSession()
             }
@@ -226,28 +252,28 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     private fun applyVolume() {
-        val item = player.currentMediaItem
+        val item = sp.currentMediaItem
         val track = item?.let { MusicItems.trackOf(it) }
-        val remaining = if (player.duration == C.TIME_UNSET) null else player.duration - player.currentPosition
+        val remaining = if (sp.duration == C.TIME_UNSET) null else sp.duration - sp.currentPosition
         val sleep = store.sleepTimer.value.volumeAt(System.currentTimeMillis(), remaining)
         val gain = track?.let { store.settings.value.gainFactor(it) } ?: 1f
         player.volume = (sleep * gain).coerceIn(0f, 1f)
     }
 
     private fun recordPosition() {
-        val item = player.currentMediaItem ?: return
-        store.recordPosition(MusicItems.trackOf(item), player.currentPosition, player.playbackParameters.speed)
+        val item = sp.currentMediaItem ?: return
+        store.recordPosition(MusicItems.trackOf(item), sp.currentPosition, sp.playbackParameters.speed)
     }
 
     private fun saveSession() {
-        if (!::player.isInitialized || player.mediaItemCount == 0) return
+        if (!::sp.isInitialized || sp.mediaItemCount == 0) return
         store.saveSession(
             SavedSession(
                 tracks = items().map { MusicItems.trackOf(it) },
-                index = player.currentMediaItemIndex.coerceAtLeast(0),
-                positionMs = player.currentPosition.coerceAtLeast(0),
-                shuffle = player.shuffleModeEnabled,
-                repeat = when (player.repeatMode) {
+                index = sp.currentMediaItemIndex.coerceAtLeast(0),
+                positionMs = sp.currentPosition.coerceAtLeast(0),
+                shuffle = sp.shuffleModeEnabled,
+                repeat = when (sp.repeatMode) {
                     Player.REPEAT_MODE_ONE -> RepeatMode.ONE
                     Player.REPEAT_MODE_ALL -> RepeatMode.ALL
                     else -> RepeatMode.OFF
@@ -261,11 +287,11 @@ class MusicPlaybackService : MediaSessionService() {
     private fun restoreSession() {
         val saved = store.loadSession() ?: return
         if (saved.tracks.isEmpty()) return
-        player.setMediaItems(saved.tracks.map(MusicItems::toMediaItem), saved.index.coerceIn(0, saved.tracks.lastIndex), saved.positionMs)
-        player.repeatMode = saved.repeat.toPlayer()
-        player.shuffleModeEnabled = saved.shuffle
+        sp.setMediaItems(saved.tracks.map(MusicItems::toMediaItem), saved.index.coerceIn(0, saved.tracks.lastIndex), saved.positionMs)
+        sp.repeatMode = saved.repeat.toPlayer()
+        sp.shuffleModeEnabled = saved.shuffle
         store.setQueue(saved.queue)
-        player.prepare()                                  // pronto, mas sem tocar
+        sp.prepare()                                  // pronto, mas sem tocar
     }
 
     // ---------------------------------------------------------------- sessão

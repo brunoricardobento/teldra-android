@@ -1,0 +1,212 @@
+package com.drdisagree.teledrive.core.music
+
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.cast.DefaultMediaItemConverter
+import androidx.media3.cast.MediaItemConverter
+import com.drdisagree.teledrive.domain.repository.FileRepository
+import com.google.android.gms.cast.MediaQueueItem
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.UUID
+import java.util.concurrent.Executors
+import kotlinx.coroutines.runBlocking
+
+/**
+ * Pequeno servidor HTTP na rede local para o Chromecast, a Android TV ou o Nest
+ * Mini irem buscar as músicas ao telemóvel: o recetor do Google só sabe abrir
+ * endereços http, e as músicas do Teldra vêm do Telegram (em partes, às vezes
+ * cifradas) ou de uma cópia local. Cada pedido «/<chave>/<id do ficheiro>» é
+ * servido pela mesma fonte do leitor ([MusicDataSourceFactory]), com Range para
+ * o recetor poder saltar no tempo.
+ *
+ * A chave aleatória muda a cada arranque da app, para mais ninguém na rede
+ * conseguir pedir ficheiros.
+ */
+@UnstableApi
+class CastStreamServer(
+    private val fileRepository: FileRepository,
+    private val dataSourceFactory: MusicDataSourceFactory,
+) {
+    private val token = UUID.randomUUID().toString().replace("-", "")
+    private var server: ServerSocket? = null
+    private val pool = Executors.newCachedThreadPool { r -> Thread(r, "teldra-cast").apply { isDaemon = true } }
+
+    /** Endereço da música para o recetor, ou null se o telemóvel não estiver numa rede local. */
+    @Synchronized
+    fun urlFor(fileId: String, fileName: String): String? {
+        val ip = lanAddress() ?: return null
+        val socket = server ?: ServerSocket(0).also { s ->
+            server = s
+            pool.execute { accept(s) }
+        }
+        val ext = fileName.substringAfterLast('.', "").takeIf { it.length in 1..5 }?.let { ".$it" }.orEmpty()
+        return "http://$ip:${socket.localPort}/$token/${Uri.encode(fileId)}$ext"
+    }
+
+    private fun accept(socket: ServerSocket) {
+        while (!socket.isClosed) {
+            val client = runCatching { socket.accept() }.getOrNull() ?: break
+            pool.execute { runCatching { client.use(::handle) } }
+        }
+    }
+
+    private fun handle(client: Socket) {
+        client.soTimeout = 30_000
+        val input = BufferedInputStream(client.getInputStream())
+        val out = BufferedOutputStream(client.getOutputStream(), 64 * 1024)
+        val requestLine = readLine(input) ?: return
+        val headers = HashMap<String, String>()
+        while (true) {
+            val line = readLine(input) ?: break
+            if (line.isEmpty()) break
+            val i = line.indexOf(':')
+            if (i > 0) headers[line.substring(0, i).trim().lowercase()] = line.substring(i + 1).trim()
+        }
+        val parts = requestLine.split(' ')
+        val method = parts.getOrNull(0).orEmpty()
+        val path = parts.getOrNull(1).orEmpty().substringBefore('?').trimStart('/').split('/')
+        if (path.size != 2 || path[0] != token || (method != "GET" && method != "HEAD")) {
+            return status(out, "404 Not Found")
+        }
+        val fileId = Uri.decode(path[1]).let { id ->
+            // Tira a extensão que se juntou ao endereço (só serve para o recetor reconhecer o tipo).
+            val dot = id.lastIndexOf('.')
+            if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
+        }
+        val file = runBlocking { fileRepository.getFile(fileId) } ?: return status(out, "404 Not Found")
+        val total = file.sizeBytes
+        val mime = file.mimeType.takeIf { it.startsWith("audio/") || it.startsWith("video/") } ?: CastMime.of(file.name)
+
+        var start = 0L
+        var end = total - 1
+        val range = headers["range"]
+        val partial = range != null && range.startsWith("bytes=")
+        if (partial) {
+            val spec = range!!.removePrefix("bytes=").substringBefore(',')
+            val a = spec.substringBefore('-').trim()
+            val b = spec.substringAfter('-', "").trim()
+            if (a.isEmpty() && b.isNotEmpty()) {
+                start = (total - b.toLong()).coerceAtLeast(0)
+            } else {
+                start = a.toLongOrNull() ?: 0
+                if (b.isNotEmpty()) end = minOf(b.toLong(), total - 1)
+            }
+            if (start >= total || start > end) {
+                out.write("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */$total\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                out.flush(); return
+            }
+        }
+        val length = end - start + 1
+        val head = buildString {
+            append(if (partial) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
+            append("Content-Type: $mime\r\n")
+            append("Content-Length: $length\r\n")
+            append("Accept-Ranges: bytes\r\n")
+            if (partial) append("Content-Range: bytes $start-$end/$total\r\n")
+            append("Access-Control-Allow-Origin: *\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+        out.write(head.toByteArray())
+        if (method == "HEAD") { out.flush(); return }
+
+        val source = dataSourceFactory.createDataSource()
+        try {
+            source.open(
+                DataSpec.Builder()
+                    .setUri(MusicDataSourceFactory.uriFor(fileId))
+                    .setPosition(start)
+                    .setLength(length)
+                    .build()
+            )
+            val buffer = ByteArray(64 * 1024)
+            var left = length
+            while (left > 0) {
+                val n = source.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                if (n == C.RESULT_END_OF_INPUT) break
+                out.write(buffer, 0, n)
+                left -= n
+            }
+            out.flush()
+        } finally {
+            runCatching { source.close() }
+        }
+    }
+
+    private fun status(out: OutputStream, status: String) {
+        out.write("HTTP/1.1 $status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+        out.flush()
+    }
+
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val c = input.read()
+            if (c == -1) return if (sb.isEmpty()) null else sb.toString()
+            if (c == '\n'.code) return sb.toString().trimEnd('\r')
+            sb.append(c.toChar())
+            if (sb.length > 8192) return null
+        }
+    }
+
+    /** IPv4 do telemóvel na rede local (Wi-Fi ou Ethernet), preferindo o Wi-Fi. */
+    private fun lanAddress(): String? = runCatching {
+        NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback && !it.isVirtual }
+            .sortedBy { if (it.name.startsWith("wlan")) 0 else if (it.name.startsWith("eth")) 1 else 2 }
+            .flatMap { ni -> ni.inetAddresses.toList().map { ni to it } }
+            .firstOrNull { (_, a) -> a is Inet4Address && a.isSiteLocalAddress }
+            ?.second?.hostAddress
+    }.getOrNull()
+}
+
+/** Tipo MIME pela extensão, para o recetor do Google saber o que vai tocar. */
+object CastMime {
+    fun of(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+        "mp3" -> "audio/mpeg"
+        "flac" -> "audio/flac"
+        "m4a", "m4b", "aac", "alac" -> "audio/mp4"
+        "ogg", "oga" -> "audio/ogg"
+        "opus" -> "audio/ogg"
+        "wav" -> "audio/wav"
+        "webm", "weba" -> "audio/webm"
+        "mp4" -> "video/mp4"
+        "mkv" -> "video/x-matroska"
+        else -> "audio/mpeg"
+    }
+}
+
+/**
+ * Converte as músicas do leitor (URI «teldra-music://») para o Cast: troca o
+ * endereço pelo do [CastStreamServer] e põe o tipo MIME. No regresso ao
+ * telemóvel volta a pôr o URI do leitor.
+ */
+@UnstableApi
+class TeldraCastConverter(private val server: CastStreamServer) : MediaItemConverter {
+    private val base = DefaultMediaItemConverter()
+
+    override fun toMediaQueueItem(mediaItem: MediaItem): MediaQueueItem {
+        val track = MusicItems.trackOf(mediaItem)
+        val name = track.path.substringAfterLast('/')
+        val url = server.urlFor(mediaItem.mediaId, name)
+        val item = if (url == null) mediaItem else mediaItem.buildUpon()
+            .setUri(url)
+            .setMimeType(CastMime.of(name))
+            .build()
+        return base.toMediaQueueItem(item)
+    }
+
+    override fun toMediaItem(mediaQueueItem: MediaQueueItem): MediaItem {
+        val item = base.toMediaItem(mediaQueueItem)
+        return item.buildUpon().setUri(MusicDataSourceFactory.uriFor(item.mediaId)).setMimeType(null).build()
+    }
+}

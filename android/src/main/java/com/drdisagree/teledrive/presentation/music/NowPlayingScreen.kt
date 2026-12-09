@@ -58,6 +58,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import com.drdisagree.teledrive.R
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.media3.cast.Cast
+import androidx.media3.cast.MediaRouteButton
 import com.drdisagree.teledrive.core.music.MusicController
 import com.drdisagree.teledrive.core.music.MusicUiState
 import com.drdisagree.teledrive.core.music.RepeatMode
@@ -89,6 +100,7 @@ fun NowPlayingScreen(state: MusicUiState, music: MusicController, onClose: () ->
                     fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 4.dp),
                 )
+                CastButton()
                 IconButton(onClick = onClose) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.music_close)) }
             }
 
@@ -190,6 +202,34 @@ fun NowPlayingScreen(state: MusicUiState, music: MusicController, onClose: () ->
         else -> Unit
     }
 }
+
+/**
+ * Botão de transmitir (Chromecast, Android TV, Nest Mini). No Android 17+ pede
+ * também o acesso à rede local: é por aí que o aparelho vai buscar as músicas.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun CastButton() {
+    val context = LocalContext.current
+    val cast = remember { runCatching { Cast.getSingletonInstance(context) }.getOrNull() }
+    if (cast == null || cast.castContextLoadFailure != null) return
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 37 &&
+            ContextCompat.checkSelfPermission(context, LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED &&
+            !localNetworkAsked
+        ) {
+            localNetworkAsked = true
+            ask.launch(LOCAL_NETWORK)
+        }
+    }
+    CompositionLocalProvider(LocalContentColor provides TeldraColors.text) {
+        MediaRouteButton()
+    }
+}
+
+private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+private var localNetworkAsked = false
 
 internal fun formatSpeed(speed: Float): String =
     if (speed % 1f == 0f) "${speed.toInt()}×" else "${"%.2f".format(speed).trimEnd('0').replace('.', ',')}×"
