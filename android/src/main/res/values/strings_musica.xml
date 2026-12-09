@@ -72,4 +72,6 @@
     <string name="music_queue_all">Add to queue</string>
     <string name="music_playlist_missing">None of this playlist\'s songs are on the drive.</string>
     <string name="music_unknown">Unknown</string>
+    <string name="video_casting_to" formatted="true">Casting to %1$s</string>
+    <string name="video_stop_casting">Stop casting</string>
 </resources>

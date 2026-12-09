@@ -53,6 +53,9 @@ class CastStreamServer(
         return "http://$ip:${socket.localPort}/$token/${Uri.encode(fileId)}$ext"
     }
 
+    /** Legenda convertida para WebVTT (o único formato que o recetor do Google mostra). */
+    fun subtitleUrlFor(fileId: String): String? = urlFor("$fileId$VTT", "x.vtt")
+
     private fun accept(socket: ServerSocket) {
         while (!socket.isClosed) {
             val client = runCatching { socket.accept() }.getOrNull() ?: break
@@ -83,6 +86,7 @@ class CastStreamServer(
             val dot = id.lastIndexOf('.')
             if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
         }
+        if (fileId.endsWith(VTT)) return serveVtt(out, fileId.removeSuffix(VTT), method)
         val file = runBlocking { fileRepository.getFile(fileId) } ?: return status(out, "404 Not Found")
         val total = file.sizeBytes
         val mime = file.mimeType.takeIf { it.startsWith("audio/") || it.startsWith("video/") } ?: CastMime.of(file.name)
@@ -142,9 +146,52 @@ class CastStreamServer(
         }
     }
 
+    private fun serveVtt(out: OutputStream, fileId: String, method: String) {
+        val file = runBlocking { fileRepository.getFile(fileId) } ?: return status(out, "404 Not Found")
+        if (file.sizeBytes > 4L * 1024 * 1024) return status(out, "413 Payload Too Large")
+        val source = dataSourceFactory.createDataSource()
+        val bytes = try {
+            source.open(DataSpec.Builder().setUri(MusicDataSourceFactory.uriFor(fileId)).build())
+            val buf = java.io.ByteArrayOutputStream()
+            val chunk = ByteArray(64 * 1024)
+            while (true) {
+                val n = source.read(chunk, 0, chunk.size)
+                if (n == C.RESULT_END_OF_INPUT) break
+                buf.write(chunk, 0, n)
+            }
+            buf.toByteArray()
+        } finally {
+            runCatching { source.close() }
+        }
+        val body = toWebVtt(decodeText(bytes)).toByteArray(Charsets.UTF_8)
+        out.write(
+            ("HTTP/1.1 200 OK\r\nContent-Type: text/vtt; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
+                "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
+        )
+        if (method != "HEAD") out.write(body)
+        out.flush()
+    }
+
     private fun status(out: OutputStream, status: String) {
         out.write("HTTP/1.1 $status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
         out.flush()
+    }
+
+    private companion object {
+        const val VTT = "~vtt"
+
+        /** UTF-8 (com ou sem BOM) ou, se não for válido, Windows-1252 (legendas antigas). */
+        fun decodeText(bytes: ByteArray): String =
+            runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString() }
+                .getOrElse { String(bytes, charset("windows-1252")) }
+                .removePrefix("\uFEFF")
+
+        /** SRT → WebVTT: cabeçalho e vírgula dos milissegundos trocada por ponto. */
+        fun toWebVtt(text: String): String {
+            val t = text.replace("\r\n", "\n")
+            if (t.trimStart().startsWith("WEBVTT")) return t
+            return "WEBVTT\n\n" + t.replace(Regex("(\\d{1,2}:\\d{2}:\\d{2}),(\\d{3})"), "$1.$2")
+        }
     }
 
     private fun readLine(input: InputStream): String? {

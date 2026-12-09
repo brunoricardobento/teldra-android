@@ -11,5 +11,6 @@ val musicModule = module {
     single { MusicController(androidContext(), get(), get()) }
     single { LyricsLoader(get(), get()) }
     single { CastStreamServer(get(), get()) }
+    single { com.drdisagree.teledrive.core.video.SidecarSubtitles(get()) }
     single { MusicLibraryRepository(get(), get(), get(), get(), androidContext()) }
 }

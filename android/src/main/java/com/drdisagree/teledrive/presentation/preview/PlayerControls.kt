@@ -127,6 +127,7 @@ fun PlayerControls(
     onPreferredAudioLanguage: (String) -> Unit = {},
     onPreferredSubtitleLanguage: (String) -> Unit = {},
     playFocusRequester: FocusRequester? = null,
+    castButton: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var playing by remember(player) { mutableStateOf(player.isPlaying) }
@@ -266,6 +267,9 @@ fun PlayerControls(
                                         player.volume = if (muted) 0f else 1f
                                     }
                                 )
+                            }
+                            castButton?.let { button ->
+                                CompositionLocalProvider(LocalContentColor provides playerContentColor()) { button() }
                             }
                             if (onEnterPip != null) {
                                 ControlButton(

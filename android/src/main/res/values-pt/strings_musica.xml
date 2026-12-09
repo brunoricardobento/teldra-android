@@ -72,4 +72,6 @@
     <string name="music_queue_all">Pôr na fila</string>
     <string name="music_playlist_missing">Nenhuma das músicas desta lista está no disco.</string>
     <string name="music_unknown">Desconhecido</string>
+    <string name="video_casting_to" formatted="true">A transmitir para %1$s</string>
+    <string name="video_stop_casting">Parar a transmissão</string>
 </resources>

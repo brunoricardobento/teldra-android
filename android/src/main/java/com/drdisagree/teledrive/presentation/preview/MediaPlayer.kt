@@ -76,7 +76,14 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecDecoderException
 import androidx.media3.exoplayer.mediacodec.MediaCodecRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.cast.Cast
+import androidx.media3.cast.MediaRouteButton
+import androidx.media3.datasource.DefaultDataSource
+import com.drdisagree.teledrive.core.music.MusicDataSourceFactory
+import com.drdisagree.teledrive.core.video.RoutingDataSourceFactory
+import com.drdisagree.teledrive.core.video.SidecarSubtitles
+import com.drdisagree.teledrive.core.video.toSubtitleConfigurations
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
@@ -124,6 +131,8 @@ fun MediaPlayer(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val sidecarSubtitles = koinInject<SidecarSubtitles>()
+    val musicDataSourceFactory = koinInject<MusicDataSourceFactory>()
     val activePage by rememberUpdatedState(isActivePage)
     val notifyControls by rememberUpdatedState(onControlsVisibilityChanged)
     val audioLanguage by rememberUpdatedState(preferredAudioLanguage)
@@ -147,32 +156,38 @@ fun MediaPlayer(
             .setTargetBufferBytes(MAX_BUFFER_BYTES)
             .build()
         val builder = ExoPlayer.Builder(context, renderers).setLoadControl(loadControl)
+        // Legendas em ficheiro à parte na mesma pasta («Filme.srt», «Filme.pt.srt»…).
+        val sidecars = sidecarSubtitles.find(fileId).toSubtitleConfigurations()
         holder.value = builder.build().apply {
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setPreferredAudioLanguage(audioLanguage.ifEmpty { null })
                 .setPreferredTextLanguage(subtitleLanguage.ifEmpty { null })
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitleLanguage.isEmpty())
+                // Com legenda ao lado do vídeo, mostra-a logo (desliga-se no botão das legendas).
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitleLanguage.isEmpty() && sidecars.isEmpty())
                 .build()
-            when (content) {
-                is PreviewContent.LocalMedia -> {
-                    setMediaItem(MediaItem.fromUri(Uri.fromFile(File(content.path))))
+            val telegramFactory = when (content) {
+                is PreviewContent.StreamedMedia -> if (content.parts.isNotEmpty()) {
+                    dataSourceFactory.createParted(
+                        parts = content.parts,
+                        encrypted = content.encrypted
+                    )
+                } else {
+                    dataSourceFactory.create(content.remoteFileId)
                 }
-
-                is PreviewContent.StreamedMedia -> {
-                    val factory = if (content.parts.isNotEmpty()) {
-                        dataSourceFactory.createParted(
-                            parts = content.parts,
-                            encrypted = content.encrypted
-                        )
-                    } else {
-                        dataSourceFactory.create(content.remoteFileId)
-                    }
-                    val source = ProgressiveMediaSource.Factory(factory)
-                        .createMediaSource(MediaItem.fromUri("telegram://stream"))
-                    setMediaSource(source)
-                }
-
-                else -> Unit
+                else -> null
+            }
+            val uri = when (content) {
+                is PreviewContent.LocalMedia -> Uri.fromFile(File(content.path))
+                is PreviewContent.StreamedMedia -> Uri.parse("telegram://stream")
+                else -> null
+            }
+            if (uri != null) {
+                val routing = RoutingDataSourceFactory(
+                    telegram = telegramFactory,
+                    other = DefaultDataSource.Factory(context, musicDataSourceFactory),
+                )
+                val item = MediaItem.Builder().setUri(uri).setSubtitleConfigurations(sidecars).build()
+                setMediaSource(DefaultMediaSourceFactory(routing).createMediaSource(item))
             }
             prepare()
             playWhenReady = true
@@ -198,6 +213,12 @@ fun MediaPlayer(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Chromecast: o vídeo (e as legendas ao lado dele) vai para a TV; o telemóvel fica de comando.
+    val castState = rememberVideoCast(fileId, title, player, isActivePage)
+    val castAvailable = remember {
+        runCatching { Cast.getSingletonInstance(context).castContextLoadFailure == null }.getOrDefault(false)
     }
 
     val audioOnly = when (content) {
@@ -490,7 +511,8 @@ fun MediaPlayer(
                 },
                 onPreferredAudioLanguage = onPreferredAudioLanguage,
                 onPreferredSubtitleLanguage = onPreferredSubtitleLanguage,
-                playFocusRequester = playFocus
+                playFocusRequester = playFocus,
+                castButton = if (audioOnly || !castAvailable) null else ({ MediaRouteButton() }),
             )
         }
         if (locked) {
@@ -520,6 +542,9 @@ fun MediaPlayer(
                     )
                 }
             }
+        }
+        if (castState.casting) {
+            VideoCastOverlay(castState, Modifier.matchParentSize())
         }
     }
 }
