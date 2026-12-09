@@ -86,6 +86,8 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = false
+            // O libVLC traz o seu libc++_shared, tal como outras bibliotecas nativas.
+            pickFirsts += "**/libc++_shared.so"
         }
     }
 }
@@ -150,6 +152,7 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.cast)
+    implementation(libs.libvlc)
     implementation(libs.androidx.media3.datasource)
     if (providers.gradleProperty("withFfmpegDecoder").isPresent) {
         implementation(libs.androidx.media3.decoder.ffmpeg)

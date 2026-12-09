@@ -78,6 +78,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.cast.Cast
+import com.drdisagree.teledrive.presentation.music.musicString
 import androidx.media3.cast.MediaRouteButton
 import androidx.media3.datasource.DefaultDataSource
 import com.drdisagree.teledrive.core.music.MusicDataSourceFactory
@@ -239,6 +240,9 @@ fun MediaPlayer(
         mutableStateOf(player?.videoSize?.toRational())
     }
     var decoderFailed by remember(player) { mutableStateOf(false) }
+    // Vídeo com codec que o telemóvel não tem: abre logo no VLC interno.
+    var useVlc by remember(content) { mutableStateOf(false) }
+    LaunchedEffect(decoderFailed) { if (decoderFailed) useVlc = true }
     var playbackFailed by remember(player) { mutableStateOf(false) }
 
     DisposableEffect(player) {
@@ -430,7 +434,11 @@ fun MediaPlayer(
                 )
             }
         }
-        if (decoderFailed || playbackFailed) {
+        if (useVlc && !audioOnly) {
+            // O telemóvel não abre este vídeo: passa para o leitor VLC do Teldra.
+            LaunchedEffect(Unit) { player?.pause() }
+            VlcVideoPlayer(fileId = fileId, isActivePage = isActivePage, modifier = Modifier.matchParentSize())
+        } else if (decoderFailed || playbackFailed) {
             Column(
                 modifier = Modifier
                     .matchParentSize()
@@ -458,6 +466,15 @@ fun MediaPlayer(
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                if (!audioOnly) {
+                    Button(
+                        onClick = { useVlc = true },
+                        modifier = Modifier.padding(top = 20.dp),
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(musicString(R.string.video_open_vlc))
+                    }
+                }
                 if (playbackFailed && player != null) {
                     Button(
                         onClick = {
@@ -473,7 +490,7 @@ fun MediaPlayer(
                 }
             }
         }
-        if (!inPipMode) {
+        if (!inPipMode && !useVlc) {
             PlayerGestureArea(
                 onTap = {
                     if (locked) {
@@ -493,6 +510,7 @@ fun MediaPlayer(
                 player = player,
                 session = session,
                 visible = controlsVisible &&
+                        !useVlc &&
                         !locked &&
                         !inPipMode &&
                         !decoderFailed &&

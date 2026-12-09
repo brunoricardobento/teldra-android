@@ -49,12 +49,12 @@ jobs:
           KEYSTORE_PASSWORD: teldrateste
           KEY_ALIAS: teldra-teste
           KEY_PASSWORD: teldrateste
-        run: ./gradlew :android:assembleDebug -PwithFfmpegDecoder -PsplitAbis=false
+        run: ./gradlew :android:assembleDebug -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
 
       - uses: actions/upload-artifact@v7
         with:
           name: Teldra-android
-          path: android/build/outputs/apk/debug/*-universal-debug.apk
+          path: android/build/outputs/apk/debug/*-debug.apk
           if-no-files-found: error
 
       # Release com o .apk solto: link direto para abrir no telemóvel,
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "$(ls android/build/outputs/apk/debug/*-universal-debug.apk | head -1)" Teldra.apk
+          cp "$(ls android/build/outputs/apk/debug/*-debug.apk | head -1)" Teldra.apk
           TAG="apk-${{ github.run_number }}"
           MSG="$(git log -1 --format=%s ${{ github.sha }})"
           gh release create "$TAG" Teldra.apk --target "${{ github.sha }}" --latest \

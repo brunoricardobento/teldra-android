@@ -42,15 +42,22 @@ class CastStreamServer(
     private val pool = Executors.newCachedThreadPool { r -> Thread(r, "teldra-cast").apply { isDaemon = true } }
 
     /** Endereço da música para o recetor, ou null se o telemóvel não estiver numa rede local. */
-    @Synchronized
     fun urlFor(fileId: String, fileName: String): String? {
         val ip = lanAddress() ?: return null
+        return build(ip, fileId, fileName)
+    }
+
+    /** Endereço só dentro do telemóvel (para o leitor VLC interno). */
+    fun localUrlFor(fileId: String, fileName: String): String = build("127.0.0.1", fileId, fileName)
+
+    @Synchronized
+    private fun build(host: String, fileId: String, fileName: String): String {
         val socket = server ?: ServerSocket(0).also { s ->
             server = s
             pool.execute { accept(s) }
         }
         val ext = fileName.substringAfterLast('.', "").takeIf { it.length in 1..5 }?.let { ".$it" }.orEmpty()
-        return "http://$ip:${socket.localPort}/$token/${Uri.encode(fileId)}$ext"
+        return "http://$host:${socket.localPort}/$token/${Uri.encode(fileId)}$ext"
     }
 
     /** Legenda convertida para WebVTT (o único formato que o recetor do Google mostra). */
@@ -89,7 +96,9 @@ class CastStreamServer(
         if (fileId.endsWith(VTT)) return serveVtt(out, fileId.removeSuffix(VTT), method)
         val file = runBlocking { fileRepository.getFile(fileId) } ?: return status(out, "404 Not Found")
         val total = file.sizeBytes
-        val mime = file.mimeType.takeIf { it.startsWith("audio/") || it.startsWith("video/") } ?: CastMime.of(file.name)
+        val mime = CastMime.of(file.name).takeIf { !it.startsWith("audio/") && !it.startsWith("video/") }
+            ?: file.mimeType.takeIf { it.startsWith("audio/") || it.startsWith("video/") }
+            ?: CastMime.of(file.name)
 
         var start = 0L
         var end = total - 1
@@ -228,6 +237,10 @@ object CastMime {
         "webm", "weba" -> "audio/webm"
         "mp4" -> "video/mp4"
         "mkv" -> "video/x-matroska"
+        "avi" -> "video/x-msvideo"
+        "srt" -> "application/x-subrip"
+        "vtt" -> "text/vtt"
+        "ass", "ssa" -> "text/x-ssa"
         else -> "audio/mpeg"
     }
 }
