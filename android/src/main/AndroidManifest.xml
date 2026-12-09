@@ -307,5 +307,16 @@
 
         <!-- Chromecast: deixa o seletor de saída do sistema mostrar e passar a música para a TV / Nest. -->
         <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" />
+
+        <provider
+            android:name="com.drdisagree.teledrive.core.documents.TeldraDocumentsProvider"
+            android:authorities="${applicationId}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>
