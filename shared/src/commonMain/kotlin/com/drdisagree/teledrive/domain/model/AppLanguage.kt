@@ -5,6 +5,7 @@ enum class AppLanguage(val code: String) {
     ENGLISH("en"),
     RUSSIAN("ru"),
     PORTUGUESE_BR("pt-BR"),
+    PORTUGUESE_PT("pt-PT"),
     CHINESE_SIMPLIFIED("zh-CN"),
     SPANISH("es"),
     INDONESIAN("id"),
