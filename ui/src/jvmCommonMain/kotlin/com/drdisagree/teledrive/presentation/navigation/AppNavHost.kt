@@ -11,6 +11,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.album_not_in_folder
 import com.drdisagree.teledrive.presentation.channels.ChannelsScreen
@@ -129,7 +130,7 @@ fun AppNavHost(
                     onOpenFile = { id, sequence ->
                         navController.navigateOnce(sequence.routeFor(id))
                     },
-                    onOpenSearch = { navController.navigateOnce(Route.Search) },
+                    onOpenSearch = { navController.navigateOnce(Route.Search()) },
                     onNewNote = { folderId ->
                         navController.navigateOnce(Route.NoteEditor(folderId = folderId))
                     },
@@ -154,6 +155,7 @@ fun AppNavHost(
                     onOpenFile = { id, sequence ->
                         navController.navigateOnce(sequence.routeFor(id))
                     },
+                    onOpenSearch = { category -> navController.navigateOnce(Route.Search(category?.name)) },
                     onOpenAlbum = { album ->
                         navController.navigateOnce(
                             Route.GalleryAlbum(album.folderId, album.name ?: unfiledAlbumName)
@@ -195,8 +197,11 @@ fun AppNavHost(
         composable<Route.Transfers> {
             TransfersScreen(onBack = { navController.popBackStackOnce() })
         }
-        composable<Route.Search> {
+        composable<Route.Search> { entry ->
+            val searchRoute = entry.toRoute<Route.Search>()
             SearchScreen(
+                initialCategory = searchRoute.category
+                    ?.let { name -> FileCategory.entries.firstOrNull { it.name == name } },
                 onBack = { navController.popBackStackOnce() },
                 onOpenFile = { id, sequence ->
                     navController.navigateOnce(sequence.routeFor(id))

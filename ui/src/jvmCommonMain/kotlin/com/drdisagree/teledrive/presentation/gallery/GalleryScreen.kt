@@ -1,5 +1,15 @@
 package com.drdisagree.teledrive.presentation.gallery
 
+import kotlinx.coroutines.launch
+
+import androidx.compose.runtime.rememberCoroutineScope
+
+import com.drdisagree.teledrive.resources.files_search
+
+import androidx.compose.material.icons.filled.Search
+
+import com.drdisagree.teledrive.domain.model.FileCategory
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -400,6 +410,7 @@ fun GalleryScreen(
     onOpenFile: (String, PreviewSequence) -> Unit,
     onOpenAlbum: (MediaAlbum) -> Unit = {},
     onBack: (() -> Unit)? = null,
+    onOpenSearch: ((FileCategory?) -> Unit)? = null,
     viewModel: GalleryViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -812,10 +823,24 @@ fun GalleryScreen(
                             actions = {
                                 val showSort = state.isAlbumView || state.tab != GalleryTab.ALBUMS
                                 val showRefresh = !LocalPlatformCapabilities.current.supportsPullToRefresh
-                                if (showRefresh || showSort) {
+                                if (showRefresh || showSort || onOpenSearch != null) {
                                     GlassToolbarItem {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             RefreshAction(refreshing = refreshing, onRefresh = viewModel::refresh)
+                                            // Procurar adapta-se ao separador: Fotos procura fotos, Vídeos procura vídeos.
+                                            onOpenSearch?.let { open ->
+                                                IconButton(onClick = {
+                                                    open(
+                                                        when (state.tab) {
+                                                            GalleryTab.PHOTOS -> FileCategory.IMAGE
+                                                            GalleryTab.VIDEOS -> FileCategory.VIDEO
+                                                            else -> null
+                                                        }
+                                                    )
+                                                }) {
+                                                    Icon(Icons.Filled.Search, contentDescription = stringResource(Res.string.files_search))
+                                                }
+                                            }
                                             if (showSort) {
                                                 var showSortMenu by remember { mutableStateOf(false) }
                                                 Box {
@@ -969,6 +994,7 @@ fun GalleryScreen(
                     var next = 0
                     IntArray(days.size) { day -> next.also { next += days[day].count + 1 } }
                 }
+                val jumpScope = rememberCoroutineScope()
                 val dateLabel: (Int) -> String? = { index ->
                     var low = 0
                     var high = dayStarts.lastIndex
@@ -1091,6 +1117,16 @@ fun GalleryScreen(
                                     }
                                 }
                             }
+                            MonthYearJump(
+                                days = days,
+                                dayStarts = dayStarts,
+                                firstVisibleIndex = mediaListState.firstVisibleItemIndex,
+                                visible = true,
+                                onJump = { index -> jumpScope.launch { mediaListState.scrollToItem(index) } },
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 8.dp + contentTop)
+                            )
                             FastScroller(
                                 state = mediaListState,
                                 model = lineModel,
@@ -1175,6 +1211,16 @@ fun GalleryScreen(
                                     }
                                 }
                             }
+                            MonthYearJump(
+                                days = days,
+                                dayStarts = dayStarts,
+                                firstVisibleIndex = mediaGridState.firstVisibleItemIndex,
+                                visible = true,
+                                onJump = { index -> jumpScope.launch { mediaGridState.scrollToItem(index) } },
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 8.dp + contentTop)
+                            )
                             FastScroller(
                                 state = mediaGridState,
                                 model = lineModel,

@@ -90,13 +90,16 @@ jobs:
       - name: Compilar a app e os testes
         run: ./gradlew :android:assembleDebug :android:assembleDebugAndroidTest -PsplitAbis=false -Pabi=x86_64
 
+      - name: Parar o Gradle (liberta memória para o emulador)
+        run: ./gradlew --stop || true
+
       - name: Testar no emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: aosp_atd
-          ram-size: 4096M
+          ram-size: 3072M
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none

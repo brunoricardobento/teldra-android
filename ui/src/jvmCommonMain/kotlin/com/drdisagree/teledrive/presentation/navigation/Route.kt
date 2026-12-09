@@ -49,8 +49,9 @@ sealed interface Route {
     @Serializable
     data object Transfers : Route
 
+    /** Procura; [category] = nome de FileCategory para começar já filtrada (Vídeos, Fotos…). */
     @Serializable
-    data object Search : Route
+    data class Search(val category: String? = null) : Route
 
     @Serializable
     data object Trash : Route

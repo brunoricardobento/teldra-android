@@ -63,6 +63,8 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.drdisagree.teledrive.R
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.drdisagree.teledrive.presentation.components.FastScroller
 
 private enum class LibTab(@StringRes val label: Int) {
     SONGS(R.string.music_tab_songs), ARTISTS(R.string.music_tab_artists), ALBUMS(R.string.music_tab_albums),
@@ -180,8 +182,17 @@ private fun SectionTitle(text: String) {
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun TrackList(tracks: List<MusicTrack>, music: MusicController) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(tracks, key = { it.id }) { t -> TrackItem(t, tracks, music) }
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            items(tracks, key = { it.id }) { t -> TrackItem(t, tracks, music) }
+        }
+        // Barra lateral: aparece ao deslizar e pode-se arrastar para ir logo ao fim.
+        FastScroller(
+            state = listState,
+            modifier = Modifier.align(Alignment.TopEnd).padding(vertical = 8.dp),
+            label = { i -> tracks.getOrNull(i)?.title?.firstOrNull()?.uppercaseChar()?.toString() },
+        )
     }
 }
 
@@ -221,7 +232,9 @@ private fun GroupList(
     note: String? = null,
     onOpen: (Triple<String, String, List<MusicTrack>>) -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         note?.let { item { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) } }
         items(groups, key = { it.first + "|" + it.second }) { g ->
             Row(
@@ -236,6 +249,12 @@ private fun GroupList(
                 }
             }
         }
+    }
+    FastScroller(
+        state = listState,
+        modifier = Modifier.align(Alignment.TopEnd).padding(vertical = 8.dp),
+        label = { i -> groups.getOrNull(i - (if (note != null) 1 else 0))?.first?.firstOrNull()?.uppercaseChar()?.toString() },
+    )
     }
 }
 

@@ -110,12 +110,17 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
+    initialCategory: FileCategory? = null,
     onBack: () -> Unit,
     onOpenFile: (String, PreviewSequence) -> Unit,
     onOpenFolder: (String, String?) -> Unit,
     viewModel: SearchViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Aberta a partir de Fotos ou Vídeos: começa já a procurar só esse tipo.
+    androidx.compose.runtime.LaunchedEffect(initialCategory) {
+        if (initialCategory != null) viewModel.setCategory(initialCategory)
+    }
 
     val listState = rememberLazyListState()
     val lifted by rememberToolbarLift(listState)
