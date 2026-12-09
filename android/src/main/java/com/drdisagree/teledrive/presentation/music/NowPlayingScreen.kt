@@ -280,6 +280,7 @@ private fun SwipeableCover(modifier: Modifier, onNext: () -> Unit, onPrevious: (
     val shown by animateFloatAsState(drag, label = "capa")
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val threshold = constraints.maxWidth * 0.25f
+        val side = minOf(maxWidth, maxHeight, 300.dp)
         Box(
             Modifier
                 .graphicsLayer { translationX = shown; alpha = 1f - (kotlin.math.abs(shown) / (threshold * 3)).coerceIn(0f, 0.6f) }
@@ -295,7 +296,7 @@ private fun SwipeableCover(modifier: Modifier, onNext: () -> Unit, onPrevious: (
                         onDragCancel = { drag = 0f },
                     ) { change, amount -> change.consume(); drag += amount }
                 }
-        ) { content(minOf(maxWidth, maxHeight, 300.dp)) }
+        ) { content(side) }
     }
 }
 
