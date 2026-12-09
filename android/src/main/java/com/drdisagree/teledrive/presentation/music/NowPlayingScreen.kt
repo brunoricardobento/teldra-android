@@ -155,7 +155,7 @@ fun NowPlayingScreen(state: MusicUiState, music: MusicController, onClose: () ->
     when (panel) {
         Panel.QUEUE -> QueueSheet(state = state, music = music, excluded = music.excludedFromShuffle(), onDismiss = { panel = Panel.NONE })
         Panel.SLEEP -> SleepTimerSheet(current = state.sleepTimer, music = music, onDismiss = { panel = Panel.NONE })
-        Panel.SPEED -> SpeedSheet(current = state.speed, onPick = { music.setSpeed(it); panel = Panel.NONE }, onDismiss = { panel = Panel.NONE })
+        Panel.SPEED -> SpeedSheet(current = state.speed, music = music, onPick = { music.setSpeed(it); panel = Panel.NONE }, onDismiss = { panel = Panel.NONE })
         else -> Unit
     }
 }

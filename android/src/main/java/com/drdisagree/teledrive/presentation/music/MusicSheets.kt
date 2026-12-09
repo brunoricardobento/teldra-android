@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.presentation.music
 
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -236,7 +237,8 @@ internal fun SleepTimerSheet(current: SleepTimer, music: MusicController, onDism
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun SpeedSheet(current: Float, onPick: (Float) -> Unit, onDismiss: () -> Unit) {
+internal fun SpeedSheet(current: Float, music: MusicController, onPick: (Float) -> Unit, onDismiss: () -> Unit) {
+    val settings by music.settings.collectAsState()
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
             Text(musicString(R.string.music_speed), style = MaterialTheme.typography.titleMedium)
@@ -251,6 +253,28 @@ internal fun SpeedSheet(current: Float, onPick: (Float) -> Unit, onDismiss: () -
                     FilterChip(selected = s == current, onClick = { onPick(s) }, label = { Text("${s.toString().removeSuffix(".0").replace('.', ',')}×") })
                 }
             }
+            Spacer(Modifier.padding(8.dp))
+            Text(musicString(R.string.music_crossfade), style = MaterialTheme.typography.titleMedium)
+            Text(
+                musicString(R.string.music_crossfade_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = TeldraColors.muted,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 2, 4, 6, 8, 12).forEach { sec ->
+                    FilterChip(
+                        selected = settings.crossfadeSec == sec,
+                        onClick = { music.setCrossfade(sec) },
+                        label = { Text(if (sec == 0) musicString(R.string.music_crossfade_off) else musicString(R.string.music_seconds, sec)) },
+                    )
+                }
+            }
+            FilterChip(
+                selected = settings.gaplessAlbums,
+                onClick = { music.setGaplessAlbums(!settings.gaplessAlbums) },
+                label = { Text(musicString(R.string.music_gapless_albums)) },
+            )
             Spacer(Modifier.padding(8.dp))
         }
     }

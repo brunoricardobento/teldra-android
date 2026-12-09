@@ -75,4 +75,10 @@
     <string name="video_casting_to" formatted="true">A transmitir para %1$s</string>
     <string name="video_stop_casting">Parar a transmissão</string>
     <string name="video_open_vlc">Abrir no leitor VLC do Teldra</string>
+    <string name="music_crossfade">Transição entre músicas</string>
+    <string name="music_crossfade_hint">O fim de uma música baixa de volume e a seguinte entra a subir. Desligada por omissão.</string>
+    <string name="music_crossfade_off">Desligada</string>
+    <string name="music_seconds">%1$d s</string>
+    <string name="music_gapless_albums">Sem pausas dentro do mesmo álbum</string>
+    <string name="music_widget_description">Música do Teldra: música, anterior, pausa, seguinte</string>
 </resources>

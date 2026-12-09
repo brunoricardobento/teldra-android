@@ -199,6 +199,13 @@ class MusicController(
 
     fun excludedFromShuffle(): Set<String> = store.settings.value.shuffleExcluded
 
+    /** Transição suave entre músicas (segundos; 0 = desligada) e álbuns sem pausas. */
+    val settings get() = store.settings
+
+    fun setCrossfade(seconds: Int) = store.updateSettings { it.copy(crossfadeSec = seconds.coerceIn(0, MusicSettings.MAX_CROSSFADE_SEC)) }
+
+    fun setGaplessAlbums(on: Boolean) = store.updateSettings { it.copy(gaplessAlbums = on) }
+
     fun setExcludedFromShuffle(trackId: String, excluded: Boolean) = store.updateSettings { s ->
         s.copy(shuffleExcluded = if (excluded) s.shuffleExcluded + trackId else s.shuffleExcluded - trackId)
     }

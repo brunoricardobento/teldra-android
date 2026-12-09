@@ -14,8 +14,14 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.SettableFuture
+import kotlinx.coroutines.flow.collectLatest
 import com.drdisagree.teledrive.presentation.MainActivity
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -37,13 +43,15 @@ import org.koin.android.ext.android.inject
  * (mesmo processo); o [MusicController] é quem a app usa para mandar tocar.
  */
 @UnstableApi
-class MusicPlaybackService : MediaSessionService() {
+class MusicPlaybackService : MediaLibraryService() {
 
     private val store: MusicStore by inject()
     private val dataSourceFactory: MusicDataSourceFactory by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val castServer: CastStreamServer by inject()
+    private val library: MusicLibraryRepository by inject()
+    private val tree by lazy { MusicBrowseTree(this) }
 
     /** O leitor do telemóvel. */
     private lateinit var player: ExoPlayer
@@ -54,8 +62,9 @@ class MusicPlaybackService : MediaSessionService() {
      * de fora (notificação deslizada em pausa, botão Stop) fecha o serviço.
      */
     private lateinit var sp: Player
-    private var session: MediaSession? = null
+    private var session: MediaLibrarySession? = null
     private var lastShuffleItems: List<String> = emptyList()
+    private var lastTrack: MusicTrack? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -86,11 +95,18 @@ class MusicPlaybackService : MediaSessionService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        session = MediaSession.Builder(this, sp)
+        session = MediaLibrarySession.Builder(this, sp, SessionCallback())
             .setId("teldra-musica")
             .setSessionActivity(openApp)
-            .setCallback(SessionCallback())
             .build()
+        // A biblioteca para o Android Auto: segue o índice do disco ativo.
+        scope.launch {
+            library.observe().collectLatest { st ->
+                tree.state = st
+                tree.openedLists.clear()
+                session?.notifyChildrenChanged(MusicBrowseTree.ROOT, 7, null)
+            }
+        }
 
         restoreSession()
         scope.launch { tickLoop() }
@@ -119,7 +135,7 @@ class MusicPlaybackService : MediaSessionService() {
         stopSelf()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Fechar a app pelos recentes com a música em pausa fecha também o serviço.
@@ -131,6 +147,7 @@ class MusicPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         saveSession()
+        runCatching { TeldraMusicWidget.update(this, widgetState().copy(playing = false)) }
         scope.cancel()
         session?.run {
             player.release()          // o do MediaSession: CastPlayer (larga também o ExoPlayer)
@@ -168,7 +185,12 @@ class MusicPlaybackService : MediaSessionService() {
             if (store.sleepTimer.value == SleepTimer.EndOfTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 endSleepTimer()
             }
+            // Entrada a subir depois de uma transição automática com crossfade.
+            val prev = lastTrack
+            fadeInMs = if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) store.settings.value.transitionMs(prev, track) / 2 else 0L
+            lastTrack = track
             applyVolume()
+            pushWidget()
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -186,6 +208,7 @@ class MusicPlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            pushWidget()
             if (!isPlaying) {
                 recordPosition()
                 saveSession()
@@ -197,7 +220,10 @@ class MusicPlaybackService : MediaSessionService() {
             if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) endSleepTimer()
         }
 
-        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = applyVolume()
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            applyVolume()
+            pushWidget()
+        }
     }
 
     private fun items(): List<MediaItem> = (0 until sp.mediaItemCount).map { sp.getMediaItemAt(it) }
@@ -230,15 +256,16 @@ class MusicPlaybackService : MediaSessionService() {
     private suspend fun tickLoop() {
         var ticks = 0
         while (scope.isActive) {
-            delay(500)
+            delay(100)                                 // de 100 em 100 ms por causa das transições
+            applyVolume()
+            if (++ticks % 5 != 0) continue
             val timer = store.sleepTimer.value
             player.pauseAtEndOfMediaItems = timer == SleepTimer.EndOfTrack
             if (timer is SleepTimer.At && timer.shouldStop(System.currentTimeMillis(), trackEnded = false)) {
                 sp.pause()
                 endSleepTimer()
             }
-            applyVolume()
-            if (++ticks % 20 == 0 && sp.isPlaying) {   // a cada 10 s
+            if (ticks % 100 == 0 && sp.isPlaying) {   // a cada 10 s
                 recordPosition()
                 saveSession()
             }
@@ -257,8 +284,68 @@ class MusicPlaybackService : MediaSessionService() {
         val remaining = if (sp.duration == C.TIME_UNSET) null else sp.duration - sp.currentPosition
         val sleep = store.sleepTimer.value.volumeAt(System.currentTimeMillis(), remaining)
         val gain = track?.let { store.settings.value.gainFactor(it) } ?: 1f
-        player.volume = (sleep * gain).coerceIn(0f, 1f)
+        player.volume = (sleep * gain * fadeFactor(track, remaining)).coerceIn(0f, 1f)
     }
+
+    // ---------------------------------------------------------------- widget
+
+    private var coverFor: String? = null
+    private var coverBitmap: android.graphics.Bitmap? = null
+
+    private fun widgetState(): TeldraMusicWidget.NowPlaying {
+        val item = sp.currentMediaItem ?: return TeldraMusicWidget.NowPlaying()
+        val track = MusicItems.trackOf(item, sp.mediaMetadata)
+        val art = sp.mediaMetadata.artworkData
+        val key = item.mediaId + ":" + (art?.size ?: 0)
+        if (key != coverFor) {
+            coverFor = key
+            coverBitmap = art?.let { bytes ->
+                runCatching {
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= 160) sample *= 2
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                        android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                }.getOrNull()
+            }
+        }
+        return TeldraMusicWidget.NowPlaying(track.title, track.artist, sp.isPlaying || sp.playWhenReady, coverBitmap)
+    }
+
+    private fun pushWidget() {
+        runCatching { TeldraMusicWidget.update(this, widgetState()) }
+    }
+
+    /** Duração da entrada a subir da música atual (0 = sem transição). */
+    private var fadeInMs = 0L
+
+    /**
+     * Transição entre músicas: o fim da atual desce de volume e a seguinte entra a
+     * subir (metade do tempo para cada lado). Só a tocar no telemóvel, e nunca entre
+     * faixas seguidas do mesmo álbum se «sem pausas» estiver ligado.
+     */
+    private fun fadeFactor(track: MusicTrack?, remaining: Long?): Float {
+        if (track == null || castActive()) return 1f
+        val settings = store.settings.value
+        if (settings.crossfadeMs <= 0) return 1f
+        var f = 1f
+        if (fadeInMs > 0) {
+            val pos = sp.currentPosition
+            if (pos < fadeInMs) f = (pos.toFloat() / fadeInMs).coerceIn(0f, 1f) else fadeInMs = 0
+        }
+        if (remaining != null && remaining >= 0 && sp.hasNextMediaItem() && !player.pauseAtEndOfMediaItems) {
+            val next = runCatching { sp.getMediaItemAt(sp.nextMediaItemIndex) }.getOrNull()?.let { MusicItems.trackOf(it) }
+            val half = settings.transitionMs(track, next) / 2
+            if (half > 0 && remaining < half) f *= (remaining.toFloat() / half).coerceIn(0f, 1f)
+        }
+        return f
+    }
+
+    /** A transmitir para o Chromecast, o volume do telemóvel não conta. */
+    private fun castActive(): Boolean = runCatching {
+        com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession?.isConnected == true
+    }.getOrDefault(false)
 
     private fun recordPosition() {
         val item = sp.currentMediaItem ?: return
@@ -296,14 +383,107 @@ class MusicPlaybackService : MediaSessionService() {
 
     // ---------------------------------------------------------------- sessão
 
-    private inner class SessionCallback : MediaSession.Callback {
+    private inner class SessionCallback : MediaLibrarySession.Callback {
 
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>
         ): ListenableFuture<MutableList<MediaItem>> =
-            Futures.immediateFuture(mediaItems.map(MusicItems::withUri).toMutableList())
+            Futures.immediateFuture(mediaItems.map(::resolve).toMutableList())
+
+        /**
+         * Tocar uma música escolhida numa pasta do Android Auto toca a pasta toda a
+         * partir dela (álbum, lista, pasta…), como no separador Música.
+         */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val single = mediaItems.singleOrNull()
+            val parent = single?.let { MusicBrowseTree.parentOf(it.mediaId) }
+            if (single != null && parent != null) {
+                val out = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+                scope.launch {
+                    val tracks = runCatching { tracksFor(parent) }.getOrNull().orEmpty()
+                    val id = MusicBrowseTree.trackIdOf(single.mediaId)
+                    val index = tracks.indexOfFirst { it.id == id }
+                    out.set(
+                        if (index >= 0) MediaSession.MediaItemsWithStartPosition(tracks.map(MusicItems::toMediaItem), index, startPositionMs)
+                        else MediaSession.MediaItemsWithStartPosition(listOf(resolve(single)), 0, startPositionMs)
+                    )
+                }
+                return out
+            }
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(mediaItems.map(::resolve), startIndex, startPositionMs)
+            )
+        }
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            Futures.immediateFuture(LibraryResult.ofItem(tree.root(), params))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val out = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
+            scope.launch {
+                if (parentId.startsWith("list:")) runCatching { tracksFor(parentId) }
+                val all = tree.children(parentId)
+                val from = (page.toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
+                val to = (from.toLong() + pageSize).coerceAtMost(all.size.toLong()).toInt()
+                out.set(LibraryResult.ofItemList(ImmutableList.copyOf(all.subList(from, to)), params))
+            }
+            return out
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val item = tree.item(mediaId)
+            return Futures.immediateFuture(
+                if (item != null) LibraryResult.ofItem(item, null)
+                else LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+            )
+        }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<Void>> {
+            session.notifySearchResultChanged(browser, query, tree.search(query).size, params)
+            return Futures.immediateFuture(LibraryResult.ofVoid())
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val all = tree.search(query)
+            val from = (page.toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
+            val to = (from.toLong() + pageSize).coerceAtMost(all.size.toLong()).toInt()
+            return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(all.subList(from, to)), params))
+        }
 
         /** «Retomar» a partir dos controlos do sistema depois de a app ter sido fechada. */
         override fun onPlaybackResumption(
@@ -323,6 +503,25 @@ class MusicPlaybackService : MediaSessionService() {
                 )
             }
         }
+    }
+
+    /** Um MediaItem vindo de fora (Android Auto, relógio) com a música completa e o URI. */
+    private fun resolve(item: MediaItem): MediaItem {
+        val id = MusicBrowseTree.trackIdOf(item.mediaId)
+        return tree.track(id)?.let(MusicItems::toMediaItem) ?: MusicItems.withUri(item)
+    }
+
+    /** As músicas de uma pasta da árvore; as listas .m3u8 leem-se do disco na primeira vez. */
+    private suspend fun tracksFor(parentId: String): List<MusicTrack> {
+        tree.tracksOf(parentId)?.let { return it }
+        if (parentId.startsWith("list:")) {
+            val path = parentId.removePrefix("list:")
+            val playlist = tree.state.playlists.firstOrNull { it.path == path } ?: return emptyList()
+            val tracks = library.open(playlist, tree.state.library.tracks)
+            tree.openedLists[path] = tracks
+            return tracks
+        }
+        return emptyList()
     }
 
     companion object {

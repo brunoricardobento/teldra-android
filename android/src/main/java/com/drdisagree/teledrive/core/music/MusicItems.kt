@@ -70,7 +70,9 @@ object MusicItems {
     }
 
     /** Devolve ao MediaItem vindo de outro processo (Android Auto, relógio) o URI que o ExoPlayer precisa. */
-    fun withUri(item: MediaItem): MediaItem =
-        if (item.localConfiguration != null) item
-        else item.buildUpon().setUri(MusicDataSourceFactory.uriFor(item.mediaId)).build()
+    fun withUri(item: MediaItem): MediaItem {
+        val id = MusicBrowseTree.trackIdOf(item.mediaId)
+        return if (item.localConfiguration != null && id == item.mediaId) item
+        else item.buildUpon().setMediaId(id).setUri(MusicDataSourceFactory.uriFor(id)).build()
+    }
 }

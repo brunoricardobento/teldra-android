@@ -290,6 +290,8 @@
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
         <service
@@ -307,6 +309,31 @@
 
         <!-- Chromecast: deixa o seletor de saída do sistema mostrar e passar a música para a TV / Nest. -->
         <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" />
+
+        <!-- Widget da música e teclas de multimédia (o widget usa-as para mandar no leitor). -->
+        <receiver
+            android:name=".core.music.TeldraMusicWidget"
+            android:exported="false"
+            android:label="@string/music_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/teldra_music_widget_info" />
+        </receiver>
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Android Auto: o leitor de música aparece no carro (biblioteca e controlos). -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
 
         <provider
             android:name="com.drdisagree.teledrive.core.documents.TeldraDocumentsProvider"
