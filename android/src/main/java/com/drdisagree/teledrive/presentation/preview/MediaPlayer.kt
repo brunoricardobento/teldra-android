@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LockOpen
@@ -125,6 +127,7 @@ fun MediaPlayer(
     content: PreviewContent,
     title: String,
     fileId: String,
+    sizeBytes: Long = 0L,
     dataSourceFactory: TelegramDataSourceFactory,
     isActivePage: Boolean,
     controlsVisible: Boolean = true,
@@ -185,7 +188,13 @@ fun MediaPlayer(
                     .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
                     .filterNot { it.name in failedDecoders }
             }
-        val loadControl = DefaultLoadControl.Builder()
+        // Teldra: do Telegram guarda até 2 min à frente (para a pausa «A carregar…» poder
+        // juntar ~60 s); no telemóvel fica como estava.
+        val loadControl = if (content is PreviewContent.StreamedMedia) DefaultLoadControl.Builder()
+            .setTargetBufferBytes(STREAM_BUFFER_BYTES.toInt())
+            .setBufferDurationsMs(30_000, 120_000, 2_500, 5_000)
+            .build()
+        else DefaultLoadControl.Builder()
             .setTargetBufferBytes(MAX_BUFFER_BYTES)
             .build()
         val builder = ExoPlayer.Builder(context, renderers).setLoadControl(loadControl)
@@ -311,6 +320,14 @@ fun MediaPlayer(
 
     // Chromecast: o vídeo (e as legendas ao lado dele) vai para a TV; o telemóvel fica de comando.
     val castState = rememberVideoCast(fileId, title, player, isActivePage)
+    val streamGuard = com.drdisagree.teledrive.core.video.rememberStreamGuard(
+        player = player,
+        fileId = fileId,
+        sizeBytes = sizeBytes,
+        streamed = content is PreviewContent.StreamedMedia,
+        active = isActivePage,
+        maxBufferBytes = STREAM_BUFFER_BYTES,
+    )
     val castAvailable = remember {
         runCatching { Cast.getSingletonInstance(context).castContextLoadFailure == null }.getOrDefault(false)
     }
@@ -668,6 +685,7 @@ fun MediaPlayer(
                 },
             )
         }
+        if (!useVlc) StreamGuardOverlay(streamGuard, Modifier.matchParentSize())
         if (locked) {
             AnimatedVisibility(
                 visible = lockHintVisible,
@@ -811,6 +829,7 @@ private fun VideoSize.toRational(): Rational? =
 private const val CONTROLLER_TIMEOUT_MS = 3_000L
 private const val SEEK_STEP_MS = 10_000L
 private const val MAX_BUFFER_BYTES = 32 * 1024 * 1024
+private const val STREAM_BUFFER_BYTES = 160L * 1024 * 1024
 private const val LOCK_ALPHA = 0.7f
 private const val LIGHT_LUMINANCE = 0.5f
 
@@ -835,3 +854,70 @@ private fun createPlayerView(context: Context, textureSurface: Boolean): PlayerV
     } else {
         PlayerView(context)
     }
+
+/** «A carregar… X%» com «Continuar já», o aviso de vídeo pesado e a sugestão da versão leve. */
+@Composable
+private fun StreamGuardOverlay(guard: com.drdisagree.teledrive.core.video.StreamGuardState, modifier: Modifier) {
+    Box(modifier) {
+        if (guard.loading) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = androidx.compose.ui.graphics.Color(0xE6101A2E),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                androidx.compose.foundation.layout.Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp)
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        progress = { guard.percent / 100f },
+                        color = androidx.compose.ui.graphics.Color(0xFF3B82F6),
+                    )
+                    Text(
+                        musicString(R.string.video_stream_loading, guard.percent),
+                        color = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                    androidx.compose.material3.TextButton(onClick = guard::continueNow) {
+                        Text(musicString(R.string.video_stream_continue))
+                    }
+                }
+            }
+        }
+        val warning = guard.warning
+        if (warning != null) {
+            LaunchedEffect(warning) { delay(9_000); guard.warning = null }
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = androidx.compose.ui.graphics.Color(0xE6101A2E),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .then(Modifier.statusBarsPadding())
+                    .padding(top = 64.dp, start = 16.dp, end = 16.dp)
+                    .then(Modifier.clickable { guard.warning = null })
+            ) {
+                Text(
+                    musicString(
+                        R.string.video_stream_warning,
+                        String.format(java.util.Locale.ROOT, "%.1f", warning.first),
+                        String.format(java.util.Locale.ROOT, "%.1f", warning.second)
+                    ),
+                    color = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+        }
+        if (guard.suggestLight) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { guard.suggestLight = false },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { guard.suggestLight = false }) {
+                        Text(musicString(R.string.video_stream_ok))
+                    }
+                },
+                title = { Text(musicString(R.string.video_stream_heavy_title)) },
+                text = { Text(musicString(R.string.video_stream_heavy_text)) },
+            )
+        }
+    }
+}

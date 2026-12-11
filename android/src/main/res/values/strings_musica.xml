@@ -113,4 +113,10 @@
     <string name="video_subs_bg_outline">Outline</string>
     <string name="video_subs_bg_box">Box</string>
     <string name="video_subs_bg_dark">Dark box</string>
+    <string name="video_stream_loading">Loading… %1$d%%</string>
+    <string name="video_stream_continue">Continue now</string>
+    <string name="video_stream_warning">This video needs ~%1$s MB/s and the last speed measured was ~%2$s MB/s: it may pause to load.</string>
+    <string name="video_stream_ok">OK</string>
+    <string name="video_stream_heavy_title">Heavy video for your connection</string>
+    <string name="video_stream_heavy_text">It had to stop to load. In Teldra on the PC, «Convert to MP4» makes a light version once, which then plays without pauses.</string>
 </resources>

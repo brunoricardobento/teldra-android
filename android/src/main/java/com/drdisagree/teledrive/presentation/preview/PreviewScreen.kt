@@ -780,6 +780,7 @@ private fun PreviewPage(
                 content = content,
                 title = file.name,
                 fileId = file.id,
+                sizeBytes = file.sizeBytes,
                 dataSourceFactory = dataSourceFactory,
                 isActivePage = isActivePage,
                 controlsVisible = chromeVisible,

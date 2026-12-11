@@ -113,4 +113,10 @@
     <string name="video_subs_bg_outline">Contorno</string>
     <string name="video_subs_bg_box">Caixa</string>
     <string name="video_subs_bg_dark">Caixa escura</string>
+    <string name="video_stream_loading">A carregar… %1$d%%</string>
+    <string name="video_stream_continue">Continuar já</string>
+    <string name="video_stream_warning">Este vídeo precisa de ~%1$s MB/s e a última velocidade medida foi ~%2$s MB/s: pode parar para carregar.</string>
+    <string name="video_stream_ok">OK</string>
+    <string name="video_stream_heavy_title">Vídeo pesado para a tua ligação</string>
+    <string name="video_stream_heavy_text">Teve de parar para carregar. No Teldra do PC, «Converter para MP4» faz uma versão leve uma vez, que depois passa sem paragens.</string>
 </resources>
