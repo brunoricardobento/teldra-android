@@ -355,6 +355,14 @@ class MusicController(
 
     private fun refresh() {
         val c = controller ?: return
+        val remote = runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false)
+        if (remote && tvShowingVideo()) {
+            // A TV mostra um vídeo ou uma foto (não música): o leitor de música via o
+            // Chromecast e mostrava o vídeo no minileitor (barra duplicada). Fica vazio.
+            _live.value = false
+            _state.value = MusicUiState(sleepTimer = store.sleepTimer.value)
+            return
+        }
         if ((c.isPlaying || c.playWhenReady) && c.mediaItemCount > 0) _live.value = true
         if (c.mediaItemCount == 0) _live.value = false
         val item = c.currentMediaItem
