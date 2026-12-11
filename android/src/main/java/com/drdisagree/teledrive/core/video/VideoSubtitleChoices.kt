@@ -61,7 +61,45 @@ object VideoSubtitleChoices {
 
     private fun bump(videoId: String) = _versions.update { it + (videoId to ((it[videoId] ?: 0) + 1)) }
 
+    // ------------------------------------------------------------ aspeto das legendas
+
+    private val _style = MutableStateFlow(SubtitleStyle())
+    /** Tamanho, cor e fundo das legendas: no telemóvel e na TV (Chromecast). */
+    val style: StateFlow<SubtitleStyle> = _style.asStateFlow()
+    @Volatile private var styleLoaded = false
+
+    fun loadStyle(context: Context) {
+        if (styleLoaded) return
+        styleLoaded = true
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        _style.value = SubtitleStyle(p.getInt("size", 1), p.getInt("color", 0), p.getInt("background", 0))
+    }
+
+    fun setStyle(context: Context, style: SubtitleStyle) {
+        _style.value = style
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("size", style.size).putInt("color", style.color).putInt("background", style.background).apply()
+    }
+
     const val LOCAL_PREFIX = "local~"
+    private const val PREFS = "teldra_legendas"
+}
+
+/** O aspeto das legendas (as mesmas escolhas do painel do PC). */
+data class SubtitleStyle(val size: Int = 1, val color: Int = 0, val background: Int = 0) {
+    /** Pequeno, Médio, Grande, Extra. */
+    val scale: Float get() = SCALES[size.coerceIn(0, SCALES.lastIndex)]
+    val foreground: Int get() = COLORS[color.coerceIn(0, COLORS.lastIndex)]
+
+    companion object {
+        val SCALES = listOf(0.75f, 1f, 1.3f, 1.6f)
+        /** Branco, amarelo, azul, verde (como no PC). */
+        val COLORS = listOf(0xFFFFFFFF.toInt(), 0xFFFFD60A.toInt(), 0xFF4CC9F0.toInt(), 0xFF5CD65C.toInt())
+        /** 0 = só contorno, 1 = caixa meio transparente, 2 = caixa preta. */
+        val BACKGROUNDS = listOf(0x00000000, 0x99000000.toInt(), 0xFF000000.toInt())
+        /** O recetor do Chromecast desenha as legendas maiores: «Médio» na TV fica mais pequeno. */
+        const val TV_FACTOR = 0.75f
+    }
 }
 
 /**

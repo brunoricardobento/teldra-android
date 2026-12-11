@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1137,9 +1138,13 @@ private fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMod
             )
         }
         add {
+            // Teldra: ícone universal de idioma (文A) e cada língua no seu próprio nome, para
+            // se encontrar o sítio sem saber ler a língua que está escolhida.
+            val ownNames = stringArrayResource(Res.array.language_labels)
             SettingsClickRow(
+                icon = androidx.compose.material.icons.Icons.Filled.Translate,
                 title = stringResource(Res.string.settings_language),
-                subtitle = when (prefs.language) {
+                subtitle = (if (prefs.language != AppLanguage.SYSTEM) ownNames.getOrNull(prefs.language.ordinal) else null) ?: when (prefs.language) {
                     AppLanguage.SYSTEM -> stringResource(Res.string.language_system)
                     AppLanguage.ENGLISH -> stringResource(Res.string.language_english)
                     AppLanguage.RUSSIAN -> stringResource(Res.string.language_russian)

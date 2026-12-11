@@ -35,6 +35,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drdisagree.teledrive.R
 import com.drdisagree.teledrive.core.video.SidecarSubtitle
+import com.drdisagree.teledrive.core.video.SubtitleStyle
+import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.drdisagree.teledrive.presentation.music.TeldraButton
 import com.drdisagree.teledrive.presentation.music.TeldraButtonKind
 import com.drdisagree.teledrive.presentation.music.TeldraButtonText
@@ -62,6 +68,9 @@ fun SubtitleSheet(
     onDelay: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { VideoSubtitleChoices.loadStyle(context) }
+    val style by VideoSubtitleChoices.style.collectAsState()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onPickFromPhone(uri)
     }
@@ -97,6 +106,40 @@ fun SubtitleSheet(
                 }
             }
             Text(musicString(R.string.video_subs_delay_hint), color = TeldraColors.muted, fontSize = 12.sp)
+
+            // Aspeto (também na TV).
+            Spacer(Modifier.height(12.dp))
+            Text(musicString(R.string.video_subs_size), color = TeldraColors.muted, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                listOf(R.string.video_subs_small, R.string.video_subs_medium, R.string.video_subs_large, R.string.video_subs_extra).forEachIndexed { i, label ->
+                    TeldraButton(onClick = { VideoSubtitleChoices.setStyle(context, style.copy(size = i)) },
+                        kind = if (style.size == i) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
+                        TeldraButtonText(musicString(label))
+                    }
+                }
+            }
+            Text(musicString(R.string.video_subs_color), color = TeldraColors.muted, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                SubtitleStyle.COLORS.forEachIndexed { i, c ->
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .size(30.dp)
+                            .border(if (style.color == i) 3.dp else 1.dp, if (style.color == i) TeldraColors.accent else TeldraColors.border, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .padding(4.dp)
+                            .background(androidx.compose.ui.graphics.Color(c), androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                            .clickable { VideoSubtitleChoices.setStyle(context, style.copy(color = i)) }
+                    )
+                }
+            }
+            Text(musicString(R.string.video_subs_background), color = TeldraColors.muted, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                listOf(R.string.video_subs_bg_outline, R.string.video_subs_bg_box, R.string.video_subs_bg_dark).forEachIndexed { i, label ->
+                    TeldraButton(onClick = { VideoSubtitleChoices.setStyle(context, style.copy(background = i)) },
+                        kind = if (style.background == i) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
+                        TeldraButtonText(musicString(label))
+                    }
+                }
+            }
 
             Spacer(Modifier.height(14.dp))
             Text(musicString(R.string.video_subs_in_folder), color = TeldraColors.muted, fontSize = 13.sp)

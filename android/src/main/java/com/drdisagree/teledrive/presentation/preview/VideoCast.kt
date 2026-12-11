@@ -194,6 +194,7 @@ fun rememberVideoCast(
             .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
             .setMetadata(meta)
             .setMediaTracks(tracks)
+            .setTextTrackStyle(VideoSubtitleChoices.style.value.toCast())
             .build()
         val request = MediaLoadRequestData.Builder()
             .setMediaInfo(info)
@@ -225,6 +226,12 @@ fun rememberVideoCast(
             val hint = if (hasLocalNetworkAccess(context)) R.string.video_cast_unreachable else R.string.video_cast_need_permission
             CastLog.i(context, res.getString(hint), toast = true)
         }
+    }
+
+    // Aspeto das legendas mudado no menu: muda também na TV.
+    val subStyle by VideoSubtitleChoices.style.collectAsState()
+    LaunchedEffect(subStyle, state.casting) {
+        if (state.casting) state.client?.setTextTrackStyle(subStyle.toCast())
     }
 
     // Posição e estado vindos da TV.
@@ -361,3 +368,14 @@ private fun formatClock(ms: Long): String {
     val h = t / 3600; val m = (t % 3600) / 60; val s = t % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
+
+/** O aspeto das legendas para o recetor do Chromecast. */
+internal fun com.drdisagree.teledrive.core.video.SubtitleStyle.toCast(): com.google.android.gms.cast.TextTrackStyle =
+    com.google.android.gms.cast.TextTrackStyle().apply {
+        fontScale = scale * com.drdisagree.teledrive.core.video.SubtitleStyle.TV_FACTOR
+        foregroundColor = foreground
+        backgroundColor = com.drdisagree.teledrive.core.video.SubtitleStyle.BACKGROUNDS[background.coerceIn(0, 2)]
+        edgeType = if (background == 0) com.google.android.gms.cast.TextTrackStyle.EDGE_TYPE_OUTLINE else com.google.android.gms.cast.TextTrackStyle.EDGE_TYPE_NONE
+        edgeColor = 0xFF000000.toInt()
+        windowType = com.google.android.gms.cast.TextTrackStyle.WINDOW_TYPE_NONE
+    }

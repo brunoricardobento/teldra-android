@@ -103,4 +103,14 @@
     <string name="video_subs_from_phone">Escolher do telemóvel…</string>
     <string name="video_audio_track">Faixa de áudio</string>
     <string name="video_audio_via_vlc">Para trocar a faixa de áudio na TV, o Teldra passa a transmitir pelo VLC (converte no telemóvel, que pode aquecer).</string>
+    <string name="video_subs_size">Tamanho</string>
+    <string name="video_subs_small">Pequeno</string>
+    <string name="video_subs_medium">Médio</string>
+    <string name="video_subs_large">Grande</string>
+    <string name="video_subs_extra">Extra</string>
+    <string name="video_subs_color">Cor</string>
+    <string name="video_subs_background">Fundo</string>
+    <string name="video_subs_bg_outline">Contorno</string>
+    <string name="video_subs_bg_box">Caixa</string>
+    <string name="video_subs_bg_dark">Caixa escura</string>
 </resources>

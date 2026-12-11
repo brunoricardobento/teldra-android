@@ -152,6 +152,8 @@ fun MediaPlayer(
     val sourceMaker = remember(content) { mutableStateOf<(suspend () -> androidx.media3.exoplayer.source.MediaSource)?>(null) }
     var builtSubsVersion by remember(content) { mutableIntStateOf(0) }
     val subsVersions by VideoSubtitleChoices.versions.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { VideoSubtitleChoices.loadStyle(context) }
+    val subStyle by VideoSubtitleChoices.style.collectAsStateWithLifecycle()
     val subsVersion = subsVersions[fileId] ?: 0
     // Legenda juntada ou atraso mudado: volta a montar o vídeo no mesmo ponto (espera um
     // pouco, para vários toques no atraso contarem como um).
@@ -508,6 +510,21 @@ fun MediaPlayer(
                     },
                     update = { view ->
                         view.player = player
+                        // Aspeto das legendas escolhido no menu (o mesmo vai para a TV).
+                        view.subtitleView?.apply {
+                            setApplyEmbeddedFontSizes(false)
+                            setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * subStyle.scale)
+                            setStyle(
+                                androidx.media3.ui.CaptionStyleCompat(
+                                    subStyle.foreground,
+                                    com.drdisagree.teledrive.core.video.SubtitleStyle.BACKGROUNDS[subStyle.background.coerceIn(0, 2)],
+                                    Color.TRANSPARENT,
+                                    if (subStyle.background == 0) androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE else androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE,
+                                    Color.BLACK,
+                                    null
+                                )
+                            )
+                        }
                         view.resizeMode = when (resizeMode) {
                             PlayerResizeMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
                             PlayerResizeMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
