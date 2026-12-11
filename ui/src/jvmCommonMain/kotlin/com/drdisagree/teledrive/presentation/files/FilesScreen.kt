@@ -174,6 +174,12 @@ import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.PickResult
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.files_tab_folder
+import com.drdisagree.teledrive.resources.files_tab_folders
+import com.drdisagree.teledrive.resources.files_tab_everywhere
+import com.drdisagree.teledrive.presentation.components.label
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.height
 import com.drdisagree.teledrive.resources.common_actions
 import com.drdisagree.teledrive.resources.common_add
 import com.drdisagree.teledrive.resources.common_add_favorites
@@ -789,7 +795,8 @@ fun FilesScreen(
                 }
                 val isLoading = loadingNow && !everLoaded
                 val isEmpty = files.itemCount == 0 && state.folders.isEmpty() && !loadingNow
-                val contentTop = padding.calculateTopPadding()
+                val typeTab by viewModel.typeTab.collectAsStateWithLifecycle()
+                val contentTop = padding.calculateTopPadding() + TYPE_TABS_HEIGHT
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -845,6 +852,13 @@ fun FilesScreen(
                             )
                         }
                     }
+                    FilesTypeTabs(
+                        selected = typeTab,
+                        onSelect = viewModel::setTypeTab,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = padding.calculateTopPadding())
+                    )
                 }
             }
             Box(
@@ -1243,9 +1257,16 @@ private fun FilesContent(
             onOpenFolder(state.folders[index].id)
         } else {
             files.peek(index - state.folders.size)?.let { file ->
+                val tab = viewModel.typeTab.value
                 onOpenFile(
                     file.id,
-                    PreviewSequence(
+                    // Aberto num separador de um tipo: a fila do leitor são os ficheiros desse
+                    // separador (a lista guarda só referências; carrega-se um de cada vez).
+                    if (tab.category != null) PreviewSequence(
+                        categories = listOf(tab.category),
+                        sortField = state.sortField,
+                        sortDirection = state.sortDirection
+                    ) else PreviewSequence(
                         folderId = state.folderId,
                         filterByFolder = true,
                         sortField = state.sortField,
@@ -1593,3 +1614,33 @@ private const val FOCUS_TINT_ALPHA = 0.9f
 private const val FOCUS_FILL_SCALE = 0.25f
 private val FOCUS_OUTLINE_WIDTH = 3.dp
 private val FOCUS_TINT_RADIUS = 18.dp
+
+private val TYPE_TABS_HEIGHT = 48.dp
+
+/** Separadores como os do painel do PC: Todos (pasta), Vídeos, Áudio, Imagens e Documentos (tudo), Pastas. */
+@Composable
+private fun FilesTypeTabs(selected: FilesTypeTab, onSelect: (FilesTypeTab) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Row(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(TYPE_TABS_HEIGHT)
+            .background(MaterialTheme.colorScheme.surface)
+            .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(horizontal = 12.dp)
+    ) {
+        FilesTypeTab.entries.forEach { tab ->
+            val label = when (tab) {
+                FilesTypeTab.FOLDER -> stringResource(Res.string.files_tab_folder)
+                FilesTypeTab.FOLDERS -> stringResource(Res.string.files_tab_folders)
+                else -> stringResource(Res.string.files_tab_everywhere, tab.category!!.label())
+            }
+            androidx.compose.material3.FilterChip(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                label = { Text(label) }
+            )
+        }
+    }
+}

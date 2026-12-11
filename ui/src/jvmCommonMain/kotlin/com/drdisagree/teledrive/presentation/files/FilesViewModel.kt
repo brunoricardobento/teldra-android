@@ -174,20 +174,34 @@ class FilesViewModel(
 
     private val currentFolder: Flow<DriveFolder?> = folderFlow()
 
-    private val querySpec: Flow<FileQuerySpec> =
-        combine(settingsRepository.preferences, currentFolder) { prefs, folder ->
-            FileQuerySpec(
-                folderId = folderId,
-                filterByFolder = true,
-                showHidden = folder?.isHidden == true,
-                showArchived = folder?.isArchived == true,
-                sortField = prefs.sortField,
-                sortDirection = prefs.sortDirection
-            )
+    /** Teldra: separadores como os do painel do PC (Todos, Vídeos, Áudio, Imagens, Documentos, Pastas). */
+    private val _typeTab = MutableStateFlow(FilesTypeTab.FOLDER)
+    val typeTab: StateFlow<FilesTypeTab> = _typeTab.asStateFlow()
+    fun setTypeTab(tab: FilesTypeTab) { _typeTab.value = tab }
+
+    private val querySpec: Flow<FileQuerySpec?> =
+        combine(settingsRepository.preferences, currentFolder, _typeTab) { prefs, folder, tab ->
+            when {
+                tab == FilesTypeTab.FOLDERS -> null
+                tab.category != null -> FileQuerySpec(
+                    categories = listOf(tab.category),
+                    sortField = prefs.sortField,
+                    sortDirection = prefs.sortDirection
+                )
+                else -> FileQuerySpec(
+                    folderId = folderId,
+                    filterByFolder = true,
+                    showHidden = folder?.isHidden == true,
+                    showArchived = folder?.isArchived == true,
+                    sortField = prefs.sortField,
+                    sortDirection = prefs.sortDirection
+                )
+            }
         }.distinctUntilChanged()
 
+    // A lista vem aos bocados (paginação): milhares de ficheiros num separador não pesam.
     val pagedFiles: Flow<PagingData<DriveFile>> = querySpec
-        .flatMapLatest { fileRepository.pagedFiles(it) }
+        .flatMapLatest { spec -> if (spec == null) flowOf(PagingData.empty()) else fileRepository.pagedFiles(spec) }
         .cachedIn(viewModelScope)
 
     /**
@@ -214,9 +228,11 @@ class FilesViewModel(
         selectionCapabilities,
         folderSelection,
         currentFolder,
-        combine(settingsRepository.preferences, currentFolder) { prefs, folder ->
-            prefs to folder
-        }.flatMapLatest { (prefs, folder) ->
+        combine(settingsRepository.preferences, currentFolder, _typeTab) { prefs, folder, tab ->
+            Triple(prefs, folder, tab)
+        }.flatMapLatest { (prefs, folder, tab) ->
+            // Nos separadores de um tipo (Vídeos, Áudio…) só aparecem ficheiros.
+            if (tab.category != null) return@flatMapLatest flowOf(emptyList<DriveFolder>())
             fileRepository.observeFolders(
                 parentId = folderId,
                 showHidden = folder?.isHidden == true,
@@ -902,4 +918,14 @@ class FilesViewModel(
         private const val MIN_REFRESH_VISIBLE_MS = 700L
         private const val MAX_BREADCRUMB_DEPTH = 64
     }
+}
+
+/** Os separadores da lista de ficheiros, como os do painel do Teldra do PC. */
+enum class FilesTypeTab(val category: com.drdisagree.teledrive.domain.model.FileCategory?) {
+    FOLDER(null),
+    VIDEOS(com.drdisagree.teledrive.domain.model.FileCategory.VIDEO),
+    AUDIO(com.drdisagree.teledrive.domain.model.FileCategory.AUDIO),
+    IMAGES(com.drdisagree.teledrive.domain.model.FileCategory.IMAGE),
+    DOCUMENTS(com.drdisagree.teledrive.domain.model.FileCategory.DOCUMENT),
+    FOLDERS(null),
 }

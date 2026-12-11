@@ -117,9 +117,25 @@ class MusicController(
             controller = null
             _state.value = MusicUiState()
         } else if (!open && store.videoCastScreens.value == 0) {
-            scope.launch { kotlinx.coroutines.delay(800); connect() }
+            scope.launch {
+                kotlinx.coroutines.delay(800)
+                // O vídeo (ou a foto) continua na TV depois de fechar o leitor: o leitor de
+                // música só volta quando a TV acabar, senão tomava o Chromecast.
+                while (store.videoCastScreens.value == 0 && tvShowingVideo()) kotlinx.coroutines.delay(3000)
+                if (store.videoCastScreens.value == 0) connect()
+            }
         }
     }
+
+    private fun tvShowingVideo(): Boolean = runCatching {
+        @Suppress("DEPRECATION")
+        val client = com.google.android.gms.cast.framework.CastContext.getSharedInstance()
+            ?.sessionManager?.currentCastSession?.takeIf { it.isConnected }?.remoteMediaClient ?: return false
+        val type = client.mediaInfo?.metadata?.mediaType
+        client.hasMediaSession() &&
+            (type == com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MOVIE || type == com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_PHOTO) &&
+            client.playerState != com.google.android.gms.cast.MediaStatus.PLAYER_STATE_IDLE
+    }.getOrDefault(false)
 
     // ------------------------------------------------------------ mandar tocar
 

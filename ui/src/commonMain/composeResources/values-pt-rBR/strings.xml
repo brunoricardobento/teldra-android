@@ -1075,4 +1075,7 @@
         <item>Arco-íris</item>
         <item>Salada de frutas</item>
     </string-array>
+    <string name="files_tab_folder">Todos (pasta)</string>
+    <string name="files_tab_everywhere">%1$s (tudo)</string>
+    <string name="files_tab_folders">Pastas</string>
 </resources>

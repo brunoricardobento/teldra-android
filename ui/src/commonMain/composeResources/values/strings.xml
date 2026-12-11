@@ -1078,4 +1078,7 @@
         <item>Rainbow</item>
         <item>Fruit salad</item>
     </string-array>
+    <string name="files_tab_folder">All (folder)</string>
+    <string name="files_tab_everywhere">%1$s (all)</string>
+    <string name="files_tab_folders">Folders</string>
 </resources>

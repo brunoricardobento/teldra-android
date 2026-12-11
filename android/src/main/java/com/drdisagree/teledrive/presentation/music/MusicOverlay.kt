@@ -98,6 +98,8 @@ fun MusicOverlay(content: @Composable () -> Unit) {
                         .weight(1f)
                         .then(if (showMini) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
                 ) { content() }
+                // Vídeo ou foto ainda na TV depois de fechar o leitor.
+                com.drdisagree.teledrive.presentation.preview.CastMiniBar(withNavigationPadding = !showMini)
                 if (showMini) {
                     MiniPlayer(
                         title = state.current?.title.orEmpty(),
