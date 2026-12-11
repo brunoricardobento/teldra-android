@@ -112,7 +112,7 @@
     <string name="video_subs_background">Background</string>
     <string name="video_subs_bg_outline">Outline</string>
     <string name="video_subs_bg_box">Box</string>
-    <string name="video_subs_bg_dark">Dark box</string>
+    <string name="video_subs_bg_dark">Dark</string>
     <string name="video_stream_loading">Loading… %1$d%%</string>
     <string name="video_stream_continue">Continue now</string>
     <string name="video_stream_warning">This video needs ~%1$s MB/s and the last speed measured was ~%2$s MB/s: it may pause to load.</string>
@@ -123,4 +123,15 @@
     <string name="video_stream_estimate">Estimated light version: ≈ %1$s (original: %2$s)</string>
     <string name="video_stream_bigger_codec">The MP4 will be larger: the original codec compresses better than H.264, which is what the Chromecast plays. On the phone and the PC, the original is fine.</string>
     <string name="video_stream_bigger">The MP4 will be larger than the original: H.264 needs more space for the same quality.</string>
+    <string name="video_subs_subtitle">Subtitle</string>
+    <string name="video_subs_group_embedded">🎬 Embedded in the video</string>
+    <string name="video_subs_group_external">📄 External files</string>
+    <string name="video_subs_position">Position</string>
+    <string name="video_subs_position_hint">12 = top, 94 = bottom</string>
+    <string name="video_subs_bg_black">Black</string>
+    <string name="video_subs_bg_soft">Soft</string>
+    <string name="video_subs_bg_none">No background</string>
+    <string name="video_subs_saved">Your choices are kept for next time.</string>
+    <string name="video_subs_reset_all">Reset all</string>
+    <string name="video_subs_vlc_style">In the VLC player, size, colour and background apply when the video is opened again.</string>
 </resources>

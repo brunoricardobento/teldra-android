@@ -535,13 +535,15 @@ fun MediaPlayer(
                             setStyle(
                                 androidx.media3.ui.CaptionStyleCompat(
                                     subStyle.foreground,
-                                    com.drdisagree.teledrive.core.video.SubtitleStyle.BACKGROUNDS[subStyle.background.coerceIn(0, 2)],
+                                    subStyle.backgroundArgb,
                                     Color.TRANSPARENT,
-                                    if (subStyle.background == 0) androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE else androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE,
+                                    if (subStyle.outline) androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE else androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE,
                                     Color.BLACK,
                                     null
                                 )
                             )
+                            // Posição escolhida no menu (12 = topo, 94 = fundo, como no PC).
+                            setBottomPaddingFraction(subStyle.bottomFraction)
                         }
                         view.resizeMode = when (resizeMode) {
                             PlayerResizeMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT

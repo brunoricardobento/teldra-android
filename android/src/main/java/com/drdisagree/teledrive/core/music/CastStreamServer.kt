@@ -99,12 +99,13 @@ class CastStreamServer(
     }
 
     /** Legenda convertida para WebVTT (o único formato que o recetor do Google mostra). */
-    fun subtitleUrlFor(fileId: String, delayMs: Long = 0L): String? = urlFor(vttId(fileId, delayMs), "x.vtt")
+    fun subtitleUrlFor(fileId: String, delayMs: Long = 0L, line: Int = 88): String? = urlFor(vttId(fileId, delayMs, line), "x.vtt")
 
     /** A mesma legenda em WebVTT, só dentro do telemóvel (leitor normal com atraso, VLC). */
     fun localSubtitleUrlFor(fileId: String, delayMs: Long = 0L): String = localUrlFor(vttId(fileId, delayMs), "x.vtt")
 
-    private fun vttId(fileId: String, delayMs: Long) = if (delayMs != 0L) "$fileId$DELAY$delayMs$VTT" else "$fileId$VTT"
+    private fun vttId(fileId: String, delayMs: Long, line: Int = 88) =
+        fileId + (if (delayMs != 0L) "$DELAY$delayMs" else "") + (if (line != 88) "$LINE$line" else "") + VTT
 
     private fun accept(socket: ServerSocket) {
         while (!socket.isClosed) {
@@ -143,10 +144,14 @@ class CastStreamServer(
             if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
         }
         if (fileId.endsWith(VTT)) {
-            val id = fileId.removeSuffix(VTT)
+            var id = fileId.removeSuffix(VTT)
+            // Altura das deixas («~l<NN>», posição escolhida no menu das legendas).
+            val lineCut = id.lastIndexOf(LINE)
+            val line = if (lineCut > 0) id.substring(lineCut + LINE.length).toIntOrNull() else null
+            if (line != null) id = id.substring(0, lineCut)
             val cut = id.lastIndexOf(DELAY)
             val delay = if (cut > 0) id.substring(cut + DELAY.length).toLongOrNull() else null
-            return serveVtt(out, if (delay != null) id.substring(0, cut) else id, method, delay ?: 0L)
+            return serveVtt(out, if (delay != null) id.substring(0, cut) else id, method, delay ?: 0L, line ?: 88)
         }
         val file = info(fileId) ?: return status(out, "404 Not Found")
         val total = file.size
@@ -237,14 +242,14 @@ class CastStreamServer(
         return done
     }
 
-    private fun serveVtt(out: OutputStream, fileId: String, method: String, delayMs: Long = 0L) {
+    private fun serveVtt(out: OutputStream, fileId: String, method: String, delayMs: Long = 0L, line: Int = 88) {
         val local = com.drdisagree.teledrive.core.video.VideoSubtitleChoices.localUri(fileId)
         val bytes = if (local != null) {
             // Legenda escolhida no telemóvel.
             runCatching { context.contentResolver.openInputStream(local)?.use { it.readBytes() } }.getOrNull()
                 ?.takeIf { it.size <= 4 * 1024 * 1024 } ?: return status(out, "404 Not Found")
         } else readSubtitle(out, fileId) ?: return
-        val body = com.drdisagree.teledrive.core.video.shiftWebVtt(toWebVtt(decodeText(bytes)), delayMs).toByteArray(Charsets.UTF_8)
+        val body = com.drdisagree.teledrive.core.video.placeWebVtt(com.drdisagree.teledrive.core.video.shiftWebVtt(toWebVtt(decodeText(bytes)), delayMs), line).toByteArray(Charsets.UTF_8)
         out.write(
             ("HTTP/1.1 200 OK\r\nContent-Type: text/vtt; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
                 "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
@@ -293,6 +298,7 @@ class CastStreamServer(
     private companion object {
         const val VTT = "~vtt"
         const val DELAY = "~d"
+        const val LINE = "~l"
 
         /** UTF-8 (com ou sem BOM) ou, se não for válido, Windows-1252 (legendas antigas). */
         fun decodeText(bytes: ByteArray): String =

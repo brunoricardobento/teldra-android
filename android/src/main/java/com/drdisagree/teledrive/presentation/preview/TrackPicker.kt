@@ -40,7 +40,8 @@ fun Tracks.playerTracks(type: Int, fallbackPrefix: String): List<PlayerTrack> {
                 label = trackLabel(format, "$fallbackPrefix $position"),
                 language = format.language.orEmpty(),
                 selected = group.isTrackSelected(index),
-                supported = group.isTrackSupported(index)
+                supported = group.isTrackSupported(index),
+                external = format.id?.contains('#') == true,
             )
         }
     }

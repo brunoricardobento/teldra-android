@@ -90,10 +90,18 @@ fun VlcVideoPlayer(
     val sidecars = koinInject<SidecarSubtitles>()
 
     val libVlc = remember {
+        // Aspeto das legendas do menu (tamanho, cor, fundo): o VLC só o lê ao abrir o vídeo.
+        VideoSubtitleChoices.loadStyle(context)
+        val st = VideoSubtitleChoices.style.value
         LibVLC(
             context.applicationContext,
             arrayListOf(
                 "--no-drop-late-frames", "--no-skip-frames", "--sub-autodetect-file",
+                "--freetype-rel-fontsize=${(16f / st.scale).toInt().coerceIn(6, 30)}",
+                "--freetype-color=${st.color and 0xFFFFFF}",
+                "--freetype-background-color=0",
+                "--freetype-background-opacity=${(st.backgroundArgb ushr 24) and 0xFF}",
+                "--freetype-outline-thickness=${if (st.outline) 4 else 0}",
                 // Transmitir com o VLC: converte só o que o Chromecast não lê (Xvid/DivX…), em qualidade média.
                 "--sout-chromecast-conversion-quality=1",
             )
@@ -351,7 +359,10 @@ fun VlcVideoPlayer(
         }
         SubtitleSheet(
             tracks = tracks.map { t ->
-                SubtitleTrackOption(t.name ?: "${t.id}", subsOn && t.id == selected) {
+                val name = t.name ?: "${t.id}"
+                val ext = Regex("\\.(srt|vtt|ass|ssa|sub)\\b", RegexOption.IGNORE_CASE).containsMatchIn(name) ||
+                    (folderSubs + VideoSubtitleChoices.added(fileId)).any { name.contains(it.label, ignoreCase = true) }
+                SubtitleTrackOption(name, subsOn && t.id == selected, external = ext) {
                     player.setSpuTrack(t.id); subsOn = true; showSubs = false
                 }
             },
@@ -363,6 +374,7 @@ fun VlcVideoPlayer(
             delayMs = subsVersions.let { VideoSubtitleChoices.delayMs(fileId) },
             onDelay = { ms -> VideoSubtitleChoices.setDelay(fileId, ms) },
             onDismiss = { showSubs = false },
+            styleHint = musicString(R.string.video_subs_vlc_style),
         )
     }
 

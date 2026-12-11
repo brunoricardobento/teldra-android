@@ -8,5 +8,7 @@ data class PlayerTrack(
     val label: String,
     val language: String,
     val selected: Boolean,
-    val supported: Boolean
+    val supported: Boolean,
+    /** Legenda num ficheiro à parte (juntada ao vídeo), não embutida. */
+    val external: Boolean = false,
 )

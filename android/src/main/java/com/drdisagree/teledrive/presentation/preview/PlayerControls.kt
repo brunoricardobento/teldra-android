@@ -723,7 +723,7 @@ fun PlayerControls(
         }
         SubtitleSheet(
             tracks = textTracks.map { track ->
-                SubtitleTrackOption(track.label, subtitlesOn && track.selected) {
+                SubtitleTrackOption(track.label, subtitlesOn && track.selected, external = track.external) {
                     onInteraction()
                     showTextTracks = false
                     player.trackSelectionParameters = player.trackSelectionParameters

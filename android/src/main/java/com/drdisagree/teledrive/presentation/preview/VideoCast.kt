@@ -182,15 +182,20 @@ fun rememberVideoCast(
             ?: sidecars.find(fileId).map { listOf(it.fileId, it.name, it.label, it.language) })
             .filter { it[1]!!.endsWith(".srt", true) || it[1]!!.endsWith(".vtt", true) }
             .map { Triple(it[0]!!, it[2]!!, it[3]) }
-        val tracks = subs.mapIndexedNotNull { i, (subId, label, lang) ->
-            val vtt = server.subtitleUrlFor(subId, delayMs) ?: return@mapIndexedNotNull null
-            MediaTrack.Builder(i + 1L, MediaTrack.TYPE_TEXT)
-                .setName(label)
-                .setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
-                .setContentId(vtt)
-                .setContentType("text/vtt")
-                .setLanguage(lang ?: "und")
-                .build()
+        // Cada legenda vai em 19 faixas, uma por altura (como no PC): mudar a posição
+        // no menu é só trocar de faixa, sem recarregar o vídeo. id = legenda×100 + altura.
+        val lines = com.drdisagree.teledrive.core.video.SubtitleStyle.CAST_LINES
+        val tracks = subs.take(MAX_CAST_SUBS).flatMapIndexed { i, (subId, label, lang) ->
+            lines.mapIndexedNotNull { li, line ->
+                val vtt = server.subtitleUrlFor(subId, delayMs, line) ?: return@mapIndexedNotNull null
+                MediaTrack.Builder(castTrackId(i, li), MediaTrack.TYPE_TEXT)
+                    .setName(label)
+                    .setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
+                    .setContentId(vtt)
+                    .setContentType("text/vtt")
+                    .setLanguage(lang ?: "und")
+                    .build()
+            }
         }
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply { putString(MediaMetadata.KEY_TITLE, title) }
         val mime = fileMime.takeIf { it.startsWith("video/") } ?: CastMime.of(name)
@@ -206,7 +211,10 @@ fun rememberVideoCast(
             .setMediaInfo(info)
             .setAutoplay(true)
             .setCurrentTime(reloadAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
-            .apply { if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(1L)) }
+            .apply {
+                if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(castTrackId(0,
+                    com.drdisagree.teledrive.core.video.SubtitleStyle.castLineIndex(VideoSubtitleChoices.style.value.line))))
+            }
             .build()
         val client = session.remoteMediaClient ?: run {
             CastLog.i(context, res.getString(R.string.video_cast_failed, "sem cliente de media"), toast = true)
@@ -237,7 +245,13 @@ fun rememberVideoCast(
     // Aspeto das legendas mudado no menu: muda também na TV.
     val subStyle by VideoSubtitleChoices.style.collectAsState()
     LaunchedEffect(subStyle, state.casting) {
-        if (state.casting) state.client?.setTextTrackStyle(subStyle.toCast())
+        if (!state.casting) return@LaunchedEffect
+        val c = state.client ?: return@LaunchedEffect
+        c.setTextTrackStyle(subStyle.toCast())
+        // Posição: troca para a faixa da mesma legenda com a altura escolhida.
+        val active = c.mediaStatus?.activeTrackIds?.firstOrNull { it >= 100 } ?: return@LaunchedEffect
+        val wanted = castTrackId(castSubIndex(active), com.drdisagree.teledrive.core.video.SubtitleStyle.castLineIndex(subStyle.line))
+        if (wanted != active) c.setActiveMediaTracks(longArrayOf(wanted))
     }
 
     // Posição e estado vindos da TV.
@@ -373,15 +387,19 @@ fun VideoCastOverlay(
         val versions by VideoSubtitleChoices.versions.collectAsState()
         val delayNow = versions.let { VideoSubtitleChoices.delayMs(fileId) }
         val client = state.client
-        val textTracks = client?.mediaInfo?.mediaTracks.orEmpty().filter { it.type == MediaTrack.TYPE_TEXT }
-        val active = client?.mediaStatus?.activeTrackIds?.toSet().orEmpty()
+        // Uma entrada por legenda (as 19 alturas de cada uma ficam escondidas).
+        val textTracks = client?.mediaInfo?.mediaTracks.orEmpty()
+            .filter { it.type == MediaTrack.TYPE_TEXT }
+            .distinctBy { castSubIndex(it.id) }
+        val activeSubs = client?.mediaStatus?.activeTrackIds?.map { castSubIndex(it) }?.toSet().orEmpty()
+        val lineIdx = com.drdisagree.teledrive.core.video.SubtitleStyle.castLineIndex(VideoSubtitleChoices.style.value.line)
         SubtitleSheet(
             tracks = textTracks.map { t ->
-                SubtitleTrackOption(t.name ?: t.language ?: "${t.id}", t.id in active) {
-                    client?.setActiveMediaTracks(longArrayOf(t.id)); showSubs = false
+                SubtitleTrackOption(t.name ?: t.language ?: "${t.id}", castSubIndex(t.id) in activeSubs, external = true) {
+                    client?.setActiveMediaTracks(longArrayOf(castTrackId(castSubIndex(t.id), lineIdx))); showSubs = false
                 }
             },
-            offSelected = textTracks.isNotEmpty() && textTracks.none { it.id in active },
+            offSelected = textTracks.isEmpty() || textTracks.none { castSubIndex(it.id) in activeSubs },
             onOff = { client?.setActiveMediaTracks(longArrayOf()); showSubs = false },
             inFolder = folderSubs,
             onAdd = { sub -> VideoSubtitleChoices.add(fileId, sub); showSubs = false },
@@ -401,13 +419,18 @@ private fun formatClock(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
-/** O aspeto das legendas para o recetor do Chromecast. */
+private const val MAX_CAST_SUBS = 8
+/** Faixa da TV: legenda [sub] (0…) na altura [lineIdx] de SubtitleStyle.CAST_LINES. */
+private fun castTrackId(sub: Int, lineIdx: Int): Long = (sub + 1) * 100L + lineIdx
+private fun castSubIndex(trackId: Long): Int = (trackId / 100 - 1).toInt()
+
+/** O aspeto das legendas para o recetor do Chromecast (o mesmo cálculo do PC). */
 internal fun com.drdisagree.teledrive.core.video.SubtitleStyle.toCast(): com.google.android.gms.cast.TextTrackStyle =
     com.google.android.gms.cast.TextTrackStyle().apply {
-        fontScale = scale * com.drdisagree.teledrive.core.video.SubtitleStyle.TV_FACTOR
+        fontScale = (scale * com.drdisagree.teledrive.core.video.SubtitleStyle.TV_FACTOR).coerceIn(0.4f, 2f)
         foregroundColor = foreground
-        backgroundColor = com.drdisagree.teledrive.core.video.SubtitleStyle.BACKGROUNDS[background.coerceIn(0, 2)]
-        edgeType = if (background == 0) com.google.android.gms.cast.TextTrackStyle.EDGE_TYPE_OUTLINE else com.google.android.gms.cast.TextTrackStyle.EDGE_TYPE_NONE
+        backgroundColor = backgroundArgb
+        edgeType = if (outline) com.google.android.gms.cast.TextTrackStyle.EDGE_TYPE_OUTLINE else com.google.android.gms.cast.TextTrackStyle.EDGE_TYPE_NONE
         edgeColor = 0xFF000000.toInt()
         windowType = com.google.android.gms.cast.TextTrackStyle.WINDOW_TYPE_NONE
     }

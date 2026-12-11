@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,13 +49,14 @@ import com.drdisagree.teledrive.presentation.music.TeldraButtonText
 import com.drdisagree.teledrive.presentation.music.TeldraColors
 import com.drdisagree.teledrive.presentation.music.musicString
 
-/** Uma faixa de legendas que o leitor já tem. */
-class SubtitleTrackOption(val label: String, val selected: Boolean, val select: () -> Unit)
+/** Uma faixa de legendas que o leitor já tem ([external] = ficheiro à parte, não embutida no vídeo). */
+class SubtitleTrackOption(val label: String, val selected: Boolean, val external: Boolean = false, val select: () -> Unit)
 
 /**
- * Legendas do vídeo, com o aspeto do Teldra: escolher a faixa, juntar uma legenda
- * da pasta (com qualquer nome) ou do telemóvel, e acertar o atraso. O mesmo para
- * o leitor normal, o VLC e a transmissão para a TV.
+ * Legendas do vídeo, com a mesma disposição do menu do painel do PC:
+ * Legenda (Desligadas, 🎬 Embutidas no vídeo, 📄 Ficheiros externos, 📱 Do telemóvel),
+ * Tamanho, Posição, Atraso, Cor e Fundo, e «Repor tudo». O mesmo para o leitor
+ * normal, o VLC e a transmissão para a TV (o aspeto muda logo também na TV).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,103 +70,159 @@ fun SubtitleSheet(
     delayMs: Long,
     onDelay: (Long) -> Unit,
     onDismiss: () -> Unit,
+    /** Nota por baixo do aspeto (o VLC só o aplica ao abrir o vídeo). */
+    styleHint: String? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { VideoSubtitleChoices.loadStyle(context) }
     val style by VideoSubtitleChoices.style.collectAsState()
+    val set = { st: SubtitleStyle -> VideoSubtitleChoices.setStyle(context, st) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onPickFromPhone(uri)
     }
     val radio = RadioButtonDefaults.colors(selectedColor = TeldraColors.accent, unselectedColor = TeldraColors.muted)
+    val embedded = tracks.filter { !it.external }
+    val external = tracks.filter { it.external }
+    // Legendas da pasta que o leitor ainda não tem: aparecem na mesma lista, prontas a escolher.
+    val notLoaded = inFolder.filter { s ->
+        external.none { t -> t.label.contains(s.label, ignoreCase = true) || t.label.contains(s.name, ignoreCase = true) }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = 560.dp)
+                .heightIn(max = 600.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
         ) {
             Text(musicString(R.string.video_subs_title), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(6.dp))
+
+            // 1. Legenda: uma só lista, com a escolhida marcada.
+            Label(musicString(R.string.video_subs_subtitle))
             Option(musicString(R.string.video_subs_off), offSelected, radio, onOff)
-            tracks.forEach { t -> Option(t.label, t.selected, radio, t.select) }
-
-            Spacer(Modifier.height(12.dp))
-            Text(musicString(R.string.video_subs_delay), color = TeldraColors.muted, fontSize = 13.sp)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                TeldraButton(onClick = { onDelay(delayMs - STEP_MS) }) {
-                    Icon(Icons.Filled.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
-                    TeldraButtonText(" 0,5 s")
-                }
-                Text(formatDelay(delayMs), fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
-                TeldraButton(onClick = { onDelay(delayMs + STEP_MS) }) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    TeldraButtonText(" 0,5 s")
-                }
-                if (delayMs != 0L) {
-                    TeldraButton(onClick = { onDelay(0L) }, kind = TeldraButtonKind.ON) { TeldraButtonText(musicString(R.string.video_subs_reset)) }
-                }
+            if (embedded.isNotEmpty()) {
+                Group(musicString(R.string.video_subs_group_embedded))
+                embedded.forEach { t -> Option(t.label, t.selected, radio, t.select) }
             }
-            Text(musicString(R.string.video_subs_delay_hint), color = TeldraColors.muted, fontSize = 12.sp)
-
-            // Aspeto (também na TV).
-            Spacer(Modifier.height(12.dp))
-            Text(musicString(R.string.video_subs_size), color = TeldraColors.muted, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                listOf(R.string.video_subs_small, R.string.video_subs_medium, R.string.video_subs_large, R.string.video_subs_extra).forEachIndexed { i, label ->
-                    TeldraButton(onClick = { VideoSubtitleChoices.setStyle(context, style.copy(size = i)) },
-                        kind = if (style.size == i) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
-                        TeldraButtonText(musicString(label))
-                    }
-                }
+            if (external.isNotEmpty() || notLoaded.isNotEmpty()) {
+                Group(musicString(R.string.video_subs_group_external))
+                external.forEach { t -> Option(t.label, t.selected, radio, t.select) }
+                notLoaded.forEach { sub -> Option(sub.name, false, radio) { onAdd(sub) } }
             }
-            Text(musicString(R.string.video_subs_color), color = TeldraColors.muted, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                SubtitleStyle.COLORS.forEachIndexed { i, c ->
-                    androidx.compose.foundation.layout.Box(
-                        Modifier
-                            .size(30.dp)
-                            .border(if (style.color == i) 3.dp else 1.dp, if (style.color == i) TeldraColors.accent else TeldraColors.border, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                            .padding(4.dp)
-                            .background(androidx.compose.ui.graphics.Color(c), androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
-                            .clickable { VideoSubtitleChoices.setStyle(context, style.copy(color = i)) }
-                    )
-                }
-            }
-            Text(musicString(R.string.video_subs_background), color = TeldraColors.muted, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                listOf(R.string.video_subs_bg_outline, R.string.video_subs_bg_box, R.string.video_subs_bg_dark).forEachIndexed { i, label ->
-                    TeldraButton(onClick = { VideoSubtitleChoices.setStyle(context, style.copy(background = i)) },
-                        kind = if (style.background == i) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
-                        TeldraButtonText(musicString(label))
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-            Text(musicString(R.string.video_subs_in_folder), color = TeldraColors.muted, fontSize = 13.sp)
-            if (inFolder.isEmpty()) {
-                Text(musicString(R.string.video_subs_none_in_folder), color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
-            }
-            inFolder.forEach { s ->
-                Text(
-                    s.name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onAdd(s) }
-                        .padding(vertical = 10.dp)
-                )
-            }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             TeldraButton(onClick = { pick.launch(arrayOf("*/*")) }) {
                 Icon(Icons.Filled.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp))
                 TeldraButtonText("  " + musicString(R.string.video_subs_from_phone))
             }
+
+            // 2. Tamanho: Pequeno/Médio/Grande/Extra e A− [x rem] A+.
+            Label(musicString(R.string.video_subs_size))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val labels = listOf(R.string.video_subs_small, R.string.video_subs_medium, R.string.video_subs_large, R.string.video_subs_extra)
+                SubtitleStyle.PRESETS.forEachIndexed { i, (_, rem) ->
+                    TeldraButton(onClick = { set(style.copy(sizeRem = rem)) },
+                        kind = if (kotlin.math.abs(style.sizeRem - rem) < 0.01f) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
+                        TeldraButtonText(musicString(labels[i]))
+                    }
+                }
+            }
+            Stepper(
+                minus = "A−", plus = "A+",
+                value = "%.2f".format(style.sizeRem).trimEnd('0').trimEnd('.', ',').replace('.', ',') + " rem",
+                onMinus = { set(style.copy(sizeRem = style.sizeRem - SubtitleStyle.REM_STEP)) },
+                onPlus = { set(style.copy(sizeRem = style.sizeRem + SubtitleStyle.REM_STEP)) },
+            )
+
+            // 3. Posição: ↑ n% ↓ (12 = topo, 94 = fundo).
+            Label(musicString(R.string.video_subs_position))
+            Stepper(
+                minus = "↑", plus = "↓",
+                value = "${style.line}%",
+                onMinus = { set(style.copy(line = style.line - SubtitleStyle.LINE_STEP)) },
+                onPlus = { set(style.copy(line = style.line + SubtitleStyle.LINE_STEP)) },
+            )
+            Hint(musicString(R.string.video_subs_position_hint))
+
+            // 4. Atraso: −0,5 s [n s] +0,5 s ↺.
+            Label(musicString(R.string.video_subs_delay))
+            Stepper(
+                minus = "−0,5 s", plus = "+0,5 s",
+                value = formatDelay(delayMs),
+                onMinus = { onDelay(delayMs - STEP_MS) },
+                onPlus = { onDelay(delayMs + STEP_MS) },
+                onReset = if (delayMs != 0L) ({ onDelay(0L) }) else null,
+            )
+            Hint(musicString(R.string.video_subs_delay_hint))
+
+            // 5. Cor.
+            Label(musicString(R.string.video_subs_color))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                SubtitleStyle.COLORS.forEach { c ->
+                    val on = style.color == c
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .size(34.dp)
+                            .border(if (on) 3.dp else 1.dp, if (on) TeldraColors.accent else TeldraColors.border, CircleShape)
+                            .padding(4.dp)
+                            .background(androidx.compose.ui.graphics.Color(c), CircleShape)
+                            .clickable { set(style.copy(color = c)) }
+                    )
+                }
+            }
+
+            // 6. Fundo: E (Escuro), P (Preto), S (Suave), ∅ (Sem fundo).
+            Label(musicString(R.string.video_subs_background))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("E" to R.string.video_subs_bg_dark, "P" to R.string.video_subs_bg_black,
+                    "S" to R.string.video_subs_bg_soft, "∅" to R.string.video_subs_bg_none).forEachIndexed { i, (short, label) ->
+                    TeldraButton(onClick = { set(style.copy(background = i)) },
+                        kind = if (style.background == i) TeldraButtonKind.ON else TeldraButtonKind.NORMAL) {
+                        TeldraButtonText(short)
+                    }
+                }
+            }
+            Hint(listOf(R.string.video_subs_bg_dark, R.string.video_subs_bg_black, R.string.video_subs_bg_soft, R.string.video_subs_bg_none)
+                .let { musicString(it[style.background.coerceIn(0, 3)]) })
+            if (styleHint != null) Hint(styleHint)
+
+            // Rodapé, como no PC.
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(musicString(R.string.video_subs_saved), color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                TeldraButton(onClick = {
+                    set(SubtitleStyle())
+                    if (delayMs != 0L) onDelay(0L)
+                }) { TeldraButtonText(musicString(R.string.video_subs_reset_all)) }
+            }
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    Spacer(Modifier.height(14.dp))
+    Text(text, color = TeldraColors.muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
+}
+
+@Composable
+private fun Group(text: String) {
+    Text(text, color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+}
+
+@Composable
+private fun Stepper(minus: String, plus: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit, onReset: (() -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+        TeldraButton(onClick = onMinus) { TeldraButtonText(minus) }
+        Text(value, fontSize = 15.sp, modifier = Modifier.widthIn(min = 72.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        TeldraButton(onClick = onPlus) { TeldraButtonText(plus) }
+        if (onReset != null) TeldraButton(onClick = onReset, kind = TeldraButtonKind.ON) { TeldraButtonText("↺") }
     }
 }
 
