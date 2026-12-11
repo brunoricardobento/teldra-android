@@ -1,6 +1,8 @@
 package com.drdisagree.teledrive.ui
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -113,7 +115,11 @@ class UiTourEmulatorTest {
     }
 
     private fun capture(name: String) {
-        val bmp: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        // O ecrã do emulador (swiftshader) sai preto no takeScreenshot: desenha a árvore do Compose.
+        val bmp: Bitmap = runCatching {
+            compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size
+            compose.onAllNodes(androidx.compose.ui.test.isRoot())[0].captureToImage().asAndroidBitmap()
+        }.getOrNull() ?: InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         val dir = File(context.getExternalFilesDir(null), "capturas").apply { mkdirs() }
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
