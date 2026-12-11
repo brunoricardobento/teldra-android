@@ -227,7 +227,6 @@ class MusicController(
     /** Como no Spotify: depois de 3 s recomeça a música; antes disso vai para a anterior. */
     fun previous() = withController { it.seekToPrevious() }
     fun seekTo(ms: Long) = withController { it.seekTo(ms) }
-    fun seekBy(deltaMs: Long) = withController { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) }
     fun setShuffle(on: Boolean) = withController { it.shuffleModeEnabled = on }
     fun cycleRepeat() = withController { c ->
         c.repeatMode = when (c.repeatMode) {
