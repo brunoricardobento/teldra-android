@@ -1,0 +1,66 @@
+package com.drdisagree.teledrive.presentation.preview
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.media3.common.util.UnstableApi
+import com.drdisagree.teledrive.core.music.CastMime
+import com.drdisagree.teledrive.core.music.CastStreamServer
+import com.google.android.gms.cast.MediaInfo
+import com.google.android.gms.cast.MediaLoadRequestData
+import com.google.android.gms.cast.MediaMetadata
+import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.CastSession
+import com.google.android.gms.cast.framework.SessionManagerListener
+import org.koin.compose.koinInject
+
+/**
+ * Fotos na TV: com um Chromecast ligado (botão de transmitir no topo), a foto que
+ * está aberta aparece na TV, e ao deslizar para a seguinte a TV acompanha.
+ * As fotos vêm do telemóvel pelo servidor da rede local, como os vídeos.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
+    val context = LocalContext.current
+    val server = koinInject<CastStreamServer>()
+    val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() } ?: return
+    var session by remember { mutableStateOf(castContext.sessionManager.currentCastSession?.takeIf { it.isConnected }) }
+    if (active) VideoCastScreenEffect()
+
+    DisposableEffect(castContext) {
+        val listener = object : SessionManagerListener<CastSession> {
+            override fun onSessionStarted(s: CastSession, sessionId: String) { session = s }
+            override fun onSessionResumed(s: CastSession, wasSuspended: Boolean) { session = s }
+            override fun onSessionEnded(s: CastSession, error: Int) { session = null }
+            override fun onSessionSuspended(s: CastSession, reason: Int) { session = null }
+            override fun onSessionStarting(s: CastSession) {}
+            override fun onSessionStartFailed(s: CastSession, error: Int) {}
+            override fun onSessionEnding(s: CastSession) {}
+            override fun onSessionResuming(s: CastSession, sessionId: String) {}
+            override fun onSessionResumeFailed(s: CastSession, error: Int) {}
+        }
+        castContext.sessionManager.addSessionManagerListener(listener, CastSession::class.java)
+        onDispose { castContext.sessionManager.removeSessionManagerListener(listener, CastSession::class.java) }
+    }
+
+    LaunchedEffect(session, fileId, active) {
+        val s = session ?: return@LaunchedEffect
+        if (!active) return@LaunchedEffect
+        val url = server.urlFor(fileId, name) ?: return@LaunchedEffect
+        val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_PHOTO).apply { putString(MediaMetadata.KEY_TITLE, name) }
+        val info = MediaInfo.Builder(url)
+            .setContentUrl(url)
+            .setContentType(CastMime.of(name).takeIf { it.startsWith("image/") } ?: "image/jpeg")
+            .setStreamType(MediaInfo.STREAM_TYPE_NONE)
+            .setMetadata(meta)
+            .build()
+        CastLog.i(context, "foto para a TV: $name")
+        s.remoteMediaClient?.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build())
+    }
+}

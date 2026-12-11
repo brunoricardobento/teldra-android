@@ -322,6 +322,11 @@ object CastMime {
         "srt" -> "application/x-subrip"
         "vtt" -> "text/vtt"
         "ass", "ssa" -> "text/x-ssa"
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "gif" -> "image/gif"
+        "webp" -> "image/webp"
+        "bmp" -> "image/bmp"
         else -> "audio/mpeg"
     }
 }

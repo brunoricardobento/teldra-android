@@ -132,8 +132,11 @@ class PreviewContentResolver(
 
         // Only small files are fetched on open, so browsing stays instant and a large transfer
         // never starts unasked.
-        val autoFetchable = file.sizeBytes <= AUTO_PREVIEW_LIMIT &&
-                (MimeTypes.isImage(file.mimeType) ||
+        // Teldra: fotos (até 60 MB) abrem sempre, também as que vêm do Teldra do PC com
+        // tipo genérico (decide-se pela categoria ou pela extensão).
+        val autoFetchable = (isImageFile(file) && file.sizeBytes <= IMAGE_PREVIEW_LIMIT) ||
+                file.sizeBytes <= AUTO_PREVIEW_LIMIT &&
+                (isImageFile(file) ||
                         isTextFile(file) ||
                         MimeTypes.isPdf(file.mimeType) ||
                         DocumentFormat.of(file.name) != null ||
@@ -150,7 +153,7 @@ class PreviewContentResolver(
             emit(PreviewContent.Failed(Res.string.preview_fetch_failed))
         } else {
             emit(fromLocal(file, cached.absolutePath))
-            if (file.isEncrypted && MimeTypes.isImage(file.mimeType)) {
+            if (file.isEncrypted && isImageFile(file)) {
                 runCatching { thumbnailStore.storeFromDecrypted(file.id, cached) }
             }
         }
@@ -171,7 +174,7 @@ class PreviewContentResolver(
     private fun fromLocal(file: DriveFile, path: String): PreviewContent {
         val format = DocumentFormat.of(file.name)
         return when {
-            MimeTypes.isImage(file.mimeType) -> PreviewContent.Image(File(path))
+            isImageFile(file) -> PreviewContent.Image(File(path))
             MimeTypes.isVideo(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = false)
             MimeTypes.isAudio(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = true)
             MimeTypes.isPdf(file.mimeType) -> PreviewContent.Pdf(path)
@@ -333,6 +336,13 @@ class PreviewContentResolver(
     companion object {
         private const val TAG = "PreviewContent"
         private const val AUTO_PREVIEW_LIMIT = 10L * 1024 * 1024
+        private const val IMAGE_PREVIEW_LIMIT = 60L * 1024 * 1024
+        private val IMAGE_EXT = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif", "avif", "tif", "tiff")
+
+        /** Imagem pelo tipo, pela categoria ou pela extensão (o Teldra do PC às vezes não põe o tipo). */
+        fun isImageFile(file: DriveFile): Boolean =
+            MimeTypes.isImage(file.mimeType) || file.category == FileCategory.IMAGE ||
+                file.name.substringAfterLast('.', "").lowercase() in IMAGE_EXT
         private const val TEXT_LIMIT = 256 * 1024
     }
 }

@@ -480,6 +480,10 @@ fun PreviewScreen(
                                             )
                                         }
                                     }
+                                    if (PreviewContentResolver.isImageFile(currentFile)) {
+                                        // Teldra: transmitir as fotos para a TV.
+                                        androidx.media3.cast.MediaRouteButton()
+                                    }
                                     IconButton(onClick = { viewModel.showInfo(currentFile) }) {
                                         Icon(
                                             Icons.Filled.Info,
@@ -759,11 +763,14 @@ private fun PreviewPage(
             )
         }
 
-        is PreviewContent.Image -> ZoomableImage(
-            model = content.model,
-            contentDescription = file.name,
-            onTap = onToggleChrome
-        )
+        is PreviewContent.Image -> {
+            ImageCastEffect(fileId = file.id, name = file.name, active = isActivePage)
+            ZoomableImage(
+                model = content.model,
+                contentDescription = file.name,
+                onTap = onToggleChrome
+            )
+        }
 
         is PreviewContent.LocalMedia,
         is PreviewContent.StreamedMedia ->
