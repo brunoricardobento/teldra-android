@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
@@ -106,8 +107,7 @@ class MusicController(
         }
         scope.launch {
             val path = folderPathOf(start.folderId)
-            playFiles(files, path, startId)
-            _expanded.value = true
+            playFiles(files, path, startId, expand = true)
         }
     }
 
@@ -167,20 +167,36 @@ class MusicController(
      * Toca [files] (normalmente as músicas da pasta aberta) a começar em [startId].
      * As outras do mesmo sítio ficam na lista, para «seguinte» e aleatório.
      */
-    fun playFiles(files: List<DriveFile>, folderPath: String, startId: String?, shuffle: Boolean? = null) {
+    fun playFiles(files: List<DriveFile>, folderPath: String, startId: String?, shuffle: Boolean? = null, expand: Boolean = false) {
         val tracks = files.filter(MusicItems::isMusic).map { MusicItems.fromFile(it, folderPath) }
-        playTracks(tracks, startId, shuffle)
+        playTracks(tracks, startId, shuffle, expand)
     }
 
-    fun playTracks(tracks: List<MusicTrack>, startId: String?, shuffle: Boolean? = null) {
+    fun playTracks(tracks: List<MusicTrack>, startId: String?, shuffle: Boolean? = null, expand: Boolean = false) {
         if (tracks.isEmpty()) return
         val start = tracks.indexOfFirst { it.id == startId }.coerceAtLeast(0)
-        withController { c ->
-            store.setQueue(emptyList())
-            if (shuffle != null) c.shuffleModeEnabled = shuffle
-            c.setMediaItems(tracks.map(MusicItems::toMediaItem), start, C.TIME_UNSET)
-            c.prepare()
-            c.play()
+        scope.launch {
+            makeRoomForMusic()
+            withController { c ->
+                store.setQueue(emptyList())
+                if (shuffle != null) c.shuffleModeEnabled = shuffle
+                c.setMediaItems(tracks.map(MusicItems::toMediaItem), start, C.TIME_UNSET)
+                c.prepare()
+                c.play()
+                // O ecrã «A tocar» só abre quando a música começa de facto.
+                if (expand) _expanded.value = true
+            }
+        }
+    }
+
+    /**
+     * Pedido do Bruno: com um vídeo aberto (no ecrã ou no canto), abrir uma música
+     * fecha o vídeo e toca a música. Espera que o ecrã do vídeo largue o leitor.
+     */
+    private suspend fun makeRoomForMusic() {
+        store.requestCloseVideos()
+        if (store.videoCastScreens.value > 0) {
+            kotlinx.coroutines.withTimeoutOrNull(3000) { store.videoCastScreens.first { it == 0 } }
         }
     }
 

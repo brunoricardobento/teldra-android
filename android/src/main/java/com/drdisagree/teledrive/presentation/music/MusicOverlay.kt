@@ -89,7 +89,9 @@ fun MusicOverlay(content: @Composable () -> Unit) {
     val locked by koinInject<AppLockManager>().locked.collectAsStateWithLifecycle()
     val live by music.live.collectAsStateWithLifecycle()
     // Arranque do zero: sem minileitor até haver multimédia viva (a tocar ou em pausa).
-    val showMini = state.hasMedia && live && !locked
+    // Vídeo em ecrã inteiro: o leitor do vídeo já tem os comandos (sem barras por cima).
+    val videoFull = com.drdisagree.teledrive.presentation.preview.VideoDock.fullScreenVideo
+    val showMini = state.hasMedia && live && !locked && !videoFull
     val expanded = expandedRequested && !locked
     LaunchedEffect(Unit) { music.connect() }
 
@@ -102,7 +104,7 @@ fun MusicOverlay(content: @Composable () -> Unit) {
                         .then(if (showMini) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
                 ) { content() }
                 // Vídeo ou foto ainda na TV depois de fechar o leitor.
-                com.drdisagree.teledrive.presentation.preview.CastMiniBar(withNavigationPadding = !showMini, musicShown = showMini, onOpenMusic = { music.connect(); music.setExpanded(true) })
+                if (!videoFull) com.drdisagree.teledrive.presentation.preview.CastMiniBar(withNavigationPadding = !showMini, musicShown = showMini, onOpenMusic = { music.connect(); music.setExpanded(true) })
                 if (showMini) {
                     MiniPlayer(
                         title = state.current?.title.orEmpty(),

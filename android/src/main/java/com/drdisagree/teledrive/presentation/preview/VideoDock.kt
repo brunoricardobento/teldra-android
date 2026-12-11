@@ -128,6 +128,14 @@ object VideoDock {
         if (dockedId == id) dockedId = null
     }
 
+    /** Há um vídeo à vista em ecrã inteiro (sem minileitor nem barra de transmissão por cima). */
+    val fullScreenVideo: Boolean get() = sessions.any { it.id != dockedId && videoPages[it.id] == true }
+
+    /** A música vai começar: fecham todos os vídeos (no ecrã e no canto). */
+    fun closeVideos() {
+        sessions.filter { videoPages[it.id] == true || it.id == dockedId }.forEach { close(it.id) }
+    }
+
     /** Fecha o vídeo do canto (por exemplo, quando começa a tocar música). */
     fun closeDocked() { dockedId?.let(::close) }
 
@@ -169,6 +177,8 @@ fun VideoDockHost() {
     val music = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
     val musicState by music.state.collectAsStateWithLifecycle()
     LaunchedEffect(musicState.isPlaying) { if (musicState.isPlaying) VideoDock.closeDocked() }
+    val musicStore = koinInject<com.drdisagree.teledrive.core.music.MusicStore>()
+    LaunchedEffect(Unit) { musicStore.closeVideos.collect { VideoDock.closeVideos() } }
     val sessions = VideoDock.sessions
     if (sessions.isEmpty()) return
     val inSystemPip by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()
