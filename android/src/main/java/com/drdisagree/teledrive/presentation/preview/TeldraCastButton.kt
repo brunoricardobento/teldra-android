@@ -1,0 +1,88 @@
+package com.drdisagree.teledrive.presentation.preview
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CastConnected
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import com.drdisagree.teledrive.R
+import com.drdisagree.teledrive.presentation.music.musicString
+import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.CastSession
+import com.google.android.gms.cast.framework.SessionManagerListener
+
+/**
+ * Botão de transmitir do Teldra. Sem ligação, é o botão normal (escolher o aparelho).
+ * Já ligado, abre um menu com «A transmitir para…» e «Parar a transmissão», para se
+ * poder desligar a TV daqui (o seletor do sistema nem sempre tem essa opção).
+ */
+@Composable
+fun TeldraCastButton() {
+    val context = LocalContext.current
+    val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() }
+    if (castContext == null) {
+        androidx.media3.cast.MediaRouteButton()
+        return
+    }
+    var session by remember {
+        mutableStateOf(castContext.sessionManager.currentCastSession?.takeIf { it.isConnected })
+    }
+    DisposableEffect(castContext) {
+        val listener = object : SessionManagerListener<CastSession> {
+            override fun onSessionStarted(s: CastSession, sessionId: String) { session = s }
+            override fun onSessionResumed(s: CastSession, wasSuspended: Boolean) { session = s }
+            override fun onSessionEnded(s: CastSession, error: Int) { session = null }
+            override fun onSessionSuspended(s: CastSession, reason: Int) { session = null }
+            override fun onSessionStarting(s: CastSession) {}
+            override fun onSessionStartFailed(s: CastSession, error: Int) {}
+            override fun onSessionEnding(s: CastSession) {}
+            override fun onSessionResuming(s: CastSession, sessionId: String) {}
+            override fun onSessionResumeFailed(s: CastSession, error: Int) {}
+        }
+        castContext.sessionManager.addSessionManagerListener(listener, CastSession::class.java)
+        onDispose { castContext.sessionManager.removeSessionManagerListener(listener, CastSession::class.java) }
+    }
+    val connected = session
+    if (connected == null) {
+        androidx.media3.cast.MediaRouteButton()
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                Icons.Filled.CastConnected,
+                contentDescription = musicString(R.string.video_casting_to, connected.castDevice?.friendlyName.orEmpty()),
+                tint = Color(0xFF3B9EFF),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(musicString(R.string.video_casting_to, connected.castDevice?.friendlyName.orEmpty())) },
+                leadingIcon = { Icon(Icons.Filled.CastConnected, contentDescription = null) },
+                enabled = false,
+                onClick = {},
+            )
+            DropdownMenuItem(
+                text = { Text(musicString(R.string.video_stop_casting)) },
+                leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                onClick = {
+                    open = false
+                    castContext.sessionManager.endCurrentSession(true)
+                },
+            )
+        }
+    }
+}

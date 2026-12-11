@@ -86,7 +86,9 @@ fun MusicOverlay(content: @Composable () -> Unit) {
     val expandedRequested by music.expanded.collectAsStateWithLifecycle()
     // Com a app trancada (bloqueio biométrico) não se mostra o que está a tocar.
     val locked by koinInject<AppLockManager>().locked.collectAsStateWithLifecycle()
-    val showMini = state.hasMedia && !locked
+    val live by music.live.collectAsStateWithLifecycle()
+    // Arranque do zero: sem minileitor até haver multimédia viva (a tocar ou em pausa).
+    val showMini = state.hasMedia && live && !locked
     val expanded = expandedRequested && !locked
     LaunchedEffect(Unit) { music.connect() }
 

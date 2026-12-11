@@ -283,8 +283,18 @@ class MusicController(
         _state.value = MusicUiState()
     }
 
+    /**
+     * Já tocou alguma coisa desde que a app abriu (ou o serviço já estava a tocar).
+     * A app aberta do zero não mostra o minileitor com a última música gravada; só
+     * com multimédia viva, a tocar ou em pausa (pedido do Bruno).
+     */
+    private val _live = MutableStateFlow(false)
+    val live: StateFlow<Boolean> = _live.asStateFlow()
+
     private fun refresh() {
         val c = controller ?: return
+        if (c.isPlaying || c.playWhenReady && c.mediaItemCount > 0) _live.value = true
+        if (c.mediaItemCount == 0) _live.value = false
         val item = c.currentMediaItem
         val upcoming = upcomingIndices(c).map { MusicItems.trackOf(c.getMediaItemAt(it)) }
         val queued = store.queue.value.size.coerceAtMost(upcoming.size)

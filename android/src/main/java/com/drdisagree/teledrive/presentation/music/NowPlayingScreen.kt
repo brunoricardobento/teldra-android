@@ -263,7 +263,7 @@ private fun CastButton() {
         }
     }
     CompositionLocalProvider(LocalContentColor provides TeldraColors.text) {
-        MediaRouteButton()
+        com.drdisagree.teledrive.presentation.preview.TeldraCastButton()
     }
 }
 

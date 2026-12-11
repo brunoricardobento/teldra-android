@@ -484,7 +484,7 @@ fun PreviewScreen(
                                     }
                                     if (PreviewContentResolver.isImageFile(currentFile)) {
                                         // Teldra: transmitir as fotos para a TV.
-                                        androidx.media3.cast.MediaRouteButton()
+                                        TeldraCastButton()
                                     }
                                     IconButton(onClick = { viewModel.showInfo(currentFile) }) {
                                         Icon(

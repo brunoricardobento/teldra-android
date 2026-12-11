@@ -682,7 +682,7 @@ fun MediaPlayer(
                         }
                     })
                     !castAvailable -> null
-                    else -> ({ MediaRouteButton() })
+                    else -> ({ TeldraCastButton() })
                 },
             )
         }
