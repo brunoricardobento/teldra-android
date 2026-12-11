@@ -76,6 +76,12 @@ class UiTourEmulatorTest {
 
     @Test
     fun voltaPelosEcras() {
+        // Sem conta do Telegram: salta a apresentação inicial para se verem os ecrãs principais.
+        runBlocking {
+            koin.get<com.drdisagree.teledrive.domain.repository.SettingsRepository>()
+                .update { it.copy(onboardingComplete = true) }
+        }
+        compose.activityRule.scenario.recreate()
         Thread.sleep(4000)
         capture("ui-00-arranque")
         tap("Home"); capture("ui-01-inicio")
