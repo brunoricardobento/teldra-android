@@ -58,6 +58,7 @@ import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import kotlinx.coroutines.delay
+import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.runtime.collectAsState
 import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
@@ -243,10 +244,19 @@ fun rememberVideoCast(
 
 /** Ecrã do vídeo enquanto está na TV: o telemóvel serve de comando. */
 @Composable
-fun VideoCastOverlay(state: VideoCastState, modifier: Modifier = Modifier, fileId: String? = null) {
+fun VideoCastOverlay(
+    state: VideoCastState,
+    modifier: Modifier = Modifier,
+    fileId: String? = null,
+    /** Faixas de áudio do ficheiro; com mais de uma, aparece «Faixa de áudio». */
+    audioTracks: List<String> = emptyList(),
+    currentAudio: Int = 0,
+    onAudio: ((Int) -> Unit)? = null,
+) {
     val context = LocalContext.current
     var scrub by remember { mutableStateOf<Float?>(null) }
     var showSubs by remember { mutableStateOf(false) }
+    var showAudio by remember { mutableStateOf(false) }
     Box(modifier.fillMaxSize().background(Color(0xF00D1117)), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
             Icon(Icons.Filled.Cast, contentDescription = null, tint = Color(0xFF3B9EFF), modifier = Modifier.size(56.dp))
@@ -290,6 +300,13 @@ fun VideoCastOverlay(state: VideoCastState, modifier: Modifier = Modifier, fileI
                 }) { Icon(Icons.Filled.Forward10, contentDescription = null, tint = Color.White) }
             }
             Spacer(Modifier.height(20.dp))
+            if (audioTracks.size > 1 && onAudio != null) {
+                OutlinedButton(onClick = { showAudio = true }) {
+                    Icon(Icons.Filled.Audiotrack, contentDescription = null)
+                    Text("  " + musicString(R.string.video_audio_track))
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (fileId != null) {
                     OutlinedButton(onClick = { showSubs = true }) {
@@ -302,6 +319,13 @@ fun VideoCastOverlay(state: VideoCastState, modifier: Modifier = Modifier, fileI
                 }) { Text(musicString(R.string.video_stop_casting)) }
             }
         }
+    }
+
+    if (showAudio && onAudio != null) {
+        AudioTrackSheet(audioTracks, currentAudio, hint = musicString(R.string.video_audio_via_vlc), onPick = { i ->
+            showAudio = false
+            if (i != currentAudio) onAudio(i)
+        }, onDismiss = { showAudio = false })
     }
 
     if (showSubs && fileId != null) {

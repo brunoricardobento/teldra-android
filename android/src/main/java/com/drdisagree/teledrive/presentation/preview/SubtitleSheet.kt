@@ -145,3 +145,18 @@ private fun formatDelay(ms: Long): String {
 }
 
 private const val STEP_MS = 500L
+
+/** Escolher a faixa de áudio (dobragens, comentário…), com o aspeto do Teldra. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AudioTrackSheet(tracks: List<String>, current: Int, hint: String? = null, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    val radio = RadioButtonDefaults.colors(selectedColor = TeldraColors.accent, unselectedColor = TeldraColors.muted)
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+            Text(musicString(R.string.video_audio_track), style = MaterialTheme.typography.titleMedium)
+            if (hint != null) Text(hint, color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+            tracks.forEachIndexed { i, label -> Option(label, i == current, radio) { onPick(i) } }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}

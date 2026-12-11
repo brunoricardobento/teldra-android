@@ -101,4 +101,6 @@
     <string name="video_subs_in_folder">Subtitles in this folder (any name)</string>
     <string name="video_subs_none_in_folder">There are no other subtitles in this folder.</string>
     <string name="video_subs_from_phone">Choose from the phone…</string>
+    <string name="video_audio_track">Audio track</string>
+    <string name="video_audio_via_vlc">To change the audio track on the TV, Teldra switches to casting with VLC (it converts on the phone, which may get warm).</string>
 </resources>

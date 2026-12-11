@@ -101,4 +101,6 @@
     <string name="video_subs_in_folder">Legendas nesta pasta (com qualquer nome)</string>
     <string name="video_subs_none_in_folder">Não há outras legendas nesta pasta.</string>
     <string name="video_subs_from_phone">Escolher do telemóvel…</string>
+    <string name="video_audio_track">Faixa de áudio</string>
+    <string name="video_audio_via_vlc">Para trocar a faixa de áudio na TV, o Teldra passa a transmitir pelo VLC (converte no telemóvel, que pode aquecer).</string>
 </resources>

@@ -49,6 +49,7 @@ import com.drdisagree.teledrive.core.video.SidecarSubtitles
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.music.musicString
 import kotlinx.coroutines.delay
+import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.runtime.collectAsState
 import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,6 +78,10 @@ fun VlcVideoPlayer(
     subtitles: List<Pair<String, String>>? = null,
     /** Abrir logo a lista de aparelhos para transmitir (vídeos que o Chromecast não lê sozinho). */
     openCastPicker: Boolean = false,
+    /** Transmitir logo para este aparelho (nome), a partir de [startAtMs], com a faixa de áudio [audioIndex]. */
+    castTo: String? = null,
+    startAtMs: Long = 0L,
+    audioIndex: Int = -1,
 ) {
     val context = LocalContext.current
     val server = koinInject<CastStreamServer>()
@@ -142,7 +147,7 @@ fun VlcVideoPlayer(
         val name = fileName ?: files.getFile(fileId)?.name ?: return@LaunchedEffect
         mediaName = name
         val target = castTarget
-        val at = player.time.takeIf { it > 0 } ?: 0L
+        val at = player.time.takeIf { it > 0 } ?: startAtMs
         if (player.isPlaying || player.media != null) player.stop()
         player.setRenderer(target)
         val url = if (target != null) server.urlFor(fileId, name) ?: server.localUrlFor(fileId, name) else server.localUrlFor(fileId, name)
@@ -164,6 +169,23 @@ fun VlcVideoPlayer(
     val subsVersions by VideoSubtitleChoices.versions.collectAsState()
     LaunchedEffect(subsVersions[fileId]) { player.setSpuDelay(VideoSubtitleChoices.delayMs(fileId) * 1000) }
     var showSubs by remember { mutableStateOf(false) }
+    var showAudio by remember { mutableStateOf(false) }
+    var audioApplied by remember { mutableStateOf(audioIndex < 0) }
+    // Vindo do Chromecast para trocar a faixa de áudio: escolhe sozinho o mesmo aparelho.
+    LaunchedEffect(castTo, vlcCast.renderers.size) {
+        if (castTo == null || castTarget != null) return@LaunchedEffect
+        vlcCast.renderers.firstOrNull { (it.displayName ?: it.name).equals(castTo, ignoreCase = true) }
+            ?.let { castTarget = it; showPicker = false; return@LaunchedEffect }
+        delay(8000)
+        if (castTarget == null) showPicker = true
+    }
+    // A faixa de áudio pedida, assim que o VLC conhece as faixas.
+    LaunchedEffect(audioApplied, playing) {
+        if (audioApplied || !playing) return@LaunchedEffect
+        val tracks = player.audioTracks.orEmpty().filter { it.id >= 0 }
+        tracks.getOrNull(audioIndex)?.let { player.setAudioTrack(it.id) }
+        audioApplied = true
+    }
 
     LaunchedEffect(isActivePage) { if (!isActivePage && castTarget == null) player.pause() }
     // A transmitir pelo VLC: serviço em primeiro plano + locks, para o Android não matar a app com o ecrã bloqueado.
@@ -216,6 +238,11 @@ fun VlcVideoPlayer(
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
             ) {
                 Text("VLC", color = TeldraColors.muted, modifier = Modifier.padding(horizontal = 8.dp))
+                if (player.audioTracks.orEmpty().count { it.id >= 0 } > 1) {
+                    IconButton(onClick = { controlsTick++; showAudio = true }) {
+                        Icon(Icons.Filled.Audiotrack, contentDescription = musicString(R.string.video_audio_track), tint = TeldraColors.text)
+                    }
+                }
                 IconButton(onClick = {
                     controlsTick++
                     showSubs = true
@@ -270,6 +297,16 @@ fun VlcVideoPlayer(
                 }
             }
         }
+    }
+
+    if (showAudio) {
+        val tracks = player.audioTracks.orEmpty().filter { it.id >= 0 }
+        AudioTrackSheet(
+            tracks = tracks.map { it.name ?: "${it.id}" },
+            current = tracks.indexOfFirst { it.id == player.audioTrack }.coerceAtLeast(0),
+            onPick = { i -> tracks.getOrNull(i)?.let { player.setAudioTrack(it.id) }; showAudio = false },
+            onDismiss = { showAudio = false },
+        )
     }
 
     if (showSubs) {

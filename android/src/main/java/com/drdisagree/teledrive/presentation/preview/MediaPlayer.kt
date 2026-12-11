@@ -335,6 +335,9 @@ fun MediaPlayer(
     var useVlc by remember(content) { mutableStateOf(false) }
     // Vídeos que o Chromecast não descodifica (Xvid/DivX em .avi…): transmitir pelo VLC, que converte.
     var vlcCastPicker by remember(content) { mutableStateOf(false) }
+    // Trocar a faixa de áudio na TV: o recetor do Google não troca faixas num ficheiro
+    // normal, por isso o Teldra passa a transmitir pelo VLC (para o mesmo aparelho).
+    var vlcHandoff by remember(content) { mutableStateOf<Triple<String, Long, Int>?>(null) }
     val castNeedsConversion = needsConversionForCast(title)
     if (!audioOnly && castAvailable && isActivePage && !useVlc) VideoCastScreenEffect()
     LaunchedEffect(decoderFailed) { if (decoderFailed) useVlc = true }
@@ -532,7 +535,11 @@ fun MediaPlayer(
         if (useVlc && !audioOnly) {
             // O telemóvel não abre este vídeo: passa para o leitor VLC do Teldra.
             LaunchedEffect(Unit) { player?.pause() }
-            VlcVideoPlayer(fileId = fileId, isActivePage = isActivePage, modifier = Modifier.matchParentSize(), openCastPicker = vlcCastPicker)
+            VlcVideoPlayer(
+                fileId = fileId, isActivePage = isActivePage, modifier = Modifier.matchParentSize(),
+                openCastPicker = vlcCastPicker && vlcHandoff == null,
+                castTo = vlcHandoff?.first, startAtMs = vlcHandoff?.second ?: 0L, audioIndex = vlcHandoff?.third ?: -1,
+            )
         } else if (decoderFailed || playbackFailed) {
             Column(
                 modifier = Modifier
@@ -673,7 +680,25 @@ fun MediaPlayer(
             }
         }
         if (castState.casting) {
-            VideoCastOverlay(castState, Modifier.matchParentSize(), fileId = fileId)
+            val audioWord = musicString(R.string.video_audio_track)
+            val audioLabels = remember(player, castState.casting) {
+                player?.currentTracks?.playerTracks(C.TRACK_TYPE_AUDIO, audioWord).orEmpty().map { it.label }
+            }
+            val audioNow = remember(player, castState.casting) {
+                player?.currentTracks?.playerTracks(C.TRACK_TYPE_AUDIO, audioWord).orEmpty().indexOfFirst { it.selected }.coerceAtLeast(0)
+            }
+            VideoCastOverlay(
+                castState, Modifier.matchParentSize(), fileId = fileId,
+                audioTracks = audioLabels, currentAudio = audioNow,
+                onAudio = { index ->
+                    val device = castState.deviceName
+                    val at = castState.positionMs
+                    runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
+                    vlcHandoff = Triple(device, at, index)
+                    vlcCastPicker = true
+                    useVlc = true
+                },
+            )
         }
     }
 }
