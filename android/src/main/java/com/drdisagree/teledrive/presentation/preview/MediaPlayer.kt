@@ -229,7 +229,6 @@ fun MediaPlayer(
         is PreviewContent.StreamedMedia -> content.isAudio
         else -> false
     }
-    if (!audioOnly && castAvailable && isActivePage && !useVlc) VideoCastScreenEffect()
 
     var interactionTick by remember { mutableIntStateOf(0) }
     var locked by remember(content) { mutableStateOf(false) }
@@ -248,6 +247,7 @@ fun MediaPlayer(
     // Vídeos que o Chromecast não descodifica (Xvid/DivX em .avi…): transmitir pelo VLC, que converte.
     var vlcCastPicker by remember(content) { mutableStateOf(false) }
     val castNeedsConversion = needsConversionForCast(title)
+    if (!audioOnly && castAvailable && isActivePage && !useVlc) VideoCastScreenEffect()
     LaunchedEffect(decoderFailed) { if (decoderFailed) useVlc = true }
     var playbackFailed by remember(player) { mutableStateOf(false) }
 
