@@ -320,7 +320,7 @@ class FilesViewModel(
 
     fun selectAll() {
         viewModelScope.launch {
-            val ids = fileRepository.fileIds(querySpec.first())
+            val ids = querySpec.first()?.let { fileRepository.fileIds(it) }.orEmpty()
             folderSelection.update { uiState.value.folders.map { folder -> folder.id }.toSet() }
             selection.update { ids.toSet() }
             _allSelected.update { true }
