@@ -136,6 +136,11 @@ class SettingsViewModel(
             ) {
                 transferScheduler.rekick(current.allowMeteredTransfers)
             }
+            if (current.language != previous.language) {
+                // Teldra: avisos dos discos no Telegram na nova língua (fora do ecrã, que pode recriar-se).
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+                    .launch { runCatching { channelRepository.protectAll() } }
+            }
             if (current.updateCheckEnabled != previous.updateCheckEnabled) {
                 maintenanceScheduler.scheduleUpdateCheck(current.updateCheckEnabled)
             }

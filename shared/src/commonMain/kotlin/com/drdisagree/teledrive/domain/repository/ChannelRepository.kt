@@ -29,6 +29,9 @@ interface ChannelRepository {
      */
     suspend fun setShown(chatId: Long, shown: Boolean): AppResult<Unit> = AppResult.Success(Unit)
 
+    /** Teldra: reescreve os avisos de todos os discos na língua da app (ao mudar a língua). */
+    suspend fun protectAll() {}
+
     suspend fun rename(chatId: Long, label: String): AppResult<Unit>
 
     suspend fun setPhoto(chatId: Long, imagePath: String?): AppResult<Unit>

@@ -34,6 +34,12 @@ interface TelegramClient {
 
     suspend fun renameStorageChannel(chatId: Long, label: String): String
 
+    /**
+     * Teldra: escreve os avisos de proteção do disco na língua [language] (pt, en, zh):
+     * fim do título, aviso na descrição e mensagem fixada. Devolve o título novo.
+     */
+    suspend fun protectStorageChannel(chatId: Long, language: String): String? = null
+
     /** Deletes the channel and everything in it, for every member. */
     suspend fun deleteStorageChannel(chatId: Long)
 

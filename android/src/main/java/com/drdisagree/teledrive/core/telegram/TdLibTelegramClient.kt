@@ -8,6 +8,7 @@ import android.util.Base64
 import com.drdisagree.teledrive.BuildConfig
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.domain.model.Country
+import com.drdisagree.teledrive.domain.model.DriveProtection
 import com.drdisagree.teledrive.domain.model.LinkMetadata
 import java.io.File
 import java.util.Locale
@@ -642,6 +643,54 @@ class TdLibTelegramClient(
         SafeLog.d(TAG, "Deleted a storage channel")
     }
 
+
+    override suspend fun protectStorageChannel(chatId: Long, language: String): String? {
+        awaitAuthorized()
+        var newTitle: String? = null
+        runCatching {
+            val chat = send<TdApi.Chat>(TdApi.GetChat(chatId))
+            val t = DriveProtection.protectedTitle(chat.title, language)
+            if (t != chat.title) send<TdApi.Ok>(TdApi.SetChatTitle(chatId, t))
+            newTitle = t
+        }.onFailure { SafeLog.w(TAG, "Protect title failed: ${it.message}") }
+        runCatching {
+            val type = send<TdApi.Chat>(TdApi.GetChat(chatId)).type as? TdApi.ChatTypeSupergroup
+                ?: return@runCatching
+            val about = send<TdApi.SupergroupFullInfo>(TdApi.GetSupergroupFullInfo(type.supergroupId)).description.orEmpty()
+            val d = DriveProtection.protectedDescription(about, language)
+            if (d != about) send<TdApi.Ok>(TdApi.SetChatDescription(chatId, d))
+        }.onFailure { SafeLog.w(TAG, "Protect description failed: ${it.message}") }
+        runCatching {
+            val text = DriveProtection.pinnedText(language)
+            val content = TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, false)
+            val pinned = runCatching { send<TdApi.Message>(TdApi.GetChatPinnedMessage(chatId)) }.getOrNull()
+            val pinnedText = (pinned?.content as? TdApi.MessageText)?.text?.text
+            if (pinned != null && pinnedText?.contains(DriveProtection.PINNED_MARK) == true) {
+                if (pinnedText != text) send<TdApi.Message>(TdApi.EditMessageText(chatId, pinned.id, null, content))
+            } else {
+                val subscribed = CompletableDeferred<Unit>()
+                val pendingId = CompletableDeferred<Long>()
+                val realId = coroutineScope {
+                    val outcome = async {
+                        withTimeoutOrNull(COPY_TIMEOUT_MS.milliseconds) {
+                            updates.onSubscription { subscribed.complete(Unit) }.first { u ->
+                                val id = pendingId.await()
+                                (u is TdApi.UpdateMessageSendSucceeded && u.oldMessageId == id) ||
+                                    (u is TdApi.UpdateMessageSendFailed && u.oldMessageId == id)
+                            }
+                        }
+                    }
+                    subscribed.await()
+                    val pending: TdApi.Message =
+                        paced { send(TdApi.SendMessage(chatId, null, null, null, null, content)) }
+                    pendingId.complete(pending.id)
+                    (outcome.await() as? TdApi.UpdateMessageSendSucceeded)?.message?.id
+                }
+                if (realId != null) send<TdApi.Ok>(TdApi.PinChatMessage(chatId, realId, true, false))
+            }
+        }.onFailure { SafeLog.w(TAG, "Protect pinned note failed: ${it.message}") }
+        return newTitle
+    }
 
     private fun driveTitle(label: String): String {
         val trimmed = label.trim()

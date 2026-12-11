@@ -17,7 +17,7 @@ data class DriveChannel(
 
     /** The part the user chose, empty for a drive that was never named. */
     val label: String
-        get() = title.replace(PROTECTION_SUFFIX, "").removePrefix(DRIVE_PREFIX).trim()
+        get() = DriveProtection.stripSuffix(title).replace(PROTECTION_SUFFIX, "").removePrefix(DRIVE_PREFIX).trim()
 
     val activeBackupFolders: Set<String>
         get() = backupFolders - pausedBackupFolders

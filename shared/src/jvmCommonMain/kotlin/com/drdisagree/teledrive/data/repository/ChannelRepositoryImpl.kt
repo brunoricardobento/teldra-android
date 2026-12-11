@@ -159,6 +159,7 @@ class ChannelRepositoryImpl(
             )
         )
         seedDefaultsOnce(created.chatId)
+        protect(created.chatId)
         SafeLog.d(TAG, "Registered a new drive channel")
         AppResult.Success(channelDao.byId(created.chatId)!!.toDomain(activeId = null))
     }
@@ -217,7 +218,27 @@ class ChannelRepositoryImpl(
     override suspend fun rename(chatId: Long, label: String): AppResult<Unit> = runTelegram {
         val title = telegramClient.renameStorageChannel(chatId, label)
         channelDao.setTitle(chatId, title)
+        protect(chatId)
         AppResult.Success(Unit)
+    }
+
+    /** Teldra: avisos do disco na língua da app (só ao criar, mudar o nome ou mudar a língua). */
+    private suspend fun protect(chatId: Long, language: String? = null) {
+        val lang = language ?: protectionLanguage()
+        runCatching { telegramClient.protectStorageChannel(chatId, lang) }
+            .onSuccess { title -> if (title != null) channelDao.setTitle(chatId, title) }
+            .onFailure { SafeLog.w(TAG, "Could not write the drive notices", it) }
+    }
+
+    private suspend fun protectionLanguage(): String {
+        val app = settingsRepository.preferences.first().language
+        val code = if (app == com.drdisagree.teledrive.domain.model.AppLanguage.SYSTEM) java.util.Locale.getDefault().toLanguageTag() else app.code
+        return com.drdisagree.teledrive.domain.model.DriveProtection.languageOf(code)
+    }
+
+    override suspend fun protectAll() {
+        val lang = protectionLanguage()
+        channelDao.observeAll().first().forEach { protect(it.chatId, lang) }
     }
 
     override suspend fun setPhoto(chatId: Long, imagePath: String?): AppResult<Unit> {
