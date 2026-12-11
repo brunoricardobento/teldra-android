@@ -58,6 +58,9 @@ import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import kotlinx.coroutines.delay
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.runtime.collectAsState
+import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
 import org.koin.compose.koinInject
 
 /** Estado da transmissão de um vídeo para a TV / Chromecast. */
@@ -137,10 +140,26 @@ fun rememberVideoCast(
         onDispose { cast.removeSessionManagerListener(listener) }
     }
 
+    // Legenda juntada à mão ou atraso mudado a transmitir: volta a carregar no mesmo ponto.
+    val subsVersions by VideoSubtitleChoices.versions.collectAsState()
+    val subsVersion = subsVersions[fileId] ?: 0
+    var loadedSubsVersion by remember(fileId) { mutableStateOf(subsVersion) }
+    var reloadAt by remember(fileId) { mutableStateOf<Long?>(null) }
+    var reloadTick by remember(fileId) { mutableStateOf(0) }
+    LaunchedEffect(subsVersion) {
+        if (subsVersion == loadedSubsVersion || !state.loaded) return@LaunchedEffect
+        delay(800)
+        reloadAt = state.positionMs
+        state.loaded = false
+        reloadTick++
+    }
+
     // Aparelho escolhido: carrega o vídeo nele.
-    LaunchedEffect(state.session, isActivePage) {
+    LaunchedEffect(state.session, isActivePage, reloadTick) {
         val session = state.session ?: return@LaunchedEffect
         if (!isActivePage || state.loaded) return@LaunchedEffect
+        loadedSubsVersion = subsVersion
+        val delayMs = VideoSubtitleChoices.delayMs(fileId)
         // Dá tempo ao leitor de música de largar o aparelho, se lá estava.
         delay(1200)
         val name = fileName ?: files.getFile(fileId)?.name ?: return@LaunchedEffect
@@ -151,12 +170,13 @@ fun rememberVideoCast(
             return@LaunchedEffect
         }
         // (id, nome do ficheiro, nome mostrado, língua); o recetor só mostra WebVTT (o .srt é convertido).
-        val subs = (subtitles?.map { (id, n) -> listOf(id, n, n, n.substringBeforeLast('.').substringAfterLast('.', "").takeIf { it.length in 2..3 }) }
+        val chosen = VideoSubtitleChoices.added(fileId).map { listOf(it.fileId, it.name, it.label, it.language) }
+        val subs = (subtitles?.let { list -> chosen + list.map { (id, n) -> listOf(id, n, n, n.substringBeforeLast('.').substringAfterLast('.', "").takeIf { it.length in 2..3 }) } }
             ?: sidecars.find(fileId).map { listOf(it.fileId, it.name, it.label, it.language) })
             .filter { it[1]!!.endsWith(".srt", true) || it[1]!!.endsWith(".vtt", true) }
             .map { Triple(it[0]!!, it[2]!!, it[3]) }
         val tracks = subs.mapIndexedNotNull { i, (subId, label, lang) ->
-            val vtt = server.subtitleUrlFor(subId) ?: return@mapIndexedNotNull null
+            val vtt = server.subtitleUrlFor(subId, delayMs) ?: return@mapIndexedNotNull null
             MediaTrack.Builder(i + 1L, MediaTrack.TYPE_TEXT)
                 .setName(label)
                 .setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
@@ -177,7 +197,7 @@ fun rememberVideoCast(
         val request = MediaLoadRequestData.Builder()
             .setMediaInfo(info)
             .setAutoplay(true)
-            .setCurrentTime(position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
+            .setCurrentTime(reloadAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
             .apply { if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(1L)) }
             .build()
         val client = session.remoteMediaClient ?: run {
@@ -193,7 +213,9 @@ fun rememberVideoCast(
                 CastLog.i(context, res.getString(R.string.video_cast_failed, "${st.statusCode} ${st.statusMessage.orEmpty()}".trim()), toast = true)
             }
         }
-        pause?.invoke() ?: localPlayer?.pause()
+        val reloading = reloadAt != null
+        reloadAt = null
+        if (!reloading) pause?.invoke() ?: localPlayer?.pause()
         state.loaded = true
         com.drdisagree.teledrive.core.music.CastKeepAliveService.start(context, session.castDevice?.friendlyName, google = true)
         // A TV não pediu nada ao telemóvel: rede local bloqueada (permissão ou router).
@@ -221,9 +243,10 @@ fun rememberVideoCast(
 
 /** Ecrã do vídeo enquanto está na TV: o telemóvel serve de comando. */
 @Composable
-fun VideoCastOverlay(state: VideoCastState, modifier: Modifier = Modifier) {
+fun VideoCastOverlay(state: VideoCastState, modifier: Modifier = Modifier, fileId: String? = null) {
     val context = LocalContext.current
     var scrub by remember { mutableStateOf<Float?>(null) }
+    var showSubs by remember { mutableStateOf(false) }
     Box(modifier.fillMaxSize().background(Color(0xF00D1117)), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
             Icon(Icons.Filled.Cast, contentDescription = null, tint = Color(0xFF3B9EFF), modifier = Modifier.size(56.dp))
@@ -267,10 +290,45 @@ fun VideoCastOverlay(state: VideoCastState, modifier: Modifier = Modifier) {
                 }) { Icon(Icons.Filled.Forward10, contentDescription = null, tint = Color.White) }
             }
             Spacer(Modifier.height(20.dp))
-            OutlinedButton(onClick = {
-                runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
-            }) { Text(musicString(R.string.video_stop_casting)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (fileId != null) {
+                    OutlinedButton(onClick = { showSubs = true }) {
+                        Icon(Icons.Filled.Subtitles, contentDescription = null)
+                        Text("  " + musicString(R.string.video_subs_title))
+                    }
+                }
+                OutlinedButton(onClick = {
+                    runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
+                }) { Text(musicString(R.string.video_stop_casting)) }
+            }
         }
+    }
+
+    if (showSubs && fileId != null) {
+        val sidecarRepo = org.koin.compose.koinInject<SidecarSubtitles>()
+        val folderSubs by androidx.compose.runtime.produceState(emptyList<com.drdisagree.teledrive.core.video.SidecarSubtitle>(), fileId) {
+            value = sidecarRepo.inFolder(fileId)
+        }
+        val versions by VideoSubtitleChoices.versions.collectAsState()
+        val delayNow = versions.let { VideoSubtitleChoices.delayMs(fileId) }
+        val client = state.client
+        val textTracks = client?.mediaInfo?.mediaTracks.orEmpty().filter { it.type == MediaTrack.TYPE_TEXT }
+        val active = client?.mediaStatus?.activeTrackIds?.toSet().orEmpty()
+        SubtitleSheet(
+            tracks = textTracks.map { t ->
+                SubtitleTrackOption(t.name ?: t.language ?: "${t.id}", t.id in active) {
+                    client?.setActiveMediaTracks(longArrayOf(t.id)); showSubs = false
+                }
+            },
+            offSelected = textTracks.isNotEmpty() && textTracks.none { it.id in active },
+            onOff = { client?.setActiveMediaTracks(longArrayOf()); showSubs = false },
+            inFolder = folderSubs,
+            onAdd = { sub -> VideoSubtitleChoices.add(fileId, sub); showSubs = false },
+            onPickFromPhone = { uri -> VideoSubtitleChoices.addLocal(context, fileId, uri); showSubs = false },
+            delayMs = delayNow,
+            onDelay = { ms -> VideoSubtitleChoices.setDelay(fileId, ms) },
+            onDismiss = { showSubs = false },
+        )
     }
 }
 

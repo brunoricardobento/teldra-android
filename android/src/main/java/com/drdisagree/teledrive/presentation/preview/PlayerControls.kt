@@ -1,6 +1,13 @@
 package com.drdisagree.teledrive.presentation.preview
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import com.drdisagree.teledrive.core.video.SidecarSubtitle
+import com.drdisagree.teledrive.core.video.SidecarSubtitles
+import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
+import org.koin.compose.koinInject
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.width
@@ -149,6 +156,8 @@ fun PlayerControls(
     playFocusRequester: FocusRequester? = null,
     castButton: (@Composable () -> Unit)? = null,
     playlist: VideoPlaylist? = null,
+    /** O vídeo (para juntar legendas e acertar o atraso); null = só as faixas que há. */
+    videoId: String? = null,
     modifier: Modifier = Modifier
 ) {
     var showSleep by remember { mutableStateOf(false) }
@@ -386,7 +395,7 @@ fun PlayerControls(
                                 )
                             }
                             if (!audioOnly) {
-                                ExtraControl(expanded || textTracks.isNotEmpty()) {
+                                ExtraControl(expanded || textTracks.isNotEmpty() || videoId != null) {
                                     ControlButton(
                                         icon = if (subtitlesOn) {
                                             Icons.Filled.Subtitles
@@ -399,7 +408,7 @@ fun PlayerControls(
                                             stringResource(Res.string.player_show_subtitles)
                                         },
                                         active = subtitlesOn,
-                                        enabled = textTracks.isNotEmpty(),
+                                        enabled = textTracks.isNotEmpty() || videoId != null,
                                         onClick = {
                                             onInteraction()
                                             showTextTracks = true
@@ -436,7 +445,21 @@ fun PlayerControls(
             if (!audioOnly) {
                 // Teldra: caixa de controlos como a do leitor de música (e do PC).
                 TeldraVideoBar(
-                    player = player,
+                    onTogglePlay = {
+                        when {
+                            ended -> { player.seekTo(0); player.play() }
+                            player.isPlaying -> player.pause()
+                            else -> player.play()
+                        }
+                    },
+                    onSeekBy = { delta ->
+                        val limit = player.duration.coerceAtLeast(0)
+                        player.seekTo((player.currentPosition + delta).coerceIn(0, limit.coerceAtLeast(0)))
+                    },
+                    onStop = {
+                        player.pause()
+                        if (playlist != null) playlist.close() else player.seekTo(0)
+                    },
                     playing = playing,
                     ended = ended,
                     waiting = waitingForData,
@@ -644,7 +667,7 @@ fun PlayerControls(
         )
     }
 
-    if (showTextTracks) {
+    if (showTextTracks && videoId == null) {
         TrackPickerSheet(
             title = stringResource(Res.string.player_subtitles),
             tracks = textTracks,
@@ -678,6 +701,50 @@ fun PlayerControls(
                 onPreferredSubtitleLanguage(track.language)
             },
             onDismiss = { showTextTracks = false }
+        )
+    }
+    if (showTextTracks && videoId != null) {
+        val sidecarRepo = koinInject<SidecarSubtitles>()
+        val context = LocalContext.current
+        val folderSubs by produceState(emptyList<SidecarSubtitle>(), videoId) { value = sidecarRepo.inFolder(videoId) }
+        val versions by VideoSubtitleChoices.versions.collectAsState()
+        val delayNow = versions.let { VideoSubtitleChoices.delayMs(videoId) }
+        val selectOff = {
+            onInteraction()
+            showTextTracks = false
+            player.trackSelectionParameters = player.trackSelectionParameters
+                .buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .setPreferredTextLanguage(null)
+                .build()
+            subtitlesOn = false
+            onPreferredSubtitleLanguage("")
+        }
+        SubtitleSheet(
+            tracks = textTracks.map { track ->
+                SubtitleTrackOption(track.label, subtitlesOn && track.selected) {
+                    onInteraction()
+                    showTextTracks = false
+                    player.trackSelectionParameters = player.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                        .setOverrideForType(TrackSelectionOverride(track.group.mediaTrackGroup, track.index))
+                        .setPreferredTextLanguage(track.language.ifEmpty { null })
+                        .build()
+                    subtitlesOn = true
+                    onPreferredSubtitleLanguage(track.language)
+                }
+            },
+            offSelected = !subtitlesOn,
+            onOff = selectOff,
+            inFolder = folderSubs,
+            onAdd = { sub -> VideoSubtitleChoices.add(videoId, sub); showTextTracks = false },
+            onPickFromPhone = { uri -> VideoSubtitleChoices.addLocal(context, videoId, uri); showTextTracks = false },
+            delayMs = delayNow,
+            onDelay = { ms -> VideoSubtitleChoices.setDelay(videoId, ms) },
+            onDismiss = { showTextTracks = false },
         )
     }
 }
@@ -787,8 +854,10 @@ private fun TransportRow(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TeldraVideoBar(
-    player: Player,
+internal fun TeldraVideoBar(
+    onTogglePlay: () -> Unit,
+    onSeekBy: (Long) -> Unit,
+    onStop: () -> Unit,
     playing: Boolean,
     ended: Boolean,
     waiting: Boolean,
@@ -798,7 +867,7 @@ private fun TeldraVideoBar(
     onScrubEnd: () -> Unit,
     playlist: VideoPlaylist?,
     onInteraction: () -> Unit,
-    playFocusRequester: FocusRequester?,
+    playFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier
 ) {
     val wide = wideLayout()
@@ -838,7 +907,7 @@ private fun TeldraVideoBar(
             }
             VideoBarButton(Icons.Filled.Replay10, stringResource(Res.string.preview_back_10_seconds), wide && list == null, {
                 onInteraction()
-                player.seekTo((player.currentPosition - SEEK_STEP_MS).coerceAtLeast(0))
+                onSeekBy(-SEEK_STEP_MS)
             }, Modifier.weight(1f))
             val playLabel = when {
                 ended -> stringResource(Res.string.player_replay)
@@ -848,11 +917,7 @@ private fun TeldraVideoBar(
             TeldraButton(
                 onClick = {
                     onInteraction()
-                    when {
-                        ended -> { player.seekTo(0); player.play() }
-                        player.isPlaying -> player.pause()
-                        else -> player.play()
-                    }
+                    onTogglePlay()
                 },
                 kind = TeldraButtonKind.PLAY,
                 modifier = Modifier
@@ -877,14 +942,11 @@ private fun TeldraVideoBar(
                     TeldraButtonText(playLabel, bold = true)
                 }
             }
-            VideoBarButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, {
-                player.pause()
-                if (playlist != null) playlist.close() else player.seekTo(0)
-            }, Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
+            VideoBarButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, onStop,
+                Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
             VideoBarButton(Icons.Filled.Forward10, stringResource(Res.string.preview_forward_10_seconds), wide && list == null, {
                 onInteraction()
-                val limit = player.duration.coerceAtLeast(0)
-                player.seekTo((player.currentPosition + SEEK_STEP_MS).coerceAtMost(limit))
+                onSeekBy(SEEK_STEP_MS)
             }, Modifier.weight(1f))
             if (list != null) {
                 VideoBarButton(Icons.Filled.SkipNext, musicString(R.string.music_next), wide,

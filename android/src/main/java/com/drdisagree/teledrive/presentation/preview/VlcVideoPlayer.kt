@@ -49,6 +49,10 @@ import com.drdisagree.teledrive.core.video.SidecarSubtitles
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.music.musicString
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.collectAsState
+import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
+import androidx.compose.runtime.mutableIntStateOf
+import com.drdisagree.teledrive.presentation.music.TeldraColors
 import org.koin.compose.koinInject
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
@@ -101,6 +105,24 @@ fun VlcVideoPlayer(
     var scrub by remember { mutableStateOf<Float?>(null) }
     var controls by remember { mutableStateOf(true) }
     var subsOn by remember { mutableStateOf(true) }
+    var ended by remember { mutableStateOf(false) }
+    var controlsTick by remember { mutableIntStateOf(0) }
+    val playlist = LocalVideoPlaylist.current
+    val playlistNow by androidx.compose.runtime.rememberUpdatedState(playlist)
+    val activeNow by androidx.compose.runtime.rememberUpdatedState(isActivePage)
+    // No fim, passa ao vídeo seguinte da pasta (como a música), menos a transmitir.
+    DisposableEffect(player) {
+        player.setEventListener { e ->
+            when (e.type) {
+                MediaPlayer.Event.Playing -> ended = false
+                MediaPlayer.Event.EndReached -> {
+                    ended = true
+                    if (activeNow && castTarget == null) playlistNow?.takeIf { it.hasNext }?.next?.invoke()
+                }
+            }
+        }
+        onDispose { player.setEventListener(null) }
+    }
 
     DisposableEffect(layout) {
         val l = layout ?: return@DisposableEffect onDispose { }
@@ -128,14 +150,20 @@ fun VlcVideoPlayer(
         val media = Media(libVlc, Uri.parse(url))
         if (at > 0) media.addOption(":start-time=${at / 1000}")
         media.setHWDecoderEnabled(true, false)
-        val subs = subtitles ?: sidecars.find(fileId).map { it.fileId to it.name }
+        val subs = subtitles?.let { list -> VideoSubtitleChoices.added(fileId).map { it.fileId to it.name } + list }
+            ?: sidecars.find(fileId).map { it.fileId to it.name }
         subs.forEachIndexed { i, (id, subName) ->
-            media.addSlave(IMedia.Slave(IMedia.Slave.Type.Subtitle, if (i == 0) 4 else 3, server.localUrlFor(id, subName)))
+            media.addSlave(IMedia.Slave(IMedia.Slave.Type.Subtitle, if (i == 0) 4 else 3, subtitleUrl(server, id, subName)))
         }
         player.setMedia(media)
         media.release()
         if (isActivePage || target != null) player.play()
+        player.setSpuDelay(VideoSubtitleChoices.delayMs(fileId) * 1000)
     }
+    // Atraso das legendas (também no que vai para a TV pelo VLC).
+    val subsVersions by VideoSubtitleChoices.versions.collectAsState()
+    LaunchedEffect(subsVersions[fileId]) { player.setSpuDelay(VideoSubtitleChoices.delayMs(fileId) * 1000) }
+    var showSubs by remember { mutableStateOf(false) }
 
     LaunchedEffect(isActivePage) { if (!isActivePage && castTarget == null) player.pause() }
     // A transmitir pelo VLC: serviço em primeiro plano + locks, para o Android não matar a app com o ecrã bloqueado.
@@ -154,8 +182,8 @@ fun VlcVideoPlayer(
             delay(400)
         }
     }
-    LaunchedEffect(controls, playing) {
-        if (controls && playing) { delay(3500); controls = false }
+    LaunchedEffect(controls, playing, controlsTick) {
+        if (controls && playing && scrub == null) { delay(3500); controls = false }
     }
 
     // Chromecast (só para os vídeos do Google Drive; os do Telegram já o têm no leitor normal).
@@ -187,7 +215,13 @@ fun VlcVideoPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
             ) {
-                Text("VLC", color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(horizontal = 8.dp))
+                Text("VLC", color = TeldraColors.muted, modifier = Modifier.padding(horizontal = 8.dp))
+                IconButton(onClick = {
+                    controlsTick++
+                    showSubs = true
+                }) {
+                    Icon(if (subsOn) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionDisabled, contentDescription = null, tint = TeldraColors.text)
+                }
                 IconButton(onClick = { showPicker = true }) {
                     Icon(
                         if (castTarget != null) Icons.Filled.CastConnected else Icons.Filled.Cast,
@@ -201,55 +235,27 @@ fun VlcVideoPlayer(
                     }
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                modifier = Modifier.align(Alignment.Center),
-            ) {
-                IconButton(onClick = { player.setTime((player.time - 10_000).coerceAtLeast(0)) }) {
-                    Icon(Icons.Filled.Replay10, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
-                }
-                FilledIconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }, modifier = Modifier.size(64.dp)) {
-                    Icon(
-                        if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = musicString(if (playing) R.string.music_pause else R.string.music_play),
-                        modifier = Modifier.size(36.dp),
-                    )
-                }
-                IconButton(onClick = { player.setTime(player.time + 10_000) }) {
-                    Icon(Icons.Filled.Forward10, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
-                }
-            }
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-            ) {
-                Slider(
-                    value = scrub ?: position.toFloat(),
-                    onValueChange = { scrub = it },
-                    onValueChangeFinished = { scrub?.let { player.setTime(it.toLong()) }; scrub = null },
-                    valueRange = 0f..length.coerceAtLeast(1).toFloat(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(clock(scrub?.toLong() ?: position), color = Color.White)
-                    Box(Modifier.weight(1f))
-                    IconButton(onClick = {
-                        subsOn = !subsOn
-                        val tracks = player.spuTracks
-                        if (!subsOn) player.setSpuTrack(-1)
-                        else tracks?.firstOrNull { it.id >= 0 }?.let { player.setSpuTrack(it.id) }
-                    }) {
-                        Icon(if (subsOn) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionDisabled, contentDescription = null, tint = Color.White)
-                    }
-                    Text(clock(length), color = Color.White.copy(alpha = 0.7f))
-                }
-            }
+            // Teldra: a mesma caixa de controlos do leitor normal e da música.
+            TeldraVideoBar(
+                onTogglePlay = { if (player.isPlaying) player.pause() else player.play() },
+                onSeekBy = { delta -> player.setTime((player.time + delta).coerceIn(0, length.coerceAtLeast(0))) },
+                onStop = {
+                    player.pause()
+                    playlist?.close?.invoke() ?: player.setTime(0)
+                },
+                playing = playing,
+                ended = ended,
+                waiting = false,
+                position = scrub?.toLong() ?: position,
+                duration = length,
+                onScrub = { f -> scrub = f * length; controlsTick++ },
+                onScrubEnd = { scrub?.let { player.setTime(it.toLong()) }; scrub = null },
+                playlist = playlist,
+                onInteraction = { controlsTick++ },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
-        castState?.takeIf { it.casting }?.let { VideoCastOverlay(it, Modifier.matchParentSize()) }
+        castState?.takeIf { it.casting }?.let { VideoCastOverlay(it, Modifier.matchParentSize(), fileId = fileId) }
         castTarget?.let { t ->
             Column(
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp)
@@ -264,6 +270,34 @@ fun VlcVideoPlayer(
                 }
             }
         }
+    }
+
+    if (showSubs) {
+        val folderSubs by androidx.compose.runtime.produceState(emptyList<com.drdisagree.teledrive.core.video.SidecarSubtitle>(), fileId) {
+            value = sidecars.inFolder(fileId)
+        }
+        val tracks = player.spuTracks.orEmpty().filter { it.id >= 0 }
+        val selected = player.spuTrack
+        val addToPlayer = { sub: com.drdisagree.teledrive.core.video.SidecarSubtitle ->
+            player.addSlave(IMedia.Slave.Type.Subtitle, Uri.parse(subtitleUrl(server, sub.fileId, sub.name)), true)
+            subsOn = true
+            showSubs = false
+        }
+        SubtitleSheet(
+            tracks = tracks.map { t ->
+                SubtitleTrackOption(t.name ?: "${t.id}", subsOn && t.id == selected) {
+                    player.setSpuTrack(t.id); subsOn = true; showSubs = false
+                }
+            },
+            offSelected = !subsOn || selected < 0,
+            onOff = { player.setSpuTrack(-1); subsOn = false; showSubs = false },
+            inFolder = folderSubs,
+            onAdd = { sub -> VideoSubtitleChoices.add(fileId, sub); addToPlayer(sub) },
+            onPickFromPhone = { uri -> VideoSubtitleChoices.addLocal(context, fileId, uri)?.let { addToPlayer(it) } },
+            delayMs = subsVersions.let { VideoSubtitleChoices.delayMs(fileId) },
+            onDelay = { ms -> VideoSubtitleChoices.setDelay(fileId, ms) },
+            onDismiss = { showSubs = false },
+        )
     }
 
     if (showPicker) {
@@ -335,6 +369,11 @@ private fun rememberVlcCast(libVlc: LibVLC, active: Boolean): VlcCastState {
     }
     return state
 }
+
+/** As legendas escolhidas no telemóvel vão pelo servidor local em WebVTT; as outras como estão. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private fun subtitleUrl(server: CastStreamServer, id: String, name: String): String =
+    if (VideoSubtitleChoices.isLocal(id)) server.localSubtitleUrlFor(id) else server.localUrlFor(id, name)
 
 private fun clock(ms: Long): String {
     val t = (ms / 1000).coerceAtLeast(0)

@@ -99,7 +99,12 @@ class CastStreamServer(
     }
 
     /** Legenda convertida para WebVTT (o único formato que o recetor do Google mostra). */
-    fun subtitleUrlFor(fileId: String): String? = urlFor("$fileId$VTT", "x.vtt")
+    fun subtitleUrlFor(fileId: String, delayMs: Long = 0L): String? = urlFor(vttId(fileId, delayMs), "x.vtt")
+
+    /** A mesma legenda em WebVTT, só dentro do telemóvel (leitor normal com atraso, VLC). */
+    fun localSubtitleUrlFor(fileId: String, delayMs: Long = 0L): String = localUrlFor(vttId(fileId, delayMs), "x.vtt")
+
+    private fun vttId(fileId: String, delayMs: Long) = if (delayMs != 0L) "$fileId$DELAY$delayMs$VTT" else "$fileId$VTT"
 
     private fun accept(socket: ServerSocket) {
         while (!socket.isClosed) {
@@ -137,7 +142,12 @@ class CastStreamServer(
             val dot = id.lastIndexOf('.')
             if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
         }
-        if (fileId.endsWith(VTT)) return serveVtt(out, fileId.removeSuffix(VTT), method)
+        if (fileId.endsWith(VTT)) {
+            val id = fileId.removeSuffix(VTT)
+            val cut = id.lastIndexOf(DELAY)
+            val delay = if (cut > 0) id.substring(cut + DELAY.length).toLongOrNull() else null
+            return serveVtt(out, if (delay != null) id.substring(0, cut) else id, method, delay ?: 0L)
+        }
         val file = info(fileId) ?: return status(out, "404 Not Found")
         val total = file.size
         val mime = CastMime.of(file.name).takeIf { !it.startsWith("audio/") && !it.startsWith("video/") }
@@ -199,11 +209,27 @@ class CastStreamServer(
         }
     }
 
-    private fun serveVtt(out: OutputStream, fileId: String, method: String) {
-        val file = info(fileId) ?: return status(out, "404 Not Found")
-        if (file.size > 4L * 1024 * 1024) return status(out, "413 Payload Too Large")
+    private fun serveVtt(out: OutputStream, fileId: String, method: String, delayMs: Long = 0L) {
+        val local = com.drdisagree.teledrive.core.video.VideoSubtitleChoices.localUri(fileId)
+        val bytes = if (local != null) {
+            // Legenda escolhida no telemóvel.
+            runCatching { context.contentResolver.openInputStream(local)?.use { it.readBytes() } }.getOrNull()
+                ?.takeIf { it.size <= 4 * 1024 * 1024 } ?: return status(out, "404 Not Found")
+        } else readSubtitle(out, fileId) ?: return
+        val body = com.drdisagree.teledrive.core.video.shiftWebVtt(toWebVtt(decodeText(bytes)), delayMs).toByteArray(Charsets.UTF_8)
+        out.write(
+            ("HTTP/1.1 200 OK\r\nContent-Type: text/vtt; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
+                "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
+        )
+        if (method != "HEAD") out.write(body)
+        out.flush()
+    }
+
+    private fun readSubtitle(out: OutputStream, fileId: String): ByteArray? {
+        val file = info(fileId) ?: run { status(out, "404 Not Found"); return null }
+        if (file.size > 4L * 1024 * 1024) { status(out, "413 Payload Too Large"); return null }
         val source = dataSourceFactory.createDataSource()
-        val bytes = try {
+        return try {
             source.open(DataSpec.Builder().setUri(MusicDataSourceFactory.uriFor(fileId)).build())
             val buf = java.io.ByteArrayOutputStream()
             val chunk = ByteArray(64 * 1024)
@@ -216,13 +242,6 @@ class CastStreamServer(
         } finally {
             runCatching { source.close() }
         }
-        val body = toWebVtt(decodeText(bytes)).toByteArray(Charsets.UTF_8)
-        out.write(
-            ("HTTP/1.1 200 OK\r\nContent-Type: text/vtt; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
-                "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
-        )
-        if (method != "HEAD") out.write(body)
-        out.flush()
     }
 
     private class Info(val name: String, val size: Long, val mime: String)
@@ -245,6 +264,7 @@ class CastStreamServer(
 
     private companion object {
         const val VTT = "~vtt"
+        const val DELAY = "~d"
 
         /** UTF-8 (com ou sem BOM) ou, se não for válido, Windows-1252 (legendas antigas). */
         fun decodeText(bytes: ByteArray): String =

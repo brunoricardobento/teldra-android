@@ -93,4 +93,12 @@
     <string name="cast_keepalive_text">Teldra keeps sending the video while the screen is locked.</string>
     <string name="video_end_of_video">End of this video</string>
     <string name="video_of" formatted="true">Video %1$d of %2$d</string>
+    <string name="video_subs_title">Subtitles</string>
+    <string name="video_subs_off">Off</string>
+    <string name="video_subs_delay">Subtitle delay</string>
+    <string name="video_subs_delay_hint">Subtitles too early: press +. Too late: press −. Also applies on the TV.</string>
+    <string name="video_subs_reset">Reset</string>
+    <string name="video_subs_in_folder">Subtitles in this folder (any name)</string>
+    <string name="video_subs_none_in_folder">There are no other subtitles in this folder.</string>
+    <string name="video_subs_from_phone">Choose from the phone…</string>
 </resources>

@@ -30,7 +30,31 @@ data class SidecarSubtitle(
  */
 class SidecarSubtitles(private val fileRepository: FileRepository) {
 
-    suspend fun find(videoId: String): List<SidecarSubtitle> = runCatching {
+    /**
+     * As legendas a carregar com o vídeo (regra igual no PC e no Android): as escolhidas
+     * à mão ([VideoSubtitleChoices]) e, se na pasta do vídeo houver UMA só legenda, essa,
+     * seja qual for o nome. Com duas ou mais, nenhuma entra sozinha: escolhe-se no menu.
+     */
+    suspend fun find(videoId: String): List<SidecarSubtitle> {
+        val chosen = VideoSubtitleChoices.added(videoId)
+        val folder = inFolder(videoId)
+        val auto = if (folder.size == 1) folder.map { f -> findSameName(videoId).firstOrNull { it.fileId == f.fileId } ?: f } else emptyList()
+        return chosen + auto.filter { s -> chosen.none { it.fileId == s.fileId } }
+    }
+
+    /** Todas as legendas da pasta do vídeo, com qualquer nome (para escolher à mão). */
+    suspend fun inFolder(videoId: String): List<SidecarSubtitle> = runCatching {
+        val video = fileRepository.getFile(videoId) ?: return emptyList()
+        fileRepository.observeFiles(FileQuerySpec(folderId = video.folderId, filterByFolder = true)).first()
+            .mapNotNull { f ->
+                val ext = f.name.substringAfterLast('.', "").lowercase()
+                val mime = MIME[ext] ?: return@mapNotNull null
+                SidecarSubtitle(f.id, f.name, mime, null, f.name.substringBeforeLast('.'))
+            }
+            .sortedBy { it.name.lowercase() }
+    }.getOrDefault(emptyList())
+
+    private suspend fun findSameName(videoId: String): List<SidecarSubtitle> = runCatching {
         val video = fileRepository.getFile(videoId) ?: return emptyList()
         val base = video.name.substringBeforeLast('.')
         val siblings = fileRepository.observeFiles(
@@ -86,10 +110,22 @@ class SidecarSubtitles(private val fileRepository: FileRepository) {
 
 /** As legendas como SubtitleConfiguration do Media3 (lidas pela fonte do leitor de música). */
 @UnstableApi
-fun List<SidecarSubtitle>.toSubtitleConfigurations(): List<MediaItem.SubtitleConfiguration> =
+fun List<SidecarSubtitle>.toSubtitleConfigurations(
+    delayMs: Long = 0L,
+    /** Endereço da legenda já em WebVTT com o atraso (servidor local); null = sem atraso. */
+    delayedUrl: ((SidecarSubtitle, Long) -> String?)? = null,
+): List<MediaItem.SubtitleConfiguration> =
     mapIndexed { i, s ->
-        MediaItem.SubtitleConfiguration.Builder(MusicDataSourceFactory.uriFor(s.fileId))
-            .setMimeType(s.mimeType)
+        val text = s.name.endsWith(".srt", true) || s.name.endsWith(".vtt", true)
+        val delayed = if (delayMs != 0L && text) delayedUrl?.invoke(s, delayMs) else null
+        val uri = when {
+            delayed != null -> Uri.parse(delayed)
+            VideoSubtitleChoices.isLocal(s.fileId) -> VideoSubtitleChoices.localUri(s.fileId) ?: MusicDataSourceFactory.uriFor(s.fileId)
+            else -> MusicDataSourceFactory.uriFor(s.fileId)
+        }
+        MediaItem.SubtitleConfiguration.Builder(uri)
+            .setId("${s.fileId}#$delayMs")
+            .setMimeType(if (delayed != null) MimeTypes.TEXT_VTT else s.mimeType)
             .setLanguage(s.language)
             .setLabel(s.label)
             .setSelectionFlags(if (i == 0) C.SELECTION_FLAG_DEFAULT else 0)

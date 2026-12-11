@@ -107,6 +107,8 @@ import com.drdisagree.teledrive.presentation.components.glass.LocalLiquidGlass
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import com.drdisagree.teledrive.core.music.CastStreamServer
+import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
 import com.drdisagree.teledrive.core.music.SleepTimer
 import com.drdisagree.teledrive.core.video.VideoQueueControls
 import com.drdisagree.teledrive.core.video.VideoSessionService
@@ -146,6 +148,29 @@ fun MediaPlayer(
 
     val holder = remember(content) { mutableStateOf<ExoPlayer?>(null) }
     val player = holder.value
+    val castServer = koinInject<CastStreamServer>()
+    val sourceMaker = remember(content) { mutableStateOf<(suspend () -> androidx.media3.exoplayer.source.MediaSource)?>(null) }
+    var builtSubsVersion by remember(content) { mutableIntStateOf(0) }
+    val subsVersions by VideoSubtitleChoices.versions.collectAsStateWithLifecycle()
+    val subsVersion = subsVersions[fileId] ?: 0
+    // Legenda juntada ou atraso mudado: volta a montar o vídeo no mesmo ponto (espera um
+    // pouco, para vários toques no atraso contarem como um).
+    LaunchedEffect(player, subsVersion) {
+        val current = player ?: return@LaunchedEffect
+        if (subsVersion == builtSubsVersion) return@LaunchedEffect
+        delay(700)
+        val maker = sourceMaker.value ?: return@LaunchedEffect
+        val at = current.currentPosition
+        val wasPlaying = current.playWhenReady
+        current.setMediaSource(maker(), at)
+        current.trackSelectionParameters = current.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .build()
+        current.prepare()
+        current.playWhenReady = wasPlaying
+        builtSubsVersion = subsVersion
+    }
     val failedDecoders = remember(content) { mutableSetOf<String>() }
 
     LaunchedEffect(holder, isActivePage) {
@@ -162,8 +187,12 @@ fun MediaPlayer(
             .setTargetBufferBytes(MAX_BUFFER_BYTES)
             .build()
         val builder = ExoPlayer.Builder(context, renderers).setLoadControl(loadControl)
-        // Legendas em ficheiro à parte na mesma pasta («Filme.srt», «Filme.pt.srt»…).
-        val sidecars = sidecarSubtitles.find(fileId).toSubtitleConfigurations()
+        // Legendas em ficheiro à parte na mesma pasta («Filme.srt», «Filme.pt.srt»…),
+        // as escolhidas à mão e o atraso (VideoSubtitleChoices).
+        builtSubsVersion = VideoSubtitleChoices.versions.value[fileId] ?: 0
+        val sidecars = sidecarSubtitles.find(fileId).toSubtitleConfigurations(
+            VideoSubtitleChoices.delayMs(fileId)
+        ) { sub, ms -> castServer.localSubtitleUrlFor(sub.fileId, ms) }
         holder.value = builder.build().apply {
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setPreferredAudioLanguage(audioLanguage.ifEmpty { null })
@@ -192,10 +221,18 @@ fun MediaPlayer(
                     telegram = telegramFactory,
                     other = DefaultDataSource.Factory(context, musicDataSourceFactory),
                 )
-                val item = MediaItem.Builder().setUri(uri).setSubtitleConfigurations(sidecars)
-                    .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(title).setDisplayTitle(title).build())
-                    .build()
+                val meta = androidx.media3.common.MediaMetadata.Builder().setTitle(title).setDisplayTitle(title).build()
+                val item = MediaItem.Builder().setUri(uri).setSubtitleConfigurations(sidecars).setMediaMetadata(meta).build()
                 setMediaSource(DefaultMediaSourceFactory(routing).createMediaSource(item))
+                // Para voltar a montar o vídeo com outras legendas (juntadas à mão ou com atraso).
+                sourceMaker.value = {
+                    val subs = sidecarSubtitles.find(fileId).toSubtitleConfigurations(
+                        VideoSubtitleChoices.delayMs(fileId)
+                    ) { sub, ms -> castServer.localSubtitleUrlFor(sub.fileId, ms) }
+                    DefaultMediaSourceFactory(routing).createMediaSource(
+                        MediaItem.Builder().setUri(uri).setSubtitleConfigurations(subs).setMediaMetadata(meta).build()
+                    )
+                }
             }
             prepare()
             playWhenReady = true
@@ -594,6 +631,7 @@ fun MediaPlayer(
                 onPreferredSubtitleLanguage = onPreferredSubtitleLanguage,
                 playFocusRequester = playFocus,
                 playlist = playlist,
+                videoId = fileId.takeIf { !audioOnly },
                 castButton = when {
                     audioOnly -> null
                     castNeedsConversion -> ({
@@ -635,7 +673,7 @@ fun MediaPlayer(
             }
         }
         if (castState.casting) {
-            VideoCastOverlay(castState, Modifier.matchParentSize())
+            VideoCastOverlay(castState, Modifier.matchParentSize(), fileId = fileId)
         }
     }
 }

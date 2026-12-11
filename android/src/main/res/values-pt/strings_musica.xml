@@ -93,4 +93,12 @@
     <string name="cast_keepalive_text">O Teldra continua a enviar o vídeo com o ecrã bloqueado.</string>
     <string name="video_end_of_video">No fim deste vídeo</string>
     <string name="video_of" formatted="true">Vídeo %1$d de %2$d</string>
+    <string name="video_subs_title">Legendas</string>
+    <string name="video_subs_off">Desligadas</string>
+    <string name="video_subs_delay">Atraso das legendas</string>
+    <string name="video_subs_delay_hint">Legendas adiantadas: carrega em +. Atrasadas: carrega em −. Vale também na TV.</string>
+    <string name="video_subs_reset">Repor</string>
+    <string name="video_subs_in_folder">Legendas nesta pasta (com qualquer nome)</string>
+    <string name="video_subs_none_in_folder">Não há outras legendas nesta pasta.</string>
+    <string name="video_subs_from_phone">Escolher do telemóvel…</string>
 </resources>
