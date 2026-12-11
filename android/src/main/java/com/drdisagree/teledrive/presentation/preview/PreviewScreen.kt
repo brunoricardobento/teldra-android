@@ -325,12 +325,30 @@ fun PreviewScreen(
         runCatching { backFocus.requestFocus() }
     }
 
+    // Teldra: os vídeos da pasta funcionam como uma lista (Anterior / Seguinte / Stop).
+    val videoPages = remember(state.files) {
+        state.files.indices.filter { state.files[it].category == FileCategory.VIDEO }
+    }
+    val currentPage = pagerState.currentPage
+    val previousVideo = videoPages.lastOrNull { it < currentPage }
+    val nextVideo = videoPages.firstOrNull { it > currentPage }
+    val videoPlaylist = VideoPlaylist(
+        position = videoPages.indexOf(currentPage) + 1,
+        total = videoPages.size,
+        hasPrevious = previousVideo != null,
+        hasNext = nextVideo != null,
+        previous = { previousVideo?.let { pageScope.launch { pagerState.animateScrollToPage(it) } } },
+        next = { nextVideo?.let { pageScope.launch { pagerState.animateScrollToPage(it) } } },
+        close = onBack,
+    )
+
     val previewBackdrop = if (LocalLiquidGlass.current) rememberGlassBackdrop() else null
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
+          CompositionLocalProvider(LocalVideoPlaylist provides videoPlaylist) {
             HorizontalPager(
                 state = pagerState,
                 beyondViewportPageCount = 1,
@@ -398,6 +416,7 @@ fun PreviewScreen(
                     playerSession = playerSession
                 )
             }
+          }
 
             AnimatedVisibility(
                 visible = chromeShown,

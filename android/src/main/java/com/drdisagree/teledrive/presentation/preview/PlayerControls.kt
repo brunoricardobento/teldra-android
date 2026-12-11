@@ -1,6 +1,26 @@
 package com.drdisagree.teledrive.presentation.preview
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
+import com.drdisagree.teledrive.R
+import com.drdisagree.teledrive.core.music.SleepTimer
+import com.drdisagree.teledrive.presentation.music.TeldraButton
+import com.drdisagree.teledrive.presentation.music.TeldraButtonKind
+import com.drdisagree.teledrive.presentation.music.TeldraButtonText
+import com.drdisagree.teledrive.presentation.music.TeldraColors
+import com.drdisagree.teledrive.presentation.music.musicString
+import com.drdisagree.teledrive.presentation.music.wideLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -128,8 +148,10 @@ fun PlayerControls(
     onPreferredSubtitleLanguage: (String) -> Unit = {},
     playFocusRequester: FocusRequester? = null,
     castButton: (@Composable () -> Unit)? = null,
+    playlist: VideoPlaylist? = null,
     modifier: Modifier = Modifier
 ) {
+    var showSleep by remember { mutableStateOf(false) }
     var playing by remember(player) { mutableStateOf(player.isPlaying) }
     var ended by remember(player) { mutableStateOf(player.playbackState == Player.STATE_ENDED) }
     var playbackState by remember(player) { mutableIntStateOf(player.playbackState) }
@@ -328,6 +350,19 @@ fun PlayerControls(
                                     }
                                 )
                             }
+                            if (!audioOnly) {
+                                ExtraControl(expanded || session.sleep != SleepTimer.Off) {
+                                    ControlButton(
+                                        icon = Icons.Filled.Bedtime,
+                                        description = musicString(R.string.music_sleep_timer),
+                                        active = session.sleep != SleepTimer.Off,
+                                        onClick = {
+                                            onInteraction()
+                                            showSleep = true
+                                        }
+                                    )
+                                }
+                            }
                             ExtraControl(expanded) {
                                 ControlButton(
                                     icon = if (repeatOne) {
@@ -399,18 +434,35 @@ fun PlayerControls(
             }
 
             if (!audioOnly) {
-                TransportRow(
+                // Teldra: caixa de controlos como a do leitor de música (e do PC).
+                TeldraVideoBar(
                     player = player,
                     playing = playing,
                     ended = ended,
                     waiting = waitingForData,
+                    position = scrubTarget?.toLong() ?: position,
+                    duration = duration,
+                    onScrub = { value ->
+                        onInteraction()
+                        scrubTarget = value * duration
+                    },
+                    onScrubEnd = {
+                        scrubTarget?.let { target ->
+                            val millis = target.toLong()
+                            position = millis
+                            pendingSeek = millis
+                            player.seekTo(millis)
+                        }
+                        scrubTarget = null
+                    },
+                    playlist = playlist,
                     onInteraction = onInteraction,
                     playFocusRequester = playFocusRequester,
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
 
-            Column(
+            if (audioOnly) Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -489,6 +541,41 @@ fun PlayerControls(
             }
         }
       }
+    }
+
+    if (showSleep) {
+        ModalBottomSheet(
+            onDismissRequest = { showSleep = false },
+            containerColor = TeldraColors.bg2,
+            contentColor = TeldraColors.text
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+                Text(musicString(R.string.music_sleep_title), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SleepTimer.PRESETS_MIN.forEach { m ->
+                        FilterChip(
+                            selected = false,
+                            onClick = { session.sleep = SleepTimer.inMinutes(System.currentTimeMillis(), m); showSleep = false },
+                            label = { Text(musicString(R.string.music_minutes, m)) }
+                        )
+                    }
+                    FilterChip(
+                        selected = session.sleep == SleepTimer.EndOfTrack,
+                        onClick = { session.sleep = SleepTimer.EndOfTrack; showSleep = false },
+                        label = { Text(musicString(R.string.video_end_of_video)) }
+                    )
+                    if (session.sleep != SleepTimer.Off) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { session.sleep = SleepTimer.Off; showSleep = false },
+                            label = { Text(musicString(R.string.music_turn_off)) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
     }
 
     if (showSpeeds) {
@@ -693,6 +780,148 @@ private fun TransportRow(
     }
 }
 
+/**
+ * Barra de baixo do leitor de vídeo com o aspeto do Teldra (a mesma do leitor de
+ * música): barra do tempo e Anterior / −10 s / Pausa (azul) / Stop (vermelho) /
+ * +10 s / Seguinte. Ao alto só os ícones; deitado também os nomes.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TeldraVideoBar(
+    player: Player,
+    playing: Boolean,
+    ended: Boolean,
+    waiting: Boolean,
+    position: Long,
+    duration: Long,
+    onScrub: (Float) -> Unit,
+    onScrubEnd: () -> Unit,
+    playlist: VideoPlaylist?,
+    onInteraction: () -> Unit,
+    playFocusRequester: FocusRequester?,
+    modifier: Modifier = Modifier
+) {
+    val wide = wideLayout()
+    val shape = RoundedCornerShape(11.dp)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .clip(shape)
+            .background(TeldraColors.bg3.copy(alpha = TELDRA_BAR_ALPHA))
+            .border(BorderStroke(1.dp, TeldraColors.border), shape)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(Formatters.duration(position), color = TeldraColors.muted, fontSize = 12.sp)
+            Slider(
+                value = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                onValueChange = onScrub,
+                onValueChangeFinished = onScrubEnd,
+                enabled = duration > 0,
+                colors = SliderDefaults.colors(
+                    thumbColor = TeldraColors.accent,
+                    activeTrackColor = TeldraColors.accent,
+                    inactiveTrackColor = TeldraColors.border,
+                ),
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+            )
+            Text(if (duration > 0) Formatters.duration(duration) else "--:--", color = TeldraColors.muted, fontSize = 12.sp)
+        }
+        val list = playlist?.takeIf { it.total > 1 }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            if (list != null) {
+                VideoBarButton(Icons.Filled.SkipPrevious, musicString(R.string.music_previous), wide,
+                    { onInteraction(); list.previous() }, Modifier.weight(1f), enabled = list.hasPrevious)
+            }
+            VideoBarButton(Icons.Filled.Replay10, stringResource(Res.string.preview_back_10_seconds), wide && list == null, {
+                onInteraction()
+                player.seekTo((player.currentPosition - SEEK_STEP_MS).coerceAtLeast(0))
+            }, Modifier.weight(1f))
+            val playLabel = when {
+                ended -> stringResource(Res.string.player_replay)
+                playing -> musicString(R.string.music_pause)
+                else -> musicString(R.string.music_play)
+            }
+            TeldraButton(
+                onClick = {
+                    onInteraction()
+                    when {
+                        ended -> { player.seekTo(0); player.play() }
+                        player.isPlaying -> player.pause()
+                        else -> player.play()
+                    }
+                },
+                kind = TeldraButtonKind.PLAY,
+                modifier = Modifier
+                    .weight(1f)
+                    .then(if (playFocusRequester != null) Modifier.focusRequester(playFocusRequester) else Modifier)
+            ) {
+                if (waiting) {
+                    LoadingIndicator(color = LocalContentColor.current, modifier = Modifier.size(22.dp))
+                } else {
+                    Icon(
+                        when {
+                            ended -> Icons.Filled.Replay
+                            playing -> Icons.Filled.Pause
+                            else -> Icons.Filled.PlayArrow
+                        },
+                        contentDescription = playLabel,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                if (wide) {
+                    Spacer(Modifier.width(4.dp))
+                    TeldraButtonText(playLabel, bold = true)
+                }
+            }
+            VideoBarButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, {
+                player.pause()
+                if (playlist != null) playlist.close() else player.seekTo(0)
+            }, Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
+            VideoBarButton(Icons.Filled.Forward10, stringResource(Res.string.preview_forward_10_seconds), wide && list == null, {
+                onInteraction()
+                val limit = player.duration.coerceAtLeast(0)
+                player.seekTo((player.currentPosition + SEEK_STEP_MS).coerceAtMost(limit))
+            }, Modifier.weight(1f))
+            if (list != null) {
+                VideoBarButton(Icons.Filled.SkipNext, musicString(R.string.music_next), wide,
+                    { onInteraction(); list.next() }, Modifier.weight(1f), enabled = list.hasNext)
+            }
+        }
+        if (list != null && list.position > 0) {
+            Text(
+                musicString(R.string.video_of, list.position, list.total),
+                color = TeldraColors.muted,
+                fontSize = 11.5.sp,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+        }
+    }
+}
+
+@Composable
+private fun VideoBarButton(
+    icon: ImageVector,
+    label: String,
+    showLabel: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: TeldraButtonKind = TeldraButtonKind.NORMAL,
+    bold: Boolean = false,
+    enabled: Boolean = true,
+) {
+    TeldraButton(onClick = onClick, kind = kind, modifier = modifier, enabled = enabled) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
+        if (showLabel) {
+            Spacer(Modifier.width(4.dp))
+            TeldraButtonText(label, bold = bold)
+        }
+    }
+}
+
 @Composable
 private fun ExtraControl(visible: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
@@ -716,13 +945,12 @@ private fun ControlButton(
         onClick = onClick,
         enabled = enabled,
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = if (active) {
-                MaterialTheme.colorScheme.primary.copy(alpha = SURFACE_ALPHA)
-            } else {
-                playerSurfaceColor().copy(alpha = SURFACE_ALPHA)
-            },
-            contentColor = playerContentColor()
-        )
+            containerColor = if (active) TeldraColors.accentSoft else TeldraColors.bg2.copy(alpha = TELDRA_BUTTON_ALPHA),
+            contentColor = if (active) TeldraColors.accentText else TeldraColors.text,
+            disabledContainerColor = TeldraColors.bg2.copy(alpha = TELDRA_BUTTON_ALPHA / 2),
+            disabledContentColor = TeldraColors.muted,
+        ),
+        modifier = Modifier.border(1.dp, if (active) TeldraColors.accent else TeldraColors.border, CircleShape)
     ) {
         Icon(imageVector = icon, contentDescription = description)
     }
@@ -751,6 +979,8 @@ private fun speedLabel(speed: Float): String =
 
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 private const val SEEK_STEP_MS = 10_000L
+private const val TELDRA_BUTTON_ALPHA = 0.78f
+private const val TELDRA_BAR_ALPHA = 0.9f
 private const val PROGRESS_INTERVAL_MS = 250L
 private const val SEEK_TOLERANCE_MS = 500L
 private const val SCRIM_ALPHA = 0.35f

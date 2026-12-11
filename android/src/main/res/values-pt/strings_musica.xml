@@ -91,4 +91,6 @@
     <string name="cast_keepalive_channel">Transmitir para a TV</string>
     <string name="cast_keepalive_title">A transmitir para %1$s</string>
     <string name="cast_keepalive_text">O Teldra continua a enviar o vídeo com o ecrã bloqueado.</string>
+    <string name="video_end_of_video">No fim deste vídeo</string>
+    <string name="video_of" formatted="true">Vídeo %1$d de %2$d</string>
 </resources>

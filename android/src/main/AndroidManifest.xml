@@ -296,6 +296,10 @@
             </intent-filter>
         </service>
         <service
+            android:name=".core.video.VideoSessionService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <service
             android:name=".core.music.CastKeepAliveService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

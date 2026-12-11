@@ -63,8 +63,10 @@ fun PlayerGestureArea(
     onAdjustStart: () -> Unit,
     dragEnabled: Boolean,
     chromeVisible: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSwipeDown: (() -> Unit)? = null,
 ) {
+    val swipeDown by rememberUpdatedState(onSwipeDown)
     val context = LocalContext.current
     val activity = LocalActivity.current
     val tap by rememberUpdatedState(onTap)
@@ -110,17 +112,32 @@ fun PlayerGestureArea(
                 .pointerInput(Unit) {
                     detectTapGestures { tap() }
                 }
-                .pointerInput(dragEnabled, maxVolume) {
+                .pointerInput(dragEnabled, maxVolume, onSwipeDown != null) {
                     if (!dragEnabled) return@pointerInput
                     var onLeftHalf = false
+                    // Teldra: com «encolher» ligado, o terço do meio é para arrastar para baixo
+                    // (como no YouTube); brilho à esquerda e volume à direita.
+                    var inMiddle = false
+                    var pulled = 0f
                     detectVerticalDragGestures(
                         onDragStart = { offset ->
+                            inMiddle = swipeDown != null && offset.x > size.width / 3f && offset.x < size.width * 2f / 3f
+                            pulled = 0f
                             onLeftHalf = offset.x < size.width / 2f
                             volume = currentVolume(audioManager, maxVolume)
-                            adjustStart()
+                            if (!inMiddle) adjustStart()
                         },
+                        onDragEnd = {
+                            if (inMiddle && pulled > size.height * SWIPE_DOWN_FRACTION) swipeDown?.invoke()
+                            inMiddle = false
+                        },
+                        onDragCancel = { inMiddle = false },
                         onVerticalDrag = { change, dragAmount ->
                             change.consume()
+                            if (inMiddle) {
+                                pulled += dragAmount
+                                return@detectVerticalDragGestures
+                            }
                             val travel = (size.height * DRAG_RANGE).coerceAtLeast(1f)
                             val step = -dragAmount / travel
                             if (onLeftHalf) {
@@ -221,6 +238,7 @@ private fun applyBrightness(activity: Activity?, value: Float) {
 }
 
 private const val DRAG_RANGE = 0.7f
+private const val SWIPE_DOWN_FRACTION = 0.15f
 private const val MIN_BRIGHTNESS = 0.01f
 private const val DEFAULT_BRIGHTNESS = 0.5f
 private const val MAX_SYSTEM_BRIGHTNESS = 255f

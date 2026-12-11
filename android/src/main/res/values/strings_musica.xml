@@ -91,4 +91,6 @@
     <string name="cast_keepalive_channel">Casting to the TV</string>
     <string name="cast_keepalive_title">Casting to %1$s</string>
     <string name="cast_keepalive_text">Teldra keeps sending the video while the screen is locked.</string>
+    <string name="video_end_of_video">End of this video</string>
+    <string name="video_of" formatted="true">Video %1$d of %2$d</string>
 </resources>

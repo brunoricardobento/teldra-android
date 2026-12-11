@@ -107,6 +107,9 @@ import com.drdisagree.teledrive.presentation.components.glass.LocalLiquidGlass
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import com.drdisagree.teledrive.core.music.SleepTimer
+import com.drdisagree.teledrive.core.video.VideoQueueControls
+import com.drdisagree.teledrive.core.video.VideoSessionService
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -189,7 +192,9 @@ fun MediaPlayer(
                     telegram = telegramFactory,
                     other = DefaultDataSource.Factory(context, musicDataSourceFactory),
                 )
-                val item = MediaItem.Builder().setUri(uri).setSubtitleConfigurations(sidecars).build()
+                val item = MediaItem.Builder().setUri(uri).setSubtitleConfigurations(sidecars)
+                    .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(title).setDisplayTitle(title).build())
+                    .build()
                 setMediaSource(DefaultMediaSourceFactory(routing).createMediaSource(item))
             }
             prepare()
@@ -216,6 +221,53 @@ fun MediaPlayer(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Teldra: os vídeos da pasta como uma lista (Anterior / Seguinte / Stop), notificação
+    // igual à da música, temporizador, e no fim de um vídeo passa ao seguinte.
+    val playlist = LocalVideoPlaylist.current
+    val playlistNow by rememberUpdatedState(playlist)
+    val isAudioContent = when (content) {
+        is PreviewContent.LocalMedia -> content.isAudio
+        is PreviewContent.StreamedMedia -> content.isAudio
+        else -> false
+    }
+    DisposableEffect(player, isActivePage) {
+        if (player == null || !isActivePage) return@DisposableEffect onDispose { }
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState != Player.STATE_ENDED || player.repeatMode != Player.REPEAT_MODE_OFF) return
+                if (session.sleep == SleepTimer.EndOfTrack) {
+                    session.sleep = SleepTimer.Off
+                } else {
+                    playlistNow?.takeIf { it.hasNext }?.next?.invoke()
+                }
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    DisposableEffect(player, isActivePage, isAudioContent) {
+        if (player == null || !isActivePage || isAudioContent) return@DisposableEffect onDispose { }
+        val notification = VideoSessionService.open(
+            context, player,
+            VideoQueueControls(
+                hasPrevious = { playlistNow?.hasPrevious == true },
+                hasNext = { playlistNow?.hasNext == true },
+                previous = { playlistNow?.previous?.invoke() },
+                next = { playlistNow?.next?.invoke() },
+                close = { playlistNow?.close?.invoke() },
+            )
+        )
+        onDispose { VideoSessionService.close(notification) }
+    }
+    LaunchedEffect(player, isActivePage, session.sleep) {
+        val current = player ?: return@LaunchedEffect
+        val timer = session.sleep as? SleepTimer.At ?: return@LaunchedEffect
+        if (!isActivePage) return@LaunchedEffect
+        delay((timer.stopAtMs - System.currentTimeMillis()).coerceAtLeast(0))
+        current.pause()
+        session.sleep = SleepTimer.Off
     }
 
     // Chromecast: o vídeo (e as legendas ao lado dele) vai para a TV; o telemóvel fica de comando.
@@ -498,6 +550,11 @@ fun MediaPlayer(
         }
         if (!inPipMode && !useVlc) {
             PlayerGestureArea(
+                // Arrastar para baixo no meio encolhe o vídeo para uma janela no canto.
+                onSwipeDown = if (audioOnly) null else ({
+                    val host = activity
+                    if (host == null || !pipAvailable || !pipController.enter(host)) playlistNow?.close?.invoke()
+                }),
                 onTap = {
                     if (locked) {
                         lockHintVisible = !lockHintVisible
@@ -536,6 +593,7 @@ fun MediaPlayer(
                 onPreferredAudioLanguage = onPreferredAudioLanguage,
                 onPreferredSubtitleLanguage = onPreferredSubtitleLanguage,
                 playFocusRequester = playFocus,
+                playlist = playlist,
                 castButton = when {
                     audioOnly -> null
                     castNeedsConversion -> ({
