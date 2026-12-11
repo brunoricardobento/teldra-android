@@ -122,7 +122,29 @@ object VideoDock {
         dockedId = null
     }
 
+    /** Leitores que estão a transmitir para a TV. */
+    private val castingIds = mutableSetOf<Int>()
+
+    /**
+     * O último vídeo que se fechou enquanto estava na TV: tocar na barra «A transmitir
+     * para…» volta a abrir o leitor dele (como comando, sem recomeçar).
+     */
+    var lastCast by mutableStateOf<Session?>(null)
+        private set
+
+    fun setCasting(id: Int, casting: Boolean) {
+        if (casting) castingIds += id else castingIds -= id
+    }
+
+    fun reopenCast(): Boolean {
+        val s = lastCast ?: return false
+        open(s.route, s.nav)
+        return true
+    }
+
     fun close(id: Int) {
+        sessions.firstOrNull { it.id == id }?.let { if (id in castingIds) lastCast = it }
+        castingIds -= id
         sessions = sessions.filter { it.id != id }
         videoPages.remove(id)
         if (dockedId == id) dockedId = null

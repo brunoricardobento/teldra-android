@@ -86,7 +86,12 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
         modifier = Modifier
             .fillMaxWidth()
             .background(TeldraColors.bg2)
-            .then(if (cast.music) Modifier.clickable { onOpenMusic() } else Modifier)
+            .then(when {
+                cast.music -> Modifier.clickable { onOpenMusic() }
+                // Vídeo na TV: tocar reabre o leitor dele (pedido do Bruno).
+                !cast.photo && VideoDock.lastCast != null -> Modifier.clickable { VideoDock.reopenCast() }
+                else -> Modifier
+            })
             .then(if (withNavigationPadding) Modifier.navigationBarsPadding() else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {

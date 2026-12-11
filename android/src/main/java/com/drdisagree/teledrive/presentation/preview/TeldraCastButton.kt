@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.presentation.preview
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenu
@@ -56,7 +57,12 @@ fun TeldraCastButton() {
     }
     val connected = session
     if (connected == null) {
-        androidx.media3.cast.MediaRouteButton()
+        // Seletor do Teldra: fecha sozinho quando a TV liga (o do sistema ficava no ecrã).
+        var picking by remember { mutableStateOf(false) }
+        IconButton(onClick = { picking = true }) {
+            Icon(androidx.compose.material.icons.Icons.Filled.Cast, contentDescription = musicString(R.string.cast_pick_title))
+        }
+        if (picking) CastDevicePicker(onDismiss = { picking = false })
         return
     }
     var open by remember { mutableStateOf(false) }

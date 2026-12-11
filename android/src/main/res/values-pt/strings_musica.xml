@@ -136,4 +136,8 @@
     <string name="video_subs_saved">As escolhas ficam guardadas para a próxima vez.</string>
     <string name="video_subs_reset_all">Repor tudo</string>
     <string name="video_subs_vlc_style">No leitor VLC, o tamanho, a cor e o fundo aplicam-se ao voltar a abrir o vídeo.</string>
+    <string name="cast_pick_title">Transmitir para</string>
+    <string name="cast_searching">A procurar aparelhos na rede…</string>
+    <string name="cast_system_picker">Não aparece? Abrir o seletor do sistema</string>
+    <string name="video_unsupported_to_vlc">Este vídeo não abre aqui: a abrir no leitor VLC</string>
 </resources>

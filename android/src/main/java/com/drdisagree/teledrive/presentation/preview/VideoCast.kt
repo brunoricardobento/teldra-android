@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.presentation.preview
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.drdisagree.teledrive.presentation.music.TeldraColors
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +73,7 @@ class VideoCastState {
     var session by mutableStateOf<CastSession?>(null)
     var loaded by mutableStateOf(false)
     var playing by mutableStateOf(false)
+    var buffering by mutableStateOf(false)
     var positionMs by mutableLongStateOf(0L)
     var durationMs by mutableLongStateOf(0L)
     val casting: Boolean get() = session != null && loaded
@@ -176,6 +179,16 @@ fun rememberVideoCast(
             CastLog.i(context, res.getString(R.string.video_cast_no_network), toast = true)
             return@LaunchedEffect
         }
+        // Reabrir o leitor de um vídeo que já está na TV (pela barra «A transmitir para…»):
+        // fica como comando, sem voltar a carregar nem recomeçar.
+        val already = session.remoteMediaClient
+        if (reloadAt == null && already != null && already.hasMediaSession() &&
+            already.mediaInfo?.contentId == url && already.playerState != MediaStatus.PLAYER_STATE_IDLE
+        ) {
+            pause?.invoke() ?: localPlayer?.pause()
+            state.loaded = true
+            return@LaunchedEffect
+        }
         // (id, nome do ficheiro, nome mostrado, língua); o recetor só mostra WebVTT (o .srt é convertido).
         val chosen = VideoSubtitleChoices.added(fileId).map { listOf(it.fileId, it.name, it.label, it.language) }
         val subs = (subtitles?.let { list -> chosen + list.map { (id, n) -> listOf(id, n, n, n.substringBeforeLast('.').substringAfterLast('.', "").takeIf { it.length in 2..3 }) } }
@@ -266,6 +279,7 @@ fun rememberVideoCast(
                 state.durationMs = c.streamDuration.coerceAtLeast(0)
                 state.playing = c.playerState == MediaStatus.PLAYER_STATE_PLAYING ||
                     c.playerState == MediaStatus.PLAYER_STATE_BUFFERING
+                state.buffering = c.playerState == MediaStatus.PLAYER_STATE_BUFFERING
                 // Pausa automática antes de engasgar (como no PC): a TV ficou sem vídeo
                 // guardado durante 2 s seguidos depois de já ter tocado.
                 val now = System.currentTimeMillis()
@@ -303,73 +317,76 @@ fun VideoCastOverlay(
     audioTracks: List<String> = emptyList(),
     currentAudio: Int = 0,
     onAudio: ((Int) -> Unit)? = null,
+    /** Vídeos da pasta: Anterior/Seguinte na barra. */
+    playlist: VideoPlaylist? = null,
+    /** Encolhido na janela do canto: só o ícone e a barra de progresso fina. */
+    docked: Boolean = false,
 ) {
     val context = LocalContext.current
     var scrub by remember { mutableStateOf<Float?>(null) }
     var showSubs by remember { mutableStateOf(false) }
     var showAudio by remember { mutableStateOf(false) }
-    Box(modifier.fillMaxSize().background(Color(0xF00D1117)), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-            Icon(Icons.Filled.Cast, contentDescription = null, tint = Color(0xFF3B9EFF), modifier = Modifier.size(56.dp))
-            Spacer(Modifier.height(12.dp))
+    // Pedido do Bruno: a transmitir fica o leitor do Teldra (sem ecrã por cima): no lugar
+    // da imagem o ícone e «A transmitir para…», em baixo os botões do leitor a comandar a
+    // TV (o Stop vermelho pára a transmissão) e as legendas no botão de cima.
+    if (docked) {
+        Box(modifier.fillMaxSize().background(TeldraColors.bg), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Cast, contentDescription = null, tint = TeldraColors.accent, modifier = Modifier.size(36.dp))
+            ThinVideoProgress(position = { state.positionMs }, duration = { state.durationMs }, withNavigationPadding = false)
+        }
+        return
+    }
+    Box(modifier.fillMaxSize().background(TeldraColors.stage)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+        ) {
+            Icon(Icons.Filled.Cast, contentDescription = null, tint = TeldraColors.accent, modifier = Modifier.size(72.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 musicString(R.string.video_casting_to, state.deviceName),
-                color = Color(0xFFE6EDF6), textAlign = TextAlign.Center,
+                color = TeldraColors.text, textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(20.dp))
-            Slider(
-                value = scrub ?: state.positionMs.toFloat(),
-                onValueChange = { scrub = it },
-                onValueChangeFinished = {
-                    scrub?.let { v ->
-                        state.client?.seek(MediaSeekOptions.Builder().setPosition(v.toLong()).build())
-                        state.positionMs = v.toLong()
-                    }
-                    scrub = null
-                },
-                valueRange = 0f..state.durationMs.coerceAtLeast(1).toFloat(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatClock(scrub?.toLong() ?: state.positionMs), color = Color(0xFF8B9BB4))
-                Text(formatClock(state.durationMs), color = Color(0xFF8B9BB4))
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                IconButton(onClick = {
-                    state.client?.seek(MediaSeekOptions.Builder().setPosition((state.positionMs - 10_000).coerceAtLeast(0)).build())
-                }) { Icon(Icons.Filled.Replay10, contentDescription = null, tint = Color.White) }
-                FilledIconButton(onClick = { state.client?.togglePlayback() }, modifier = Modifier.size(64.dp)) {
-                    Icon(
-                        if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = musicString(if (state.playing) R.string.music_pause else R.string.music_play),
-                        modifier = Modifier.size(36.dp),
-                    )
-                }
-                IconButton(onClick = {
-                    state.client?.seek(MediaSeekOptions.Builder().setPosition(state.positionMs + 10_000).build())
-                }) { Icon(Icons.Filled.Forward10, contentDescription = null, tint = Color.White) }
-            }
-            Spacer(Modifier.height(20.dp))
-            if (audioTracks.size > 1 && onAudio != null) {
-                OutlinedButton(onClick = { showAudio = true }) {
-                    Icon(Icons.Filled.Audiotrack, contentDescription = null)
-                    Text("  " + musicString(R.string.video_audio_track))
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (fileId != null) {
-                    OutlinedButton(onClick = { showSubs = true }) {
-                        Icon(Icons.Filled.Subtitles, contentDescription = null)
-                        Text("  " + musicString(R.string.video_subs_title))
-                    }
-                }
-                OutlinedButton(onClick = {
-                    runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
-                }) { Text(musicString(R.string.video_stop_casting)) }
-            }
         }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+        ) {
+            if (audioTracks.size > 1 && onAudio != null) {
+                CastTopButton(Icons.Filled.Audiotrack, musicString(R.string.video_audio_track)) { showAudio = true }
+            }
+            if (fileId != null) {
+                CastTopButton(Icons.Filled.Subtitles, musicString(R.string.video_subs_title)) { showSubs = true }
+            }
+            TeldraCastButton()
+        }
+        TeldraVideoBar(
+            onTogglePlay = { state.client?.togglePlayback() },
+            onSeekBy = { delta ->
+                val to = (state.positionMs + delta).coerceIn(0L, state.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
+                state.client?.seek(MediaSeekOptions.Builder().setPosition(to).build())
+                state.positionMs = to
+            },
+            onStop = { runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) } },
+            playing = state.playing && !state.buffering,
+            ended = false,
+            waiting = state.buffering || !state.loaded,
+            position = scrub?.let { (it * state.durationMs).toLong() } ?: state.positionMs,
+            duration = state.durationMs,
+            onScrub = { scrub = it },
+            onScrubEnd = {
+                scrub?.let { f ->
+                    val to = (f * state.durationMs).toLong()
+                    state.client?.seek(MediaSeekOptions.Builder().setPosition(to).build())
+                    state.positionMs = to
+                }
+                scrub = null
+            },
+            playlist = playlist,
+            onInteraction = {},
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 
     if (showAudio && onAudio != null) {
@@ -434,3 +451,16 @@ internal fun com.drdisagree.teledrive.core.video.SubtitleStyle.toCast(): com.goo
         edgeColor = 0xFF000000.toInt()
         windowType = com.google.android.gms.cast.TextTrackStyle.WINDOW_TYPE_NONE
     }
+
+/** Botão redondo da fila de cima (como os do leitor do Teldra). */
+@Composable
+private fun CastTopButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = TeldraColors.bg2.copy(alpha = 0.85f),
+            contentColor = TeldraColors.text,
+        ),
+        modifier = Modifier.border(1.dp, TeldraColors.border, androidx.compose.foundation.shape.CircleShape),
+    ) { Icon(icon, contentDescription = label) }
+}

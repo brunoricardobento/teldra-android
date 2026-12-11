@@ -290,6 +290,9 @@ fun MediaPlayer(
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState != Player.STATE_ENDED || player.repeatMode != Player.REPEAT_MODE_OFF) return
+                // Acabou cedo demais (o telemóvel não lê o vídeo): não salta para o seguinte,
+                // o vídeo passa para o VLC (ver endedTooSoon mais abaixo).
+                if (endedTooSoon(player)) return
                 if (session.sleep == SleepTimer.EndOfTrack) {
                     session.sleep = SleepTimer.Off
                 } else {
@@ -325,6 +328,9 @@ fun MediaPlayer(
 
     // Chromecast: o vídeo (e as legendas ao lado dele) vai para a TV; o telemóvel fica de comando.
     val castState = rememberVideoCast(fileId, title, player, isActivePage)
+    // A transmitir: o leitor do Teldra passa a comandar a TV (sem o leitor local por cima).
+    val castUi = castState.session != null
+    LaunchedEffect(castUi, dockSession) { if (dockSession >= 0) VideoDock.setCasting(dockSession, castUi) }
     val streamGuard = com.drdisagree.teledrive.core.video.rememberStreamGuard(
         player = player,
         fileId = fileId,
@@ -365,7 +371,13 @@ fun MediaPlayer(
     var vlcHandoff by remember(content) { mutableStateOf<Triple<String, Long, Int>?>(null) }
     val castNeedsConversion = needsConversionForCast(title)
     if (!audioOnly && castAvailable && isActivePage && !useVlc) VideoCastScreenEffect()
-    LaunchedEffect(decoderFailed) { if (decoderFailed) useVlc = true }
+    val vlcRes = com.drdisagree.teledrive.presentation.music.musicResources()
+    LaunchedEffect(decoderFailed) {
+        if (decoderFailed && !audioOnly) {
+            android.widget.Toast.makeText(context, vlcRes.getString(R.string.video_unsupported_to_vlc), android.widget.Toast.LENGTH_SHORT).show()
+        }
+        if (decoderFailed) useVlc = true
+    }
     var playbackFailed by remember(player) { mutableStateOf(false) }
 
     DisposableEffect(player) {
@@ -385,6 +397,21 @@ fun MediaPlayer(
                     !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)
                 ) {
                     player.pause()
+                    decoderFailed = true
+                }
+                // Ficheiro de vídeo em que o telemóvel só encontra o som: vai para o VLC.
+                if (!isAudioContent && !tracks.isEmpty && tracks.containsType(C.TRACK_TYPE_AUDIO) &&
+                    !tracks.containsType(C.TRACK_TYPE_VIDEO)
+                ) {
+                    player.pause()
+                    decoderFailed = true
+                }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                // Pedido do Bruno: um vídeo que o telemóvel não lê dava 1 s de som e a lista
+                // saltava para o seguinte. Agora pára e abre no VLC (como o PC).
+                if (playbackState == Player.STATE_ENDED && !isAudioContent && endedTooSoon(player)) {
                     decoderFailed = true
                 }
             }
@@ -634,7 +661,7 @@ fun MediaPlayer(
                 }
             }
         }
-        if (!inPipMode && !useVlc && !docked) {
+        if (!inPipMode && !useVlc && !docked && !castUi) {
             PlayerGestureArea(
                 // Arrastar para baixo no meio encolhe o vídeo para a janela no canto da app.
                 onSwipeDown = if (audioOnly) null else ({
@@ -663,6 +690,7 @@ fun MediaPlayer(
                 player = player,
                 session = session,
                 visible = controlsVisible &&
+                        !castUi &&
                         !useVlc &&
                         !locked &&
                         !inPipMode &&
@@ -698,17 +726,14 @@ fun MediaPlayer(
                 },
             )
         }
-        if (!useVlc && !docked) StreamGuardOverlay(streamGuard, Modifier.matchParentSize())
+        if (!useVlc && !docked && !castUi) StreamGuardOverlay(streamGuard, Modifier.matchParentSize())
         // Barra de progresso fina no fundo enquanto o vídeo toca (como no YouTube).
-        if (player != null && !audioOnly && !useVlc && !inPipMode && (docked || !controlsVisible)) {
+        if (player != null && !audioOnly && !useVlc && !castUi && !inPipMode && (docked || !controlsVisible)) {
             ThinVideoProgress(
                 position = { player.currentPosition.coerceAtLeast(0) },
                 duration = { player.duration.takeIf { it > 0 } ?: 0L },
                 withNavigationPadding = !docked,
             )
-        }
-        if (docked && player != null && !useVlc) {
-            DockedVideoControls(playing = playing, onTogglePlay = { if (player.isPlaying) player.pause() else player.play() })
         }
         if (locked && !docked) {
             AnimatedVisibility(
@@ -738,7 +763,7 @@ fun MediaPlayer(
                 }
             }
         }
-        if (castState.casting) {
+        if (castUi && !useVlc) {
             val audioWord = musicString(R.string.video_audio_track)
             val audioLabels = remember(player, castState.casting) {
                 player?.currentTracks?.playerTracks(C.TRACK_TYPE_AUDIO, audioWord).orEmpty().map { it.label }
@@ -749,6 +774,7 @@ fun MediaPlayer(
             VideoCastOverlay(
                 castState, Modifier.matchParentSize(), fileId = fileId,
                 audioTracks = audioLabels, currentAudio = audioNow,
+                playlist = playlist, docked = docked || inPipMode,
                 onAudio = { index ->
                     val device = castState.deviceName
                     val at = castState.positionMs
@@ -756,6 +782,15 @@ fun MediaPlayer(
                     vlcHandoff = Triple(device, at, index)
                     vlcCastPicker = true
                     useVlc = true
+                },
+            )
+        }
+        if (docked && player != null && !useVlc) {
+            DockedVideoControls(
+                playing = if (castUi) castState.playing else playing,
+                onTogglePlay = {
+                    if (castUi) castState.client?.togglePlayback()
+                    else if (player.isPlaying) player.pause() else player.play()
                 },
             )
         }
@@ -879,3 +914,9 @@ private fun createPlayerView(context: Context, textureSurface: Boolean): PlayerV
         PlayerView(context)
     }
 
+/** O vídeo acabou muito antes do fim (ou logo no início): o telemóvel não o conseguiu ler. */
+private fun endedTooSoon(player: Player): Boolean {
+    val duration = player.duration
+    val position = player.currentPosition
+    return if (duration != C.TIME_UNSET && duration > 0) position < duration * 0.9 else position < 5_000
+}

@@ -152,6 +152,7 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.cast)
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
     implementation(libs.libvlc)
     implementation(libs.androidx.media3.datasource)
     if (providers.gradleProperty("withFfmpegDecoder").isPresent) {
