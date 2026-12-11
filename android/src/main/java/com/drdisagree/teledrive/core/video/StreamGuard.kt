@@ -117,12 +117,13 @@ object VideoFormatInfo {
     }
 }
 
-// Os mesmos números do Teldra do PC: pausa com menos de 8 s guardados, retoma com ~60 s,
+// Retoma com ~60 s guardados,
 // «Continuar já» sem nova pausa durante 90 s.
 const val TARGET_MS = 60_000L
 private const val SHORT_TARGET_MS = 12_000L
-private const val LOW_MS = 8_000L
 const val CONTINUE_COOLDOWN_MS = 90_000L
+/** Só pausa depois de o leitor estar parado à espera de dados este tempo (nunca por estimativa). */
+const val STALL_MS = 2_500L
 
 /**
  * A transmitir ou no VLC (o vídeo vem do servidor da rede local): lê ~60 s à frente
@@ -167,7 +168,6 @@ fun rememberStreamGuard(
         val p = player ?: return@LaunchedEffect
         if (!streamed || !active || sizeBytes <= 0) return@LaunchedEffect
         state.resumeNow = { p.play() }
-        var warned = false
         var wasReady = false
         var stalls = 0
         // Janela de medição: (relógio, posição guardada até onde).
@@ -176,6 +176,7 @@ fun rememberStreamGuard(
         var fill = -1.0               // segundos de vídeo que chegam por segundo
         var lastSaved = 0L
         var pausedByUs = false
+        var stalledSince = 0L
         while (true) {
             delay(500)
             val duration = p.duration
@@ -188,13 +189,8 @@ fun rememberStreamGuard(
             val remaining = (duration - pos).coerceAtLeast(0)
             if (p.playbackState == Player.STATE_READY) wasReady = true
 
-            if (!warned) {
-                warned = true
-                val known = StreamSpeed.load(context)
-                if (known > 0 && bytesPerSecond > known * 0.95) {
-                    state.warning = (bytesPerSecond / 1_048_576).toFloat() to (known / 1_048_576f)
-                }
-            }
+            // Sem avisos nem pausas por estimativa (pedido do Bruno): só quando o leitor está
+            // mesmo parado à espera de dados.
 
             // Medição: só enquanto carrega e não está no teto do buffer.
             val capMs = (maxBufferBytes * 0.9 / bytesPerSecond * 1000).toLong()
@@ -233,8 +229,9 @@ fun rememberStreamGuard(
             }
             if (state.coolingDown || !p.playWhenReady) continue
             val rebuffering = wasReady && p.playbackState == Player.STATE_BUFFERING
-            val draining = fill in 0.0..0.95 && ahead < LOW_MS && remaining > ahead + 1_000
-            if (rebuffering || draining) {
+            if (rebuffering) { if (stalledSince == 0L) stalledSince = now } else stalledSince = 0L
+            if (stalledSince > 0 && now - stalledSince >= STALL_MS) {
+                stalledSince = 0L
                 stalls++
                 pausedByUs = true
                 p.pause()

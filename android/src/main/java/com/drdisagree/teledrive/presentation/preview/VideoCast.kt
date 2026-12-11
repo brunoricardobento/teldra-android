@@ -260,7 +260,7 @@ fun rememberVideoCast(
                     MediaStatus.PLAYER_STATE_BUFFERING -> if (bufferingSince == 0L) bufferingSince = now
                     else -> bufferingSince = 0L
                 }
-                if (!guard.loading && everPlayed && bufferingSince > 0 && now - bufferingSince > 2_000 &&
+                if (!guard.loading && everPlayed && bufferingSince > 0 && now - bufferingSince >= com.drdisagree.teledrive.core.video.STALL_MS &&
                     !guard.coolingDown && !fileId.contains('~')
                 ) {
                     bufferingSince = 0L

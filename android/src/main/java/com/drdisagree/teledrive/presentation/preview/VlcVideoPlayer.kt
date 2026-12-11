@@ -211,7 +211,7 @@ fun VlcVideoPlayer(
             position = player.time.coerceAtLeast(0)
             length = player.length.coerceAtLeast(0)
             val since = vlcBufferingSince
-            if (!guard.loading && everPlayed && since > 0 && System.currentTimeMillis() - since > 2_000 &&
+            if (!guard.loading && everPlayed && since > 0 && System.currentTimeMillis() - since >= com.drdisagree.teledrive.core.video.STALL_MS &&
                 !guard.coolingDown && !ended && length > 0
             ) {
                 vlcBufferingSince = 0L
