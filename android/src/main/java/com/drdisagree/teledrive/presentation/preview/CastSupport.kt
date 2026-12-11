@@ -59,3 +59,9 @@ object CastLog {
         }
     }
 }
+
+/** O Chromecast (sobretudo o v2) não descodifica estes formatos: a imagem não aparece. Vão pelo VLC, que converte. */
+fun needsConversionForCast(name: String?): Boolean =
+    name?.substringAfterLast('.', "")?.lowercase() in setOf(
+        "avi", "divx", "xvid", "wmv", "asf", "flv", "mpg", "mpeg", "vob", "rm", "rmvb", "3gp", "ts", "m2ts", "mts", "ogv",
+    )

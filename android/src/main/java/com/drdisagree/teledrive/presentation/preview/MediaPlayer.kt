@@ -80,6 +80,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.cast.Cast
 import com.drdisagree.teledrive.presentation.music.musicString
 import androidx.media3.cast.MediaRouteButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Cast
 import androidx.media3.datasource.DefaultDataSource
 import com.drdisagree.teledrive.core.music.MusicDataSourceFactory
 import com.drdisagree.teledrive.core.video.RoutingDataSourceFactory
@@ -227,7 +229,7 @@ fun MediaPlayer(
         is PreviewContent.StreamedMedia -> content.isAudio
         else -> false
     }
-    if (!audioOnly && castAvailable && isActivePage) VideoCastScreenEffect()
+    if (!audioOnly && castAvailable && isActivePage && !useVlc) VideoCastScreenEffect()
 
     var interactionTick by remember { mutableIntStateOf(0) }
     var locked by remember(content) { mutableStateOf(false) }
@@ -243,6 +245,9 @@ fun MediaPlayer(
     var decoderFailed by remember(player) { mutableStateOf(false) }
     // Vídeo com codec que o telemóvel não tem: abre logo no VLC interno.
     var useVlc by remember(content) { mutableStateOf(false) }
+    // Vídeos que o Chromecast não descodifica (Xvid/DivX em .avi…): transmitir pelo VLC, que converte.
+    var vlcCastPicker by remember(content) { mutableStateOf(false) }
+    val castNeedsConversion = needsConversionForCast(title)
     LaunchedEffect(decoderFailed) { if (decoderFailed) useVlc = true }
     var playbackFailed by remember(player) { mutableStateOf(false) }
 
@@ -438,7 +443,7 @@ fun MediaPlayer(
         if (useVlc && !audioOnly) {
             // O telemóvel não abre este vídeo: passa para o leitor VLC do Teldra.
             LaunchedEffect(Unit) { player?.pause() }
-            VlcVideoPlayer(fileId = fileId, isActivePage = isActivePage, modifier = Modifier.matchParentSize())
+            VlcVideoPlayer(fileId = fileId, isActivePage = isActivePage, modifier = Modifier.matchParentSize(), openCastPicker = vlcCastPicker)
         } else if (decoderFailed || playbackFailed) {
             Column(
                 modifier = Modifier
@@ -531,7 +536,16 @@ fun MediaPlayer(
                 onPreferredAudioLanguage = onPreferredAudioLanguage,
                 onPreferredSubtitleLanguage = onPreferredSubtitleLanguage,
                 playFocusRequester = playFocus,
-                castButton = if (audioOnly || !castAvailable) null else ({ MediaRouteButton() }),
+                castButton = when {
+                    audioOnly -> null
+                    castNeedsConversion -> ({
+                        IconButton(onClick = { vlcCastPicker = true; useVlc = true }) {
+                            Icon(Icons.Filled.Cast, contentDescription = musicString(R.string.video_vlc_cast))
+                        }
+                    })
+                    !castAvailable -> null
+                    else -> ({ MediaRouteButton() })
+                },
             )
         }
         if (locked) {

@@ -85,4 +85,7 @@
     <string name="video_cast_failed">Cast: the TV refused the video (%1$s).</string>
     <string name="video_cast_unreachable">Cast: the TV could not reach the phone. Check that both are on the same Wi-Fi and that the router does not isolate devices (guest network / AP isolation).</string>
     <string name="video_cast_need_permission">Cast: Teldra needs the «Nearby devices / local network» permission so the TV can fetch the video. Allow it in Settings → Apps → Teldra → Permissions.</string>
+    <string name="video_vlc_cast">Cast with VLC (converts)</string>
+    <string name="video_vlc_cast_hint">VLC converts on the phone what the TV cannot play (e.g. Xvid in .avi). The phone may get warm.</string>
+    <string name="video_vlc_searching">Looking for devices on the network…</string>
 </resources>
