@@ -243,7 +243,7 @@ fun rememberVideoCast(
     // Posição e estado vindos da TV.
     LaunchedEffect(state.casting) {
         var everPlayed = false
-        var bufferingSince = 0L
+        val stall = com.drdisagree.teledrive.core.video.StallDetector()
         var prefetchJob: kotlinx.coroutines.Job? = null
         val guard = state.guard
         while (state.casting) {
@@ -255,15 +255,10 @@ fun rememberVideoCast(
                 // Pausa automática antes de engasgar (como no PC): a TV ficou sem vídeo
                 // guardado durante 2 s seguidos depois de já ter tocado.
                 val now = System.currentTimeMillis()
-                when (c.playerState) {
-                    MediaStatus.PLAYER_STATE_PLAYING -> { everPlayed = true; bufferingSince = 0L }
-                    MediaStatus.PLAYER_STATE_BUFFERING -> if (bufferingSince == 0L) bufferingSince = now
-                    else -> bufferingSince = 0L
-                }
-                if (!guard.loading && everPlayed && bufferingSince > 0 && now - bufferingSince >= com.drdisagree.teledrive.core.video.STALL_MS &&
-                    !guard.coolingDown && !fileId.contains('~')
-                ) {
-                    bufferingSince = 0L
+                if (c.playerState == MediaStatus.PLAYER_STATE_PLAYING) everPlayed = true
+                val stalled = stall.update(now, state.positionMs,
+                    waiting = c.playerState == MediaStatus.PLAYER_STATE_BUFFERING, playing = everPlayed)
+                if (!guard.loading && stalled && !guard.coolingDown && !fileId.contains('~')) {
                     c.pause()
                     guard.loading = true
                     guard.percent = 0

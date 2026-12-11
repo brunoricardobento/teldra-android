@@ -122,8 +122,40 @@ object VideoFormatInfo {
 const val TARGET_MS = 60_000L
 private const val SHORT_TARGET_MS = 12_000L
 const val CONTINUE_COOLDOWN_MS = 90_000L
-/** Só pausa depois de o leitor estar parado à espera de dados este tempo (nunca por estimativa). */
-const val STALL_MS = 2_500L
+/** Só pausa depois de o leitor estar parado à espera de dados este tempo (nunca por estimativa), como no PC. */
+const val STALL_MS = 3_000L
+/** Folga logo depois de abrir ou de saltar no vídeo (aí é normal esperar). */
+const val STALL_GRACE_MS = 3_000L
+
+/**
+ * Engasgo a sério: a tocar (não pausado pelo utilizador), parado à espera de dados pelo
+ * menos 3 s, fora dos 3 s de folga depois de abrir ou de saltar. O mesmo para o leitor,
+ * o Chromecast e o VLC.
+ */
+class StallDetector {
+    private var lastPos = -1L
+    private var lastAt = 0L
+    private var graceUntil = 0L
+    private var since = 0L
+    private var started = false
+
+    fun reset() { lastPos = -1L; since = 0L; started = false; graceUntil = 0L }
+
+    /** [waiting] = o leitor quer tocar mas está à espera de dados. Devolve true para pausar. */
+    fun update(now: Long, positionMs: Long, waiting: Boolean, playing: Boolean): Boolean {
+        if (playing && !started) { started = true; graceUntil = now + STALL_GRACE_MS }
+        // Salto: a posição mudou mais do que o tempo que passou (com margem).
+        if (lastPos >= 0 && kotlin.math.abs(positionMs - lastPos) > (now - lastAt) + 2_000) graceUntil = now + STALL_GRACE_MS
+        lastPos = positionMs; lastAt = now
+        if (!started || !waiting) { since = 0L; return false }
+        if (since == 0L) since = maxOf(now, graceUntil)
+        if (now - since >= STALL_MS) { since = 0L; return true }
+        return false
+    }
+
+    /** Para quem não vê a posição a mudar (salto pedido pelo próprio ecrã). */
+    fun seeked(now: Long) { graceUntil = now + STALL_GRACE_MS; since = 0L }
+}
 
 /**
  * A transmitir ou no VLC (o vídeo vem do servidor da rede local): lê ~60 s à frente
@@ -176,7 +208,7 @@ fun rememberStreamGuard(
         var fill = -1.0               // segundos de vídeo que chegam por segundo
         var lastSaved = 0L
         var pausedByUs = false
-        var stalledSince = 0L
+        val stall = StallDetector()
         while (true) {
             delay(500)
             val duration = p.duration
@@ -228,10 +260,7 @@ fun rememberStreamGuard(
                 continue
             }
             if (state.coolingDown || !p.playWhenReady) continue
-            val rebuffering = wasReady && p.playbackState == Player.STATE_BUFFERING
-            if (rebuffering) { if (stalledSince == 0L) stalledSince = now } else stalledSince = 0L
-            if (stalledSince > 0 && now - stalledSince >= STALL_MS) {
-                stalledSince = 0L
+            if (stall.update(now, pos, waiting = p.playbackState == Player.STATE_BUFFERING, playing = wasReady)) {
                 stalls++
                 pausedByUs = true
                 p.pause()

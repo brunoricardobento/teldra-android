@@ -205,15 +205,18 @@ fun VlcVideoPlayer(
     if (isActivePage) VideoCastScreenEffect()
 
     LaunchedEffect(Unit) {
+        val stall = com.drdisagree.teledrive.core.video.StallDetector()
         var prefetchJob: kotlinx.coroutines.Job? = null
         while (true) {
             playing = player.isPlaying
             position = player.time.coerceAtLeast(0)
             length = player.length.coerceAtLeast(0)
-            val since = vlcBufferingSince
-            if (!guard.loading && everPlayed && since > 0 && System.currentTimeMillis() - since >= com.drdisagree.teledrive.core.video.STALL_MS &&
-                !guard.coolingDown && !ended && length > 0
-            ) {
+            // O VLC continua «a tocar» enquanto espera por dados: o sinal é o Buffering < 100 %.
+            val stalled = !guard.loading && stall.update(
+                System.currentTimeMillis(), position,
+                waiting = vlcBufferingSince > 0 && !ended, playing = everPlayed,
+            )
+            if (stalled && !guard.coolingDown && length > 0) {
                 vlcBufferingSince = 0L
                 player.pause()
                 guard.loading = true
