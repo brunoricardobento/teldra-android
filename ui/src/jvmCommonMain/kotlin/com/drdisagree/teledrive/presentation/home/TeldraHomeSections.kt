@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
@@ -142,8 +141,7 @@ private fun DiskCard(
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(badge).padding(horizontal = 8.dp, vertical = 2.dp)
             )
-            Spacer(Modifier.width(8.dp))
-            Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
             // ✓ = disco ativo (entra na Galeria e na Música); tocar liga/desliga.
             val label = stringResource(if (active) Res.string.teldra_disk_active else Res.string.teldra_disk_off)
             Box(
@@ -160,8 +158,10 @@ private fun DiskCard(
                 if (active) Icon(Icons.Filled.Check, contentDescription = label, tint = Color.White, modifier = Modifier.size(16.dp))
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (subtitle != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(2.dp))
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
