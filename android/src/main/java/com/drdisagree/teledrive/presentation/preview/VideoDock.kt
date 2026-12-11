@@ -33,12 +33,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -73,36 +75,70 @@ import org.koin.compose.viewmodel.koinViewModel
 object VideoDock {
     class Session(val id: Int, val route: Route.Preview, val nav: NavHostController)
 
-    var session by mutableStateOf<Session?>(null)
-        private set
-    var docked by mutableStateOf(false)
+    /**
+     * Leitores abertos, por ordem (o último fica por cima). No máximo dois: o vídeo
+     * encolhido no canto e o que se abriu por cima dele (uma foto, um documento…).
+     */
+    var sessions by mutableStateOf<List<Session>>(emptyList())
         private set
 
-    /** A página à vista no leitor é um vídeo (Voltar encolhe em vez de fechar). */
-    var videoShowing by mutableStateOf(false)
+    /** O leitor que está encolhido na janela do canto (se houver). */
+    var dockedId by mutableStateOf<Int?>(null)
+        private set
 
+    private val videoPages = mutableStateMapOf<Int, Boolean>()
     private var nextId = 0
 
+    val session: Session? get() = sessions.lastOrNull()
+    val docked: Boolean get() = dockedId != null
+
     fun open(route: Route.Preview, nav: NavHostController) {
-        videoShowing = false
-        docked = false
-        session = Session(++nextId, route, nav)
+        // Fica só o vídeo do canto (continua a tocar); o resto dá lugar ao novo.
+        val keep = sessions.filter { it.id == dockedId }
+        sessions.filterNot { it in keep }.forEach { videoPages.remove(it.id) }
+        sessions = keep + Session(++nextId, route, nav)
     }
 
-    fun back() = if (videoShowing && session != null) dock() else close()
-    fun dock() { if (session != null) docked = true }
-    fun expand() { docked = false }
-    fun close() {
-        session = null
-        docked = false
-        videoShowing = false
+    /** A página à vista em [id] é um vídeo; um vídeo novo substitui o do canto. */
+    fun setVideoShowing(id: Int, video: Boolean) {
+        videoPages[id] = video
+        val d = dockedId
+        if (video && d != null && d != id && sessions.any { it.id == id }) close(d)
     }
+
+    fun back(id: Int) = if (videoPages[id] == true) dock(id) else close(id)
+
+    fun dock(id: Int) {
+        if (sessions.none { it.id == id }) return
+        dockedId?.takeIf { it != id }?.let(::close)
+        dockedId = id
+    }
+
+    /** Ecrã inteiro: o vídeo do canto volta a ocupar tudo (o que estava por cima fecha). */
+    fun expand() {
+        val d = dockedId ?: return
+        sessions.filter { it.id != d }.forEach { videoPages.remove(it.id) }
+        sessions = sessions.filter { it.id == d }
+        dockedId = null
+    }
+
+    fun close(id: Int) {
+        sessions = sessions.filter { it.id != id }
+        videoPages.remove(id)
+        if (dockedId == id) dockedId = null
+    }
+
+    /** Fecha o vídeo do canto (por exemplo, quando começa a tocar música). */
+    fun closeDocked() { dockedId?.let(::close) }
 
     /** Liga o atalho: na app Android, abrir um ficheiro passa por aqui. */
     fun install() {
         PreviewOverlayRouter.open = { route, nav -> open(route, nav); true }
     }
 }
+
+/** O leitor (sessão) em que se está, para o Voltar e os botões da janela do canto. */
+val LocalDockSession = staticCompositionLocalOf { -1 }
 
 /** O leitor está encolhido na janela do canto. */
 val LocalVideoDocked = staticCompositionLocalOf { false }
@@ -129,54 +165,73 @@ private fun Route.Preview.toArgs(): Bundle = Bundle().apply {
 @Composable
 fun VideoDockHost() {
     LaunchedEffect(Unit) { VideoDock.install() }
-    val session = VideoDock.session ?: return
+    // Vídeo e música não tocam ao mesmo tempo: se a música começar, o vídeo do canto fecha.
+    val music = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
+    val musicState by music.state.collectAsStateWithLifecycle()
+    LaunchedEffect(musicState.isPlaying) { if (musicState.isPlaying) VideoDock.closeDocked() }
+    val sessions = VideoDock.sessions
+    if (sessions.isEmpty()) return
     val inSystemPip by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()
-    key(session.id) {
-        val owner = remember { DockOwner() }
-        DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
-        val registryOwner = LocalActivity.current as ComponentActivity
-        val extras = remember(owner) {
-            MutableCreationExtras().apply {
-                set(SAVED_STATE_REGISTRY_OWNER_KEY, registryOwner)
-                set(VIEW_MODEL_STORE_OWNER_KEY, owner)
-                set(DEFAULT_ARGS_KEY, session.route.toArgs())
-            }
-        }
-        val viewModel = koinViewModel<com.drdisagree.teledrive.presentation.preview.PreviewViewModel>(
-            viewModelStoreOwner = owner,
-            key = "teldra-preview-${session.id}",
-            extras = extras,
-        )
-        val docked = VideoDock.docked && !inSystemPip
-        BackHandler(enabled = !VideoDock.docked) { VideoDock.back() }
+    val top = sessions.lastOrNull { it.id != VideoDock.dockedId }
+    BackHandler(enabled = top != null) { top?.let { VideoDock.back(it.id) } }
+    // O leitor fica fora do tema da app: aplica-se aqui o tema escuro do Teldra.
+    com.drdisagree.teledrive.presentation.theme.TeleDriveTheme(darkTheme = true) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val miniWidth = min(maxWidth * 0.55f, 300.dp)
-            val stage = if (docked) {
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(end = 10.dp, bottom = BottomBarHeight + 10.dp)
-                    .size(miniWidth, miniWidth * 9f / 16f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black)
-            } else {
-                Modifier.fillMaxSize()
-            }
-            // A mesma árvore nos dois tamanhos: o vídeo continua sem recomeçar.
-            Box(stage) {
-                CompositionLocalProvider(LocalVideoDocked provides docked) {
-                    PreviewScreen(
-                        onBack = VideoDock::back,
-                        onClose = VideoDock::close,
-                        onEditNote = { fileId, title ->
-                            VideoDock.close()
-                            session.nav.navigate(Route.NoteEditor(fileId = fileId, title = title))
-                        },
-                        viewModel = viewModel,
-                    )
+            for (session in sessions) {
+                key(session.id) {
+                    val isDocked = VideoDock.dockedId == session.id
+                    val docked = isDocked && !inSystemPip
+                    // Na janela do sistema só se vê o vídeo.
+                    val hidden = inSystemPip && VideoDock.dockedId != null && !isDocked
+                    val stage = when {
+                        docked -> Modifier
+                            .align(Alignment.BottomEnd)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(end = 10.dp, bottom = BottomBarHeight + 10.dp)
+                            .size(miniWidth, miniWidth * 9f / 16f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.Black)
+                        hidden -> Modifier.fillMaxSize().graphicsLayer { alpha = 0f }
+                        else -> Modifier.fillMaxSize()
+                    }
+                    // A mesma árvore nos dois tamanhos: o vídeo continua sem recomeçar.
+                    Box(stage) {
+                        DockSessionContent(session, docked)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DockSessionContent(session: VideoDock.Session, docked: Boolean) {
+    val owner = remember { DockOwner() }
+    DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+    val registryOwner = LocalActivity.current as ComponentActivity
+    val extras = remember(owner) {
+        MutableCreationExtras().apply {
+            set(SAVED_STATE_REGISTRY_OWNER_KEY, registryOwner)
+            set(VIEW_MODEL_STORE_OWNER_KEY, owner)
+            set(DEFAULT_ARGS_KEY, session.route.toArgs())
+        }
+    }
+    val viewModel = koinViewModel<com.drdisagree.teledrive.presentation.preview.PreviewViewModel>(
+        viewModelStoreOwner = owner,
+        key = "teldra-preview-${session.id}",
+        extras = extras,
+    )
+    CompositionLocalProvider(LocalVideoDocked provides docked, LocalDockSession provides session.id) {
+        PreviewScreen(
+            onBack = { VideoDock.back(session.id) },
+            onClose = { VideoDock.close(session.id) },
+            onEditNote = { fileId, title ->
+                VideoDock.close(session.id)
+                session.nav.navigate(Route.NoteEditor(fileId = fileId, title = title))
+            },
+            viewModel = viewModel,
+        )
     }
 }
 
@@ -207,7 +262,8 @@ fun BoxScope.DockedVideoControls(playing: Boolean, onTogglePlay: () -> Unit) {
                     tint = Color.White,
                 )
             }
-            IconButton(onClick = VideoDock::close, modifier = Modifier.align(Alignment.TopEnd)) {
+            val sessionId = LocalDockSession.current
+            IconButton(onClick = { VideoDock.close(sessionId) }, modifier = Modifier.align(Alignment.TopEnd)) {
                 Icon(Icons.Filled.Close, contentDescription = musicString(R.string.video_dock_close), tint = Color.White)
             }
             IconButton(onClick = VideoDock::expand, modifier = Modifier.align(Alignment.Center).size(56.dp)) {

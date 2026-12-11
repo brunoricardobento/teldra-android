@@ -287,7 +287,8 @@ fun PreviewScreen(
     val chromeShown = (chromeVisible || !immersive) && !inPipMode && !docked
     // Voltar com um vídeo à vista encolhe-o para o canto (como no YouTube).
     val isVideoPage = currentFile.category == FileCategory.VIDEO
-    SideEffect { VideoDock.videoShowing = isVideoPage }
+    val dockSession = LocalDockSession.current
+    LaunchedEffect(dockSession, isVideoPage) { if (dockSession >= 0) VideoDock.setVideoShowing(dockSession, isVideoPage) }
 
     val view = LocalView.current
     val activity = LocalActivity.current

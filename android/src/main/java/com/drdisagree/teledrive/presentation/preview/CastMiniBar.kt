@@ -42,7 +42,7 @@ import com.google.android.gms.cast.framework.CastContext
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 
-private class CastNow(val device: String, val title: String, val playing: Boolean, val music: Boolean)
+private class CastNow(val device: String, val title: String, val playing: Boolean, val music: Boolean, val photo: Boolean = false)
 
 /**
  * Fechar o leitor de vídeo ou de fotos não para a TV: enquanto o Chromecast estiver
@@ -72,6 +72,7 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
                     info.metadata?.getString(MediaMetadata.KEY_TITLE).orEmpty(),
                     client.playerState == MediaStatus.PLAYER_STATE_PLAYING || client.playerState == MediaStatus.PLAYER_STATE_BUFFERING,
                     music = type != MediaMetadata.MEDIA_TYPE_MOVIE && type != MediaMetadata.MEDIA_TYPE_PHOTO,
+                    photo = type == MediaMetadata.MEDIA_TYPE_PHOTO,
                 )
             } else null
             delay(1000)
@@ -96,11 +97,14 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
             Text(musicString(R.string.video_casting_to, cast.device), color = TeldraColors.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val client = castContext.sessionManager.currentCastSession?.remoteMediaClient
-        TeldraButton(onClick = { client?.togglePlayback() }, kind = TeldraButtonKind.PLAY) {
-            Icon(if (cast.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = musicString(if (cast.playing) R.string.music_pause else R.string.music_play), modifier = Modifier.size(20.dp))
+        // Fotos: sem Tocar/Pausa (não fazem sentido), só parar a transmissão.
+        if (!cast.photo) {
+            TeldraButton(onClick = { client?.togglePlayback() }, kind = TeldraButtonKind.PLAY) {
+                Icon(if (cast.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = musicString(if (cast.playing) R.string.music_pause else R.string.music_play), modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(6.dp))
         }
-        Spacer(Modifier.width(6.dp))
         TeldraButton(onClick = { runCatching { castContext.sessionManager.endCurrentSession(true) }; now = null }, kind = TeldraButtonKind.STOP) {
             Icon(Icons.Filled.Stop, contentDescription = musicString(R.string.video_stop_casting), modifier = Modifier.size(20.dp))
         }

@@ -143,6 +143,7 @@ fun MediaPlayer(
 ) {
     val context = LocalContext.current
     val docked = LocalVideoDocked.current
+    val dockSession = LocalDockSession.current
     // Vídeo e música não tocam ao mesmo tempo: ao mostrar o vídeo, a música fica em pausa.
     val musicToPause = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
     LaunchedEffect(isActivePage) { if (isActivePage) musicToPause.pause() }
@@ -637,7 +638,8 @@ fun MediaPlayer(
             PlayerGestureArea(
                 // Arrastar para baixo no meio encolhe o vídeo para a janela no canto da app.
                 onSwipeDown = if (audioOnly) null else ({
-                    if (VideoDock.session != null) VideoDock.dock()
+                    val dockId = dockSession
+                    if (dockId >= 0) VideoDock.dock(dockId)
                     else {
                         val host = activity
                         if (host == null || !pipAvailable || !pipController.enter(host)) playlistNow?.close?.invoke()

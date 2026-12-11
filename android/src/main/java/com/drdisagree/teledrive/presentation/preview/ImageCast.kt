@@ -31,6 +31,7 @@ fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
     val playHere = LocalPlayHere.current
     val context = LocalContext.current
     val server = koinInject<CastStreamServer>()
+    val music = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() } ?: return
     var session by remember { mutableStateOf(if (playHere) null else castContext.sessionManager.currentCastSession?.takeIf { it.isConnected }) }
     if (active) VideoCastScreenEffect()
@@ -54,6 +55,8 @@ fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
     LaunchedEffect(session, fileId, active) {
         val s = session ?: return@LaunchedEffect
         if (!active) return@LaunchedEffect
+        // Música a tocar: pára e larga a TV antes de a foto ir (senão a app caía).
+        music.yieldCastToScreen()
         val url = server.urlFor(fileId, name) ?: return@LaunchedEffect
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_PHOTO).apply { putString(MediaMetadata.KEY_TITLE, name) }
         val info = MediaInfo.Builder(url)

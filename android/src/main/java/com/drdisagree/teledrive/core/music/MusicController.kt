@@ -137,6 +137,20 @@ class MusicController(
         }
     }
 
+    /**
+     * Uma foto vai para a TV com a música a tocar: a música pára e o leitor de música
+     * larga o Chromecast (senão tomava a ligação e a app caía).
+     */
+    suspend fun yieldCastToScreen() {
+        val c = controller ?: return
+        if (!c.playWhenReady && !c.isPlaying) return
+        c.pause()
+        kotlinx.coroutines.delay(400)
+        // Volta a contar o ecrã aberto, agora com a música parada: o serviço larga o leitor.
+        store.videoCastScreen(false)
+        videoCastScreen(true)
+    }
+
     private fun tvShowingVideo(): Boolean = runCatching {
         @Suppress("DEPRECATION")
         val client = com.google.android.gms.cast.framework.CastContext.getSharedInstance()
