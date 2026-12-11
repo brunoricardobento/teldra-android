@@ -121,6 +121,7 @@ fun rememberVideoCast(
             override fun onSessionResumeFailed(session: CastSession, error: Int) {}
 
             fun stopped() {
+                com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context)
                 if (state.loaded) {
                     resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
                 }
@@ -194,6 +195,7 @@ fun rememberVideoCast(
         }
         pause?.invoke() ?: localPlayer?.pause()
         state.loaded = true
+        com.drdisagree.teledrive.core.music.CastKeepAliveService.start(context, session.castDevice?.friendlyName, google = true)
         // A TV não pediu nada ao telemóvel: rede local bloqueada (permissão ou router).
         delay(15_000)
         if (state.session === session && server.lastRequestAtMs < sentAt) {

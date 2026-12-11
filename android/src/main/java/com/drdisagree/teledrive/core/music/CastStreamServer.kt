@@ -36,7 +36,41 @@ import kotlinx.coroutines.runBlocking
 class CastStreamServer(
     private val fileRepository: FileRepository,
     private val dataSourceFactory: MusicDataSourceFactory,
+    private val context: android.content.Context,
 ) {
+    // A servir a TV com o ecrã bloqueado: o processador e o Wi-Fi não podem adormecer.
+    private val wake by lazy {
+        context.getSystemService(android.os.PowerManager::class.java)
+            .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "teldra:servir-tv").apply { setReferenceCounted(false) }
+    }
+    private val wifi by lazy {
+        @Suppress("DEPRECATION")
+        context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+            ?.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "teldra:servir-tv")?.apply { setReferenceCounted(false) }
+    }
+    private val serving = java.util.concurrent.atomic.AtomicInteger(0)
+    private val releaser = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "teldra-cast-locks").apply { isDaemon = true } }
+    private var releaseTask: java.util.concurrent.ScheduledFuture<*>? = null
+
+    @Synchronized private fun holdLocks() {
+        releaseTask?.cancel(false); releaseTask = null
+        runCatching { if (!wake.isHeld) wake.acquire(60 * 60 * 1000L) }
+        runCatching { wifi?.let { if (!it.isHeld) it.acquire() } }
+    }
+
+    /** Larga os locks 2 min depois do último pedido (a TV pede aos bocados, com pausas). */
+    @Synchronized private fun scheduleRelease() {
+        if (serving.get() > 0) return
+        releaseTask?.cancel(false)
+        releaseTask = releaser.schedule({
+            synchronized(this) {
+                if (serving.get() == 0) {
+                    runCatching { if (wake.isHeld) wake.release() }
+                    runCatching { wifi?.let { if (it.isHeld) it.release() } }
+                }
+            }
+        }, 2, java.util.concurrent.TimeUnit.MINUTES)
+    }
     private val token = UUID.randomUUID().toString().replace("-", "")
     private var server: ServerSocket? = null
     /** Hora do último pedido válido do recetor (para avisar quando a TV não chega ao telemóvel). */
@@ -70,7 +104,10 @@ class CastStreamServer(
     private fun accept(socket: ServerSocket) {
         while (!socket.isClosed) {
             val client = runCatching { socket.accept() }.getOrNull() ?: break
-            pool.execute { runCatching { client.use(::handle) } }
+            pool.execute {
+                serving.incrementAndGet(); holdLocks()
+                try { runCatching { client.use(::handle) } } finally { serving.decrementAndGet(); scheduleRelease() }
+            }
         }
     }
 

@@ -88,4 +88,7 @@
     <string name="video_vlc_cast">Transmitir com o VLC (converte)</string>
     <string name="video_vlc_cast_hint">O VLC converte no telemóvel o que a TV não lê (por exemplo Xvid em .avi). O telemóvel pode aquecer.</string>
     <string name="video_vlc_searching">A procurar aparelhos na rede…</string>
+    <string name="cast_keepalive_channel">Transmitir para a TV</string>
+    <string name="cast_keepalive_title">A transmitir para %1$s</string>
+    <string name="cast_keepalive_text">O Teldra continua a enviar o vídeo com o ecrã bloqueado.</string>
 </resources>

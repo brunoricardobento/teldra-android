@@ -88,4 +88,7 @@
     <string name="video_vlc_cast">Cast with VLC (converts)</string>
     <string name="video_vlc_cast_hint">VLC converts on the phone what the TV cannot play (e.g. Xvid in .avi). The phone may get warm.</string>
     <string name="video_vlc_searching">Looking for devices on the network…</string>
+    <string name="cast_keepalive_channel">Casting to the TV</string>
+    <string name="cast_keepalive_title">Casting to %1$s</string>
+    <string name="cast_keepalive_text">Teldra keeps sending the video while the screen is locked.</string>
 </resources>

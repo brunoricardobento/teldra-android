@@ -138,6 +138,12 @@ fun VlcVideoPlayer(
     }
 
     LaunchedEffect(isActivePage) { if (!isActivePage && castTarget == null) player.pause() }
+    // A transmitir pelo VLC: serviço em primeiro plano + locks, para o Android não matar a app com o ecrã bloqueado.
+    DisposableEffect(castTarget) {
+        val t = castTarget
+        if (t != null) com.drdisagree.teledrive.core.music.CastKeepAliveService.start(context, t.displayName ?: t.name)
+        onDispose { if (t != null) com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context) }
+    }
     if (isActivePage) VideoCastScreenEffect()
 
     LaunchedEffect(Unit) {
