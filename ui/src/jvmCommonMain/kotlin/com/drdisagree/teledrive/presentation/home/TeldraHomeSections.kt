@@ -86,7 +86,7 @@ internal fun TeldraDisksAndTypes(
                         DiskCard(
                             name = ch.displayName,
                             color = com.drdisagree.teledrive.presentation.components.TelegramDiskColor,
-                            active = ch.isActive && prefs.diskTelegramActive,
+                            active = if (ch.isActive) prefs.diskTelegramActive else ch.chatId in prefs.extraActiveChats,
                             fraction = null,
                             detail = com.drdisagree.teledrive.presentation.common.Formatters.bytes(ch.storedBytes) + " · " + noLimit,
                             onOpen = {
@@ -95,8 +95,8 @@ internal fun TeldraDisksAndTypes(
                             },
                             onToggle = {
                                 scope.launch {
-                                    if (ch.isActive) settings.update { it.copy(diskTelegramActive = !it.diskTelegramActive) }
-                                    else { settings.update { it.copy(diskTelegramActive = true) }; channelRepo.switchTo(ch.chatId) }
+                                    val on = if (ch.isActive) prefs.diskTelegramActive else ch.chatId in prefs.extraActiveChats
+                                    channelRepo.setShown(ch.chatId, !on)
                                 }
                             },
                             modifier = m

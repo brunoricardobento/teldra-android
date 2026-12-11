@@ -42,6 +42,8 @@ data class UserPreferences(
     val galleryVideoViewMode: ViewMode = ViewMode.LIST,
     /** Teldra: discos ativos (como no painel do PC): T: Telegram e G: Google Drive. */
     val diskTelegramActive: Boolean = true,
+    /** Teldra: outros discos Telegram ativos ao mesmo tempo (o conteúdo junta-se na Galeria e na Música). */
+    val extraActiveChats: Set<Long> = emptySet(),
     val diskDriveActive: Boolean = true,
     val albumGridSize: Int = 3,
     val layoutDensity: LayoutDensity = LayoutDensity.COMFORTABLE,

@@ -127,6 +127,7 @@ class SettingsRepositoryImpl(
             gridSize = this[PreferenceKeys.GRID_SIZE] ?: defaults.gridSize,
             galleryVideoViewMode = enumOrDefault(this[PreferenceKeys.GALLERY_VIDEO_VIEW_MODE], defaults.galleryVideoViewMode),
             diskTelegramActive = this[PreferenceKeys.DISK_TELEGRAM_ACTIVE] ?: defaults.diskTelegramActive,
+            extraActiveChats = this[PreferenceKeys.EXTRA_ACTIVE_CHATS]?.mapNotNull { it.toLongOrNull() }?.toSet() ?: defaults.extraActiveChats,
             diskDriveActive = this[PreferenceKeys.DISK_DRIVE_ACTIVE] ?: defaults.diskDriveActive,
             albumGridSize = this[PreferenceKeys.ALBUM_GRID_SIZE] ?: defaults.albumGridSize,
             layoutDensity = enumOrDefault(
@@ -228,6 +229,7 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.GALLERY_GRID_SIZE] = prefs.galleryGridSize
         this[PreferenceKeys.GALLERY_VIDEO_VIEW_MODE] = prefs.galleryVideoViewMode.name
         this[PreferenceKeys.DISK_TELEGRAM_ACTIVE] = prefs.diskTelegramActive
+        this[PreferenceKeys.EXTRA_ACTIVE_CHATS] = prefs.extraActiveChats.map { it.toString() }.toSet()
         this[PreferenceKeys.DISK_DRIVE_ACTIVE] = prefs.diskDriveActive
         this[PreferenceKeys.GRID_SIZE] = prefs.gridSize
         this[PreferenceKeys.ALBUM_GRID_SIZE] = prefs.albumGridSize

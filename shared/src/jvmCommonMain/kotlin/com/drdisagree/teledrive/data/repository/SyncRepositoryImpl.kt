@@ -91,7 +91,19 @@ class SyncRepositoryImpl(
 
     override suspend fun syncOnStart(): AppResult<SyncStats> {
         fileDao.repairBackedUpStates()
-        return runSync(incremental = fileDao.fileCount(activeChannel.id()) > 0)
+        return runSync(incremental = fileDao.fileCount(activeChannel.id()) > 0).also {
+            // Teldra: os outros discos ligados ao mesmo tempo também ficam em dia.
+            val prefs = settingsRepository.preferences.first()
+            prefs.extraActiveChats.filter { it != prefs.storageChatId }.forEach { extra ->
+                runCatching { syncChannel(extra) }
+            }
+        }
+    }
+
+    override suspend fun syncChannel(chatId: Long): AppResult<SyncStats> {
+        val main = settingsRepository.preferences.first().storageChatId
+        if (chatId == main) return incrementalSync()
+        return runSync(incremental = fileDao.fileCount(chatId) > 0, quiet = false, only = chatId)
     }
 
     override suspend fun catchUpWithRemote(): AppResult<SyncStats>? {
@@ -103,7 +115,8 @@ class SyncRepositoryImpl(
 
     private suspend fun runSync(
         incremental: Boolean,
-        quiet: Boolean = false
+        quiet: Boolean = false,
+        only: Long? = null
     ): AppResult<SyncStats> =
         syncMutex.withLock {
             if (!quiet) {
@@ -111,8 +124,8 @@ class SyncRepositoryImpl(
                 _indexedSoFar.value = 0
             }
             try {
-                doSync(incremental, quiet).also { result ->
-                    if (!incremental && result is AppResult.Success) {
+                doSync(incremental, quiet, only).also { result ->
+                    if (only == null && !incremental && result is AppResult.Success) {
                         lastFullSyncAt = System.currentTimeMillis()
                     }
                 }
@@ -134,18 +147,29 @@ class SyncRepositoryImpl(
 
     private suspend fun doSync(
         incremental: Boolean,
-        quiet: Boolean
+        quiet: Boolean,
+        only: Long? = null
     ): AppResult<SyncStats> {
-        val prefs = settingsRepository.preferences.first()
-        val chatId = telegramClient.ensureStorageChat(prefs.storageChatId)
-        channelOwnership.claimUnowned(chatId)
-        if (chatId != prefs.storageChatId) {
-            prefs.storageChatId?.let { previous -> forgetChat(previous) }
-            settingsRepository.update { it.copy(storageChatId = chatId) }
+        val chatId = if (only != null) {
+            // Teldra: outro disco ligado ao mesmo tempo; o principal não muda (e os
+            // ficheiros só do telemóvel continuam do principal).
+            only
+        } else {
+            val prefs = settingsRepository.preferences.first()
+            telegramClient.ensureStorageChat(prefs.storageChatId).also { resolved ->
+                channelOwnership.claimUnowned(resolved)
+                if (resolved != prefs.storageChatId) {
+                    prefs.storageChatId?.let { previous -> forgetChat(previous) }
+                    settingsRepository.update { it.copy(storageChatId = resolved) }
+                }
+            }
         }
 
         var fromSnapshot = 0
-        if (!incremental) {
+        if (only != null && !incremental && fileDao.fileCount(chatId) == 0) {
+            fromSnapshot = applySnapshot(chatId, quiet)
+        }
+        if (only == null && !incremental) {
             if (folderDao.pendingPublishCount() > 0) publishScheduler.kick()
             runCatching { folderStateSynchronizer.pull() }
                 .onFailure { SafeLog.w(TAG, "Folder state pull failed", it) }
@@ -230,7 +254,7 @@ class SyncRepositoryImpl(
             chatId, seenMessageIds, mappedBeforeScan, inserted, updated, locked,
             partial = incremental
         )
-        if (!incremental) {
+        if (only == null && !incremental) {
             runCatching { indexSnapshot.refresh(chatId, channelDocuments, snapshots) }
                 .onFailure { SafeLog.w(TAG, "Index snapshot refresh failed", it) }
         }

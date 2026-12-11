@@ -59,15 +59,10 @@ fun DiskChipsRow(modifier: Modifier = Modifier) {
         modifier = modifier.horizontalScroll(rememberScrollState())
     ) {
         list.forEach { ch ->
-            val on = ch.isActive && prefs.diskTelegramActive
+            // Vários discos Telegram podem estar ligados ao mesmo tempo (pedido do Bruno).
+            val on = if (ch.isActive) prefs.diskTelegramActive else ch.chatId in prefs.extraActiveChats
             DiskChip(ch.displayName, on, TelegramDiskColor) {
-                scope.launch {
-                    if (ch.isActive) settings.update { it.copy(diskTelegramActive = !it.diskTelegramActive) }
-                    else {
-                        settings.update { it.copy(diskTelegramActive = true) }
-                        channels.switchTo(ch.chatId)
-                    }
-                }
+                scope.launch { channels.setShown(ch.chatId, !on) }
             }
         }
         if (driveOn) {

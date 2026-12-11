@@ -163,9 +163,8 @@ class GalleryViewModel(
         .distinctUntilChanged()
 
     val pagedMedia: Flow<PagingData<GalleryListItem>> = combine(spec, telegramActive, monthMode) { a, b, c -> Triple(a, b, c) }
-        .flatMapLatest { (current, active, months) ->
+        .flatMapLatest { (current, _, months) ->
             when {
-                !active && !isAlbumView -> flowOf(PagingData.empty())
                 months && current.isDated() -> pagedByMonth(current)
                 else -> pagedItems(current)
             }
@@ -262,9 +261,8 @@ class GalleryViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GalleryUiState())
 
     val days: StateFlow<List<GalleryDay>> = combine(spec, telegramActive, monthMode) { a, b, c -> Triple(a, b, c) }
-        .flatMapLatest { (current, active, months) ->
+        .flatMapLatest { (current, _, months) ->
             when {
-                !active && !isAlbumView -> flowOf(emptyList())
                 !current.isDated() -> flowOf(emptyList())
                 months -> fileRepository.galleryDays(current).map { list ->
                     // Por meses: um cabeçalho por mês, com a soma das fotos desse mês.

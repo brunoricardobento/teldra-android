@@ -168,7 +168,17 @@ class ChannelRepositoryImpl(
         if (current == chatId) return AppResult.Success(Unit)
 
         val known = channelDao.byId(chatId) ?: return AppResult.Failure(AppError.NotFound)
-        settingsRepository.update { it.copy(storageChatId = chatId) }
+        // Teldra: o disco que era o principal continua ligado (ou desligado) como estava,
+        // e o novo principal fica ligado.
+        settingsRepository.update { p ->
+            val oldMain = p.storageChatId
+            p.copy(
+                storageChatId = chatId,
+                diskTelegramActive = true,
+                extraActiveChats = (p.extraActiveChats - chatId)
+                    .let { if (oldMain != null && p.diskTelegramActive) it + oldMain else it - (oldMain ?: chatId) },
+            )
+        }
         channelDao.touch(chatId, System.currentTimeMillis())
         channelOwnership.claimUnowned(chatId)
         seedDefaultsOnce(chatId)
@@ -184,6 +194,24 @@ class ChannelRepositoryImpl(
             SafeLog.d(TAG, "Switched to an already indexed drive")
             AppResult.Success(Unit)
         }.also { if (known.lastOpenedAt == 0L) syncRepository.incrementalSync() }
+    }
+
+    override suspend fun setShown(chatId: Long, shown: Boolean): AppResult<Unit> {
+        val prefs = settingsRepository.preferences.first()
+        if (chatId == prefs.storageChatId) {
+            settingsRepository.update { it.copy(diskTelegramActive = shown) }
+            return AppResult.Success(Unit)
+        }
+        channelDao.byId(chatId) ?: return AppResult.Failure(AppError.NotFound)
+        settingsRepository.update {
+            it.copy(extraActiveChats = if (shown) it.extraActiveChats + chatId else it.extraActiveChats - chatId)
+        }
+        if (!shown) return AppResult.Success(Unit)
+        seedDefaultsOnce(chatId)
+        return when (val result = syncRepository.syncChannel(chatId)) {
+            is AppResult.Failure -> AppResult.Failure(result.error)
+            else -> AppResult.Success(Unit)
+        }
     }
 
     override suspend fun rename(chatId: Long, label: String): AppResult<Unit> = runTelegram {

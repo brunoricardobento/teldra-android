@@ -105,7 +105,15 @@ object FileQueryBuilder {
         val trees = mutableListOf<String>()
 
         val chatId = spec.chatId
-        if (chatId != null) {
+        val chatIds = spec.chatIds
+        if (chatIds != null) {
+            if (chatIds.isEmpty()) {
+                where.append(" AND 0")
+            } else {
+                where.append(" AND chatId IN (${chatIds.joinToString(",") { "?" }})")
+                args.addAll(chatIds)
+            }
+        } else if (chatId != null) {
             where.append(" AND chatId = ?")
             args.add(chatId)
         }

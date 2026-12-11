@@ -17,6 +17,12 @@ interface SyncRepository {
      */
     suspend fun fullResync(): AppResult<SyncStats>
 
+    /**
+     * Teldra: lê outro disco Telegram (ligado ao mesmo tempo que o principal) sem o tornar
+     * o principal. Por omissão não faz nada (plataformas que não o usam).
+     */
+    suspend fun syncChannel(chatId: Long): AppResult<SyncStats>? = null
+
     suspend fun incrementalSync(): AppResult<SyncStats>
 
     /** Runs on every start, so a drive that failed to index during setup does not stay empty. */

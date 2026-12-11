@@ -2,6 +2,8 @@ package com.drdisagree.teledrive.domain.model
 
 data class FileQuerySpec(
     val chatId: Long? = null,
+    /** Teldra: vários discos ao mesmo tempo (vazia = nenhum); se não for nula, manda sobre [chatId]. */
+    val chatIds: List<Long>? = null,
     val folderId: String? = null,
     val filterByFolder: Boolean = false,
     val categories: List<FileCategory> = emptyList(),

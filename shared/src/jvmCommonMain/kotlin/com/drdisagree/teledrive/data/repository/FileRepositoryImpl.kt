@@ -94,8 +94,19 @@ class FileRepositoryImpl(
         fileImporter.sweepOrphans(fileDao.allLocalPaths().toSet())
     }
 
+    /**
+     * Teldra: dentro de uma pasta manda a pasta (é de um só disco); na raiz de Ficheiros,
+     * o disco principal; nas vistas por tipo (Galeria, Música, Procurar), todos os discos
+     * Telegram ligados ao mesmo tempo.
+     */
+    private fun scoped(spec: FileQuerySpec): Flow<FileQuerySpec> = when {
+        spec.filterByFolder && spec.folderId != null -> kotlinx.coroutines.flow.flowOf(spec.copy(chatId = null, chatIds = null))
+        spec.filterByFolder -> activeChannel.observe().map { spec.copy(chatId = it, chatIds = null) }
+        else -> activeChannel.observeShown().map { spec.copy(chatIds = it) }
+    }
+
     override fun pagedFiles(spec: FileQuerySpec): Flow<PagingData<DriveFile>> =
-        activeChannel.observe().flatMapLatest { chatId ->
+        scoped(spec).flatMapLatest { scopedSpec ->
             Pager(
                 config = PagingConfig(
                     pageSize = 60,
@@ -105,14 +116,14 @@ class FileRepositoryImpl(
                 ),
                 pagingSourceFactory = {
                     OffsetRefreshPagingSource(
-                        fileDao.pagingSource(FileQueryBuilder.build(spec.copy(chatId = chatId)))
+                        fileDao.pagingSource(FileQueryBuilder.build(scopedSpec))
                     )
                 }
             ).flow.map { paging -> paging.map { it.toDomain() } }
         }
 
     override fun pagedGallery(spec: FileQuerySpec): Flow<PagingData<GalleryEntry>> =
-        activeChannel.observe().flatMapLatest { chatId ->
+        scoped(spec).flatMapLatest { scopedSpec ->
             Pager(
                 config = PagingConfig(
                     pageSize = 90,
@@ -123,7 +134,7 @@ class FileRepositoryImpl(
                 pagingSourceFactory = {
                     OffsetRefreshPagingSource(
                         fileDao.galleryPagingSource(
-                            FileQueryBuilder.buildGallery(spec.copy(chatId = chatId))
+                            FileQueryBuilder.buildGallery(scopedSpec)
                         )
                     )
                 }
@@ -136,8 +147,8 @@ class FileRepositoryImpl(
         }
 
     override fun galleryDays(spec: FileQuerySpec): Flow<List<GalleryDay>> =
-        activeChannel.observe().flatMapLatest { chatId ->
-            fileDao.observeGalleryDays(FileQueryBuilder.buildGalleryDays(spec.copy(chatId = chatId)))
+        scoped(spec).flatMapLatest { scopedSpec ->
+            fileDao.observeGalleryDays(FileQueryBuilder.buildGalleryDays(scopedSpec))
                 .map { rows -> rows.map { GalleryDay(dayStartOf(it.day), it.count) } }
         }
 
@@ -145,8 +156,8 @@ class FileRepositoryImpl(
         LocalDate.parse(day).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     override fun observeFiles(spec: FileQuerySpec): Flow<List<DriveFile>> =
-        activeChannel.observe().flatMapLatest { chatId ->
-            fileDao.observeList(FileQueryBuilder.build(spec.copy(chatId = chatId)))
+        scoped(spec).flatMapLatest { scopedSpec ->
+            fileDao.observeList(FileQueryBuilder.build(scopedSpec))
                 .map { list -> list.map { it.toDomain() } }
         }
 

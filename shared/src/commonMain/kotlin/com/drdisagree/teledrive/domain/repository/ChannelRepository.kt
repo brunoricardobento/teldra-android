@@ -22,6 +22,13 @@ interface ChannelRepository {
     /** [index] false lets onboarding defer indexing to the pass it runs at the end of setup. */
     suspend fun switchTo(chatId: Long, index: Boolean = true): AppResult<Unit>
 
+    /**
+     * Teldra: liga ou desliga um disco Telegram nas vistas por tipo (Galeria, Música,
+     * Procurar). Vários podem estar ligados ao mesmo tempo; o principal continua a ser
+     * o dos envios. Ligar um disco ainda não lido lê-o primeiro.
+     */
+    suspend fun setShown(chatId: Long, shown: Boolean): AppResult<Unit> = AppResult.Success(Unit)
+
     suspend fun rename(chatId: Long, label: String): AppResult<Unit>
 
     suspend fun setPhoto(chatId: Long, imagePath: String?): AppResult<Unit>
