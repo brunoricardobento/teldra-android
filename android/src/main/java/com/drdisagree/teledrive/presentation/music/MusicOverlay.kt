@@ -121,8 +121,14 @@ fun MusicOverlay(content: @Composable () -> Unit) {
                 enter = slideInVertically { it },
                 exit = slideOutVertically { it },
             ) {
-                BackHandler { music.setExpanded(false) }
-                NowPlayingScreen(state = state, music = music, onClose = { music.setExpanded(false) })
+                // Regra do Bruno (igual no PC): a tocar, fechar minimiza para o minileitor;
+                // em pausa, fechar fecha a música (a sessão fica gravada para «Retomar»).
+                val close = {
+                    if (!state.isPlaying) music.stop()
+                    music.setExpanded(false)
+                }
+                BackHandler { close() }
+                NowPlayingScreen(state = state, music = music, onClose = close)
             }
         }
     }
