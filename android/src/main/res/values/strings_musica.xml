@@ -119,4 +119,8 @@
     <string name="video_stream_ok">OK</string>
     <string name="video_stream_heavy_title">Heavy video for your connection</string>
     <string name="video_stream_heavy_text">It had to stop to load. In Teldra on the PC, «Convert to MP4» makes a light version once, which then plays without pauses.</string>
+    <string name="video_stream_codec">Exact codec: %1$s</string>
+    <string name="video_stream_estimate">Estimated MP4: ≈ %1$s (original: %2$s)</string>
+    <string name="video_stream_bigger_codec">The MP4 will be larger: the original codec compresses better than H.264, which is what the Chromecast plays. On the phone and the PC, the original is fine.</string>
+    <string name="video_stream_bigger">The MP4 will be larger than the original: H.264 needs more space for the same quality.</string>
 </resources>

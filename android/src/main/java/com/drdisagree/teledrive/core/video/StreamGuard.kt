@@ -33,6 +33,9 @@ class StreamGuardState {
     /** Aviso antes de começar: (MB/s precisos, MB/s medidos). */
     var warning by mutableStateOf<Pair<Float, Float>?>(null)
     var suggestLight by mutableStateOf(false)
+    /** Na sugestão: codec exato («HEVC (H.265) · 10 bits · 1080p · MKV») e MP4 estimado. */
+    var heavyFormat by mutableStateOf<String?>(null)
+    var heavyEstimate by mutableStateOf<VideoEstimate?>(null)
     internal var disabled = false
     internal var resumeNow: (() -> Unit)? = null
 
@@ -64,6 +67,51 @@ object StreamSpeed {
     }
 }
 
+/** Tamanho aproximado do MP4 (H.264) feito no Teldra do PC; mesma conta do PC (conversao-video.js). */
+data class VideoEstimate(val bytes: Long, val original: Long, val bigger: Boolean, val compressesBetter: Boolean)
+
+object VideoFormatInfo {
+    private val NAMES = mapOf(
+        "hevc" to "HEVC (H.265)", "avc" to "H.264", "av01" to "AV1", "x-vnd.on2.vp9" to "VP9", "x-vnd.on2.vp8" to "VP8",
+        "mp4v-es" to "Xvid/DivX", "mpeg2" to "MPEG-2", "3gpp" to "H.263", "wvc1" to "VC-1", "x-ms-wmv" to "WMV",
+    )
+    private val FACTOR = mapOf("hevc" to 1.25, "av01" to 1.4, "x-vnd.on2.vp9" to 1.2, "mp4v-es" to 0.85, "mpeg2" to 0.6, "3gpp" to 0.9, "wvc1" to 0.9, "x-ms-wmv" to 0.9)
+    private val AUDIO_BPS = mapOf("mp4a-latm" to 160e3, "mpeg" to 192e3, "opus" to 128e3, "vorbis" to 160e3, "ac3" to 448e3, "eac3" to 640e3, "vnd.dts" to 1509e3, "true-hd" to 3000e3, "flac" to 900e3)
+    private val BETTER = setOf("hevc", "av01", "x-vnd.on2.vp9")
+
+    private fun key(mime: String?) = mime?.substringAfter('/')?.lowercase().orEmpty()
+
+    fun describe(player: Player, fileName: String): String? {
+        val exo = player as? androidx.media3.exoplayer.ExoPlayer ?: return null
+        val v = exo.videoFormat ?: return null
+        val k = key(v.sampleMimeType)
+        val parts = mutableListOf(NAMES[k] ?: k.uppercase().ifEmpty { "?" })
+        val bits = v.colorInfo?.lumaBitdepth ?: androidx.media3.common.Format.NO_VALUE
+        if (bits != androidx.media3.common.Format.NO_VALUE && bits != 8) parts += "$bits bits"
+        if (v.height > 0) parts += if (v.height >= 2000) "4K" else "${v.height}p"
+        fileName.substringAfterLast('.', "").takeIf { it.isNotEmpty() && it.length <= 5 }?.let { parts += it.uppercase() }
+        return parts.joinToString(" · ")
+    }
+
+    fun estimate(player: Player, sizeBytes: Long): VideoEstimate? {
+        val exo = player as? androidx.media3.exoplayer.ExoPlayer ?: return null
+        val v = exo.videoFormat ?: return null
+        val d = exo.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.div(1000.0) ?: return null
+        if (sizeBytes <= 0) return null
+        val k = key(v.sampleMimeType)
+        val a = key(exo.audioFormat?.sampleMimeType)
+        val audioOrig = if (a.isEmpty()) 0.0 else AUDIO_BPS[a] ?: 192e3
+        val total = sizeBytes * 8 / d
+        val imageOrig = maxOf(total * 0.3, total - audioOrig)
+        val h = if (v.height > 0) v.height else 1080
+        val cap = when { h <= 480 -> 2.5e6; h <= 720 -> 5e6; h <= 1080 -> 9e6; h <= 1440 -> 16e6; else -> 30e6 }
+        val image = minOf(imageOrig * (FACTOR[k] ?: 1.0), maxOf(cap, imageOrig))
+        val audio = when { a.isEmpty() -> 0.0; a == "mp4a-latm" || a == "mpeg" -> AUDIO_BPS[a]!!; else -> 192e3 }
+        val bytes = ((image + audio) * d / 8 * 1.01).toLong()
+        return VideoEstimate(bytes, sizeBytes, bytes > sizeBytes * 1.05, k in BETTER)
+    }
+}
+
 private const val TARGET_MS = 60_000L
 private const val SHORT_TARGET_MS = 12_000L
 private const val LOW_MS = 6_000L
@@ -72,6 +120,7 @@ private const val LOW_MS = 6_000L
 fun rememberStreamGuard(
     player: Player?,
     fileId: String,
+    fileName: String,
     sizeBytes: Long,
     streamed: Boolean,
     active: Boolean,
@@ -156,7 +205,11 @@ fun rememberStreamGuard(
                 p.pause()
                 state.percent = (ahead * 100 / target).toInt().coerceIn(0, 100)
                 state.loading = true
-                if (stalls >= 2 && StreamSpeed.firstSuggestion(context, fileId)) state.suggestLight = true
+                if (stalls >= 2 && StreamSpeed.firstSuggestion(context, fileId)) {
+                    state.heavyFormat = runCatching { VideoFormatInfo.describe(p, fileName) }.getOrNull()
+                    state.heavyEstimate = runCatching { VideoFormatInfo.estimate(p, sizeBytes) }.getOrNull()
+                    state.suggestLight = true
+                }
             }
         }
     }

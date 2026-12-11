@@ -323,6 +323,7 @@ fun MediaPlayer(
     val streamGuard = com.drdisagree.teledrive.core.video.rememberStreamGuard(
         player = player,
         fileId = fileId,
+        fileName = title,
         sizeBytes = sizeBytes,
         streamed = content is PreviewContent.StreamedMedia,
         active = isActivePage,
@@ -916,7 +917,29 @@ private fun StreamGuardOverlay(guard: com.drdisagree.teledrive.core.video.Stream
                     }
                 },
                 title = { Text(musicString(R.string.video_stream_heavy_title)) },
-                text = { Text(musicString(R.string.video_stream_heavy_text)) },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        Text(musicString(R.string.video_stream_heavy_text))
+                        guard.heavyFormat?.let {
+                            Text(musicString(R.string.video_stream_codec, it), modifier = Modifier.padding(top = 10.dp))
+                        }
+                        guard.heavyEstimate?.let { e ->
+                            Text(
+                                musicString(
+                                    R.string.video_stream_estimate,
+                                    android.text.format.Formatter.formatShortFileSize(LocalContext.current, e.bytes),
+                                    android.text.format.Formatter.formatShortFileSize(LocalContext.current, e.original)
+                                ),
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                            if (e.bigger) Text(
+                                musicString(if (e.compressesBetter) R.string.video_stream_bigger_codec else R.string.video_stream_bigger),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
+                    }
+                },
             )
         }
     }

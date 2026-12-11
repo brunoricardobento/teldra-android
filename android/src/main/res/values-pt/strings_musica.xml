@@ -119,4 +119,8 @@
     <string name="video_stream_ok">OK</string>
     <string name="video_stream_heavy_title">Vídeo pesado para a tua ligação</string>
     <string name="video_stream_heavy_text">Teve de parar para carregar. No Teldra do PC, «Converter para MP4» faz uma versão leve uma vez, que depois passa sem paragens.</string>
+    <string name="video_stream_codec">Codec exato: %1$s</string>
+    <string name="video_stream_estimate">MP4 estimado: ≈ %1$s (original: %2$s)</string>
+    <string name="video_stream_bigger_codec">O MP4 fica maior: o codec original comprime melhor do que o H.264, que é o que o Chromecast lê. No telemóvel e no PC, o original serve.</string>
+    <string name="video_stream_bigger">O MP4 fica maior do que o original: o H.264 precisa de mais espaço para a mesma qualidade.</string>
 </resources>
