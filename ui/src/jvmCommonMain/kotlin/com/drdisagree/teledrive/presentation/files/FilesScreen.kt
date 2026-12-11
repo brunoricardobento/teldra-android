@@ -1681,29 +1681,19 @@ private fun FilesTypeTabs(selected: FilesTypeTab, onSelect: (FilesTypeTab) -> Un
 }
 
 
-/** Teldra: escolha do disco na raiz de Ficheiros, como na maqueta (T: aqui, G: abre o Google Drive). */
+/** Teldra: os mesmos botões dos discos que na Galeria (ligar/desligar, rolam para o lado). */
 @Composable
 private fun DiskSwitchRow(onOpenDrive: () -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Row(
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(TYPE_TABS_HEIGHT)
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .background(MaterialTheme.colorScheme.surface),
+        contentAlignment = Alignment.CenterStart
     ) {
-        androidx.compose.material3.FilterChip(
-            selected = true,
-            onClick = {},
-            label = { Text(stringResource(Res.string.teldra_disk_telegram), color = com.drdisagree.teledrive.presentation.components.TelegramDiskColor) },
-            modifier = Modifier.weight(1f)
-        )
-        androidx.compose.material3.FilterChip(
-            selected = false,
-            onClick = onOpenDrive,
-            label = { Text(stringResource(Res.string.teldra_disk_drive), color = com.drdisagree.teledrive.presentation.components.DriveDiskColor) },
-            modifier = Modifier.weight(1f)
+        com.drdisagree.teledrive.presentation.components.DiskChipsRow(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            onOpenDrive = onOpenDrive
         )
     }
 }

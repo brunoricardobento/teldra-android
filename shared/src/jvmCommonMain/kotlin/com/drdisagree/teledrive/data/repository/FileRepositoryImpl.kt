@@ -101,7 +101,7 @@ class FileRepositoryImpl(
      */
     private fun scoped(spec: FileQuerySpec): Flow<FileQuerySpec> = when {
         spec.filterByFolder && spec.folderId != null -> kotlinx.coroutines.flow.flowOf(spec.copy(chatId = null, chatIds = null))
-        spec.filterByFolder -> activeChannel.observe().map { spec.copy(chatId = it, chatIds = null) }
+        spec.filterByFolder -> activeChannel.observeShown().map { spec.copy(chatId = null, chatIds = it) }
         else -> activeChannel.observeShown().map { spec.copy(chatIds = it) }
     }
 
@@ -209,11 +209,20 @@ class FileRepositoryImpl(
         showArchived: Boolean,
         sortField: FileSortField,
         sortDirection: SortDirection
-    ): Flow<List<DriveFolder>> =
-        activeChannel.observe().flatMapLatest { chatId ->
-            folderDao.observeChildrenWithCountsScoped(parentId, chatId, showHidden, showArchived)
-                .map { list -> list.map { it.toDomain() }.sortedBy(sortField, sortDirection) }
+    ): Flow<List<DriveFolder>> {
+        // Teldra: dentro de uma pasta, o disco dela; na raiz, todos os discos ligados.
+        val chats: Flow<List<Long?>> = if (parentId != null) {
+            kotlinx.coroutines.flow.flow { emit(listOf(folderDao.byId(parentId)?.chatId ?: activeChannel.id())) }
+        } else {
+            activeChannel.observeShown().map { ids -> ids }
         }
+        return chats.flatMapLatest { ids ->
+            if (ids.isEmpty()) flowOf(emptyList())
+            else combine(ids.map { chatId ->
+                folderDao.observeChildrenWithCountsScoped(parentId, chatId, showHidden, showArchived)
+            }) { lists -> lists.flatMap { list -> list.map { it.toDomain() } }.sortedBy(sortField, sortDirection) }
+        }
+    }
 
     /**
      * Folders carry no size, type or backup state, so those fields fall back to

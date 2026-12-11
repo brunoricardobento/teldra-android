@@ -17,7 +17,7 @@ data class DriveChannel(
 
     /** The part the user chose, empty for a drive that was never named. */
     val label: String
-        get() = title.removePrefix(DRIVE_PREFIX).trim()
+        get() = title.replace(PROTECTION_SUFFIX, "").removePrefix(DRIVE_PREFIX).trim()
 
     val activeBackupFolders: Set<String>
         get() = backupFolders - pausedBackupFolders
@@ -27,5 +27,14 @@ data class DriveChannel(
 
     companion object {
         const val DRIVE_PREFIX = "TeleDrive"
+
+        /**
+         * Teldra: o fim de proteção que o Teldra junta ao título no Telegram
+         * («(NÃO APAGAR NO TELEGRAM)», e o mesmo noutras línguas). Nunca se mostra.
+         */
+        val PROTECTION_SUFFIX = Regex(
+            "\\s*\\((?:NÃO APAGAR|NAO APAGAR|DO NOT DELETE|NO BORRAR|NON ELIMINARE|JANGAN HAPUS|НЕ УДАЛЯТЬ|请勿删除|請勿刪除)[^)]*\\)\\s*$",
+            RegexOption.IGNORE_CASE
+        )
     }
 }
