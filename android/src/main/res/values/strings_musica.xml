@@ -74,6 +74,8 @@
     <string name="music_unknown">Unknown</string>
     <string name="video_casting_to" formatted="true">Casting to %1$s</string>
     <string name="video_stop_casting">Stop casting</string>
+    <string name="video_dock_close">Close video</string>
+    <string name="video_dock_expand">Full screen</string>
     <string name="video_open_vlc">Open in Teldra\'s VLC player</string>
     <string name="music_crossfade">Transition between songs</string>
     <string name="music_crossfade_hint">The end of one song fades out and the next fades in. Off by default.</string>

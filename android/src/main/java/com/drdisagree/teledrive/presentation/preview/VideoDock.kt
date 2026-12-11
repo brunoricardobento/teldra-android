@@ -1,0 +1,254 @@
+package com.drdisagree.teledrive.presentation.preview
+
+import android.os.Bundle
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.lifecycle.DEFAULT_ARGS_KEY
+import androidx.lifecycle.SAVED_STATE_REGISTRY_OWNER_KEY
+import androidx.lifecycle.VIEW_MODEL_STORE_OWNER_KEY
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.navigation.NavHostController
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
+import com.drdisagree.teledrive.R
+import com.drdisagree.teledrive.core.media.PipController
+import com.drdisagree.teledrive.presentation.music.TeldraColors
+import com.drdisagree.teledrive.presentation.music.musicString
+import com.drdisagree.teledrive.presentation.navigation.BottomBarHeight
+import com.drdisagree.teledrive.presentation.navigation.PreviewOverlayRouter
+import com.drdisagree.teledrive.presentation.navigation.Route
+import kotlinx.coroutines.delay
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * Teldra (pedido do Bruno, como o YouTube Premium): o leitor abre por cima da app e
+ * não dentro da navegação. Voltar com um vídeo à vista encolhe-o para uma janela no
+ * canto inferior direito, que continua a tocar enquanto se anda pela app; tocar nela
+ * mostra Pausa/Tocar (canto superior esquerdo), ✕ (canto superior direito) e ecrã
+ * inteiro (ao centro). Com a app minimizada passa à janela do sistema (PiP).
+ */
+object VideoDock {
+    class Session(val id: Int, val route: Route.Preview, val nav: NavHostController)
+
+    var session by mutableStateOf<Session?>(null)
+        private set
+    var docked by mutableStateOf(false)
+        private set
+
+    /** A página à vista no leitor é um vídeo (Voltar encolhe em vez de fechar). */
+    var videoShowing by mutableStateOf(false)
+
+    private var nextId = 0
+
+    fun open(route: Route.Preview, nav: NavHostController) {
+        videoShowing = false
+        docked = false
+        session = Session(++nextId, route, nav)
+    }
+
+    fun back() = if (videoShowing && session != null) dock() else close()
+    fun dock() { if (session != null) docked = true }
+    fun expand() { docked = false }
+    fun close() {
+        session = null
+        docked = false
+        videoShowing = false
+    }
+
+    /** Liga o atalho: na app Android, abrir um ficheiro passa por aqui. */
+    fun install() {
+        PreviewOverlayRouter.open = { route, nav -> open(route, nav); true }
+    }
+}
+
+/** O leitor está encolhido na janela do canto. */
+val LocalVideoDocked = staticCompositionLocalOf { false }
+
+private class DockOwner : ViewModelStoreOwner {
+    override val viewModelStore = ViewModelStore()
+}
+
+private fun Route.Preview.toArgs(): Bundle = Bundle().apply {
+    putString("fileId", fileId)
+    putBoolean("mediaOnly", mediaOnly)
+    folderId?.let { putString("folderId", it) }
+    putBoolean("filterByFolder", filterByFolder)
+    nameQuery?.let { putString("nameQuery", it) }
+    categories?.let { putString("categories", it) }
+    putBoolean("favoritesOnly", favoritesOnly)
+    putBoolean("availableOfflineOnly", availableOfflineOnly)
+    putBoolean("hiddenOnly", hiddenOnly)
+    putBoolean("archivedOnly", archivedOnly)
+    sortField?.let { putString("sortField", it) }
+    putBoolean("sortDescending", sortDescending)
+}
+
+@Composable
+fun VideoDockHost() {
+    LaunchedEffect(Unit) { VideoDock.install() }
+    val session = VideoDock.session ?: return
+    val inSystemPip by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()
+    key(session.id) {
+        val owner = remember { DockOwner() }
+        DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+        val registryOwner = LocalActivity.current as ComponentActivity
+        val extras = remember(owner) {
+            MutableCreationExtras().apply {
+                set(SAVED_STATE_REGISTRY_OWNER_KEY, registryOwner)
+                set(VIEW_MODEL_STORE_OWNER_KEY, owner)
+                set(DEFAULT_ARGS_KEY, session.route.toArgs())
+            }
+        }
+        val viewModel = koinViewModel<com.drdisagree.teledrive.presentation.preview.PreviewViewModel>(
+            viewModelStoreOwner = owner,
+            key = "teldra-preview-${session.id}",
+            extras = extras,
+        )
+        val docked = VideoDock.docked && !inSystemPip
+        BackHandler(enabled = !VideoDock.docked) { VideoDock.back() }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val miniWidth = min(maxWidth * 0.55f, 300.dp)
+            val stage = if (docked) {
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(end = 10.dp, bottom = BottomBarHeight + 10.dp)
+                    .size(miniWidth, miniWidth * 9f / 16f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black)
+            } else {
+                Modifier.fillMaxSize()
+            }
+            // A mesma árvore nos dois tamanhos: o vídeo continua sem recomeçar.
+            Box(stage) {
+                CompositionLocalProvider(LocalVideoDocked provides docked) {
+                    PreviewScreen(
+                        onBack = VideoDock::back,
+                        onClose = VideoDock::close,
+                        onEditNote = { fileId, title ->
+                            VideoDock.close()
+                            session.nav.navigate(Route.NoteEditor(fileId = fileId, title = title))
+                        },
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Comandos da janela do canto: tocar mostra-os durante 3 s (Pausa à esquerda, ✕ à
+ * direita, ecrã inteiro ao centro), como no YouTube.
+ */
+@Composable
+fun BoxScope.DockedVideoControls(playing: Boolean, onTogglePlay: () -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(shown, tick) {
+        if (shown) { delay(3_000); shown = false }
+    }
+    Box(
+        Modifier
+            .matchParentSize()
+            .background(if (shown) Color.Black.copy(alpha = 0.45f) else Color.Transparent)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                shown = !shown; tick++
+            }
+    ) {
+        if (shown) {
+            IconButton(onClick = { onTogglePlay(); tick++ }, modifier = Modifier.align(Alignment.TopStart)) {
+                Icon(
+                    if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = musicString(if (playing) R.string.music_pause else R.string.music_play),
+                    tint = Color.White,
+                )
+            }
+            IconButton(onClick = VideoDock::close, modifier = Modifier.align(Alignment.TopEnd)) {
+                Icon(Icons.Filled.Close, contentDescription = musicString(R.string.video_dock_close), tint = Color.White)
+            }
+            IconButton(onClick = VideoDock::expand, modifier = Modifier.align(Alignment.Center).size(56.dp)) {
+                Icon(
+                    Icons.Filled.Fullscreen,
+                    contentDescription = musicString(R.string.video_dock_expand),
+                    tint = Color.White,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Barra de progresso fina, sempre no fundo enquanto o vídeo toca (com os comandos
+ * escondidos e na janela do canto), como no YouTube.
+ */
+@Composable
+fun BoxScope.ThinVideoProgress(position: () -> Long, duration: () -> Long, withNavigationPadding: Boolean) {
+    var fraction by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val d = duration()
+            fraction = if (d > 0) (position().toFloat() / d).coerceIn(0f, 1f) else 0f
+            delay(500)
+        }
+    }
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .then(if (withNavigationPadding) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
+            .fillMaxWidth()
+            .height(3.dp)
+            .background(Color.White.copy(alpha = 0.25f))
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(fraction)
+                .height(3.dp)
+                .background(TeldraColors.accent)
+        )
+    }
+}

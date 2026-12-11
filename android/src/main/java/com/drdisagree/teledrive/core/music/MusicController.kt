@@ -26,6 +26,10 @@ data class MusicUiState(
     val artworkData: ByteArray? = null,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
+    /** Mandado tocar (pode estar ainda a carregar, sobretudo no Chromecast). */
+    val playWhenReady: Boolean = false,
+    /** A música está a tocar no Chromecast (ou noutro aparelho da rede). */
+    val casting: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val shuffle: Boolean = false,
@@ -233,7 +237,17 @@ class MusicController(
         }
     }
     fun setSpeed(speed: Float) = withController { it.setPlaybackSpeed(speed) }
-    fun stop() = withController { c -> c.stop(); c.clearMediaItems(); store.setQueue(emptyList()) }
+    fun stop() = withController { c ->
+        // No Chromecast, limpar a lista do telemóvel não para a TV: manda parar lá também.
+        if (runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false)) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                com.google.android.gms.cast.framework.CastContext.getSharedInstance()
+                    ?.sessionManager?.currentCastSession?.remoteMediaClient?.stop()
+            }
+        }
+        c.stop(); c.clearMediaItems(); store.setQueue(emptyList())
+    }
 
     fun setSleepTimer(timer: SleepTimer) = store.setSleepTimer(timer)
     fun sleepInMinutes(minutes: Int) = store.setSleepTimer(SleepTimer.inMinutes(System.currentTimeMillis(), minutes))
@@ -295,7 +309,7 @@ class MusicController(
 
     private fun refresh() {
         val c = controller ?: return
-        if (c.isPlaying || c.playWhenReady && c.mediaItemCount > 0) _live.value = true
+        if ((c.isPlaying || c.playWhenReady) && c.mediaItemCount > 0) _live.value = true
         if (c.mediaItemCount == 0) _live.value = false
         val item = c.currentMediaItem
         val upcoming = upcomingIndices(c).map { MusicItems.trackOf(c.getMediaItemAt(it)) }
@@ -307,6 +321,8 @@ class MusicController(
             artworkData = c.mediaMetadata.artworkData,
             isPlaying = c.isPlaying,
             isBuffering = c.playbackState == Player.STATE_BUFFERING,
+            playWhenReady = c.playWhenReady,
+            casting = runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false),
             positionMs = c.currentPosition.coerceAtLeast(0),
             durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: (item?.mediaMetadata?.durationMs ?: 0),
             shuffle = c.shuffleModeEnabled,

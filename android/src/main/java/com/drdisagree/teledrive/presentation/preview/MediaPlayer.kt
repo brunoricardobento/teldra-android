@@ -142,6 +142,7 @@ fun MediaPlayer(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val docked = LocalVideoDocked.current
     // Vídeo e música não tocam ao mesmo tempo: ao mostrar o vídeo, a música fica em pausa.
     val musicToPause = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
     LaunchedEffect(isActivePage) { if (isActivePage) musicToPause.pause() }
@@ -632,12 +633,15 @@ fun MediaPlayer(
                 }
             }
         }
-        if (!inPipMode && !useVlc) {
+        if (!inPipMode && !useVlc && !docked) {
             PlayerGestureArea(
-                // Arrastar para baixo no meio encolhe o vídeo para uma janela no canto.
+                // Arrastar para baixo no meio encolhe o vídeo para a janela no canto da app.
                 onSwipeDown = if (audioOnly) null else ({
-                    val host = activity
-                    if (host == null || !pipAvailable || !pipController.enter(host)) playlistNow?.close?.invoke()
+                    if (VideoDock.session != null) VideoDock.dock()
+                    else {
+                        val host = activity
+                        if (host == null || !pipAvailable || !pipController.enter(host)) playlistNow?.close?.invoke()
+                    }
                 }),
                 onTap = {
                     if (locked) {
@@ -660,6 +664,7 @@ fun MediaPlayer(
                         !useVlc &&
                         !locked &&
                         !inPipMode &&
+                        !docked &&
                         !decoderFailed &&
                         !playbackFailed,
                 audioOnly = audioOnly,
@@ -691,8 +696,19 @@ fun MediaPlayer(
                 },
             )
         }
-        if (!useVlc) StreamGuardOverlay(streamGuard, Modifier.matchParentSize())
-        if (locked) {
+        if (!useVlc && !docked) StreamGuardOverlay(streamGuard, Modifier.matchParentSize())
+        // Barra de progresso fina no fundo enquanto o vídeo toca (como no YouTube).
+        if (player != null && !audioOnly && !useVlc && !inPipMode && (docked || !controlsVisible)) {
+            ThinVideoProgress(
+                position = { player.currentPosition.coerceAtLeast(0) },
+                duration = { player.duration.takeIf { it > 0 } ?: 0L },
+                withNavigationPadding = !docked,
+            )
+        }
+        if (docked && player != null && !useVlc) {
+            DockedVideoControls(playing = playing, onTogglePlay = { if (player.isPlaying) player.pause() else player.play() })
+        }
+        if (locked && !docked) {
             AnimatedVisibility(
                 visible = lockHintVisible,
                 enter = fadeIn(),

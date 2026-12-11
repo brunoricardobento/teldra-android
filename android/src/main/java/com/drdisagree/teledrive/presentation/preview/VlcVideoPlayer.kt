@@ -271,7 +271,14 @@ fun VlcVideoPlayer(
     ) {
         AndroidView(factory = { VLCVideoLayout(it).also { v -> layout = v } }, modifier = Modifier.fillMaxSize())
 
-        if (controls) {
+        val docked = LocalVideoDocked.current
+        if (docked || !controls) {
+            ThinVideoProgress(position = { position }, duration = { length }, withNavigationPadding = !docked)
+        }
+        if (docked) {
+            DockedVideoControls(playing = playing, onTogglePlay = { if (player.isPlaying) player.pause() else player.play() })
+        }
+        if (controls && !docked) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),

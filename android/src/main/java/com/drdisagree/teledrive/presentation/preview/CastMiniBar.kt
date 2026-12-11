@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.presentation.preview
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,7 +42,7 @@ import com.google.android.gms.cast.framework.CastContext
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 
-private class CastNow(val device: String, val title: String, val playing: Boolean)
+private class CastNow(val device: String, val title: String, val playing: Boolean, val music: Boolean)
 
 /**
  * Fechar o leitor de vídeo ou de fotos não para a TV: enquanto o Chromecast estiver
@@ -49,7 +50,7 @@ private class CastNow(val device: String, val title: String, val playing: Boolea
  * «A transmitir para …», Pausa e Stop (o Stop é que para a TV).
  */
 @Composable
-fun CastMiniBar(withNavigationPadding: Boolean) {
+fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onOpenMusic: () -> Unit = {}) {
     val context = LocalContext.current
     val store = koinInject<MusicStore>()
     val screens by store.videoCastScreens.collectAsStateWithLifecycle()
@@ -61,26 +62,30 @@ fun CastMiniBar(withNavigationPadding: Boolean) {
             val client = session?.remoteMediaClient
             val info = client?.mediaInfo
             val type = info?.metadata?.mediaType
-            now = if (client != null && client.hasMediaSession() &&
-                (type == MediaMetadata.MEDIA_TYPE_MOVIE || type == MediaMetadata.MEDIA_TYPE_PHOTO) &&
+            // Também a música: se o minileitor da música não estiver à vista, a barra fica
+            // com Pausa e Stop, e tocar nela reabre o leitor.
+            now = if (client != null && client.hasMediaSession() && type != null &&
                 client.playerState != MediaStatus.PLAYER_STATE_IDLE
             ) {
                 CastNow(
                     session.castDevice?.friendlyName.orEmpty(),
                     info.metadata?.getString(MediaMetadata.KEY_TITLE).orEmpty(),
                     client.playerState == MediaStatus.PLAYER_STATE_PLAYING || client.playerState == MediaStatus.PLAYER_STATE_BUFFERING,
+                    music = type != MediaMetadata.MEDIA_TYPE_MOVIE && type != MediaMetadata.MEDIA_TYPE_PHOTO,
                 )
             } else null
             delay(1000)
         }
     }
     val cast = now ?: return
-    if (screens > 0) return            // o ecrã do vídeo está aberto: já tem os comandos
+    if (!cast.music && screens > 0) return   // o ecrã do vídeo está aberto: já tem os comandos
+    if (cast.music && musicShown) return     // o minileitor da música já tem os comandos
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .background(TeldraColors.bg2)
+            .then(if (cast.music) Modifier.clickable { onOpenMusic() } else Modifier)
             .then(if (withNavigationPadding) Modifier.navigationBarsPadding() else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {

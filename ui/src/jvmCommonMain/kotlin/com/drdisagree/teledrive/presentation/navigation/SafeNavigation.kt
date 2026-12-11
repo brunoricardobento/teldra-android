@@ -12,7 +12,19 @@ internal val NavHostController.isReadyForNavigation: Boolean
     get() = currentBackStackEntry?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED)
         ?: false
 
+/**
+ * Teldra: a app Android abre os ficheiros num leitor por cima da navegação (para o vídeo
+ * poder encolher para uma janela no canto, como no YouTube). Se não houver, navega.
+ */
+object PreviewOverlayRouter {
+    var open: ((Route.Preview, NavHostController) -> Boolean)? = null
+}
+
 fun NavHostController.navigateOnce(route: Route) {
+    if (route is Route.Preview) {
+        val overlay = PreviewOverlayRouter.open
+        if (overlay != null && overlay(route, this)) return
+    }
     if (isReadyForNavigation) navigate(route)
 }
 

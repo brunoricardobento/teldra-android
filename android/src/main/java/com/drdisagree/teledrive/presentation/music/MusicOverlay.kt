@@ -101,7 +101,7 @@ fun MusicOverlay(content: @Composable () -> Unit) {
                         .then(if (showMini) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
                 ) { content() }
                 // Vídeo ou foto ainda na TV depois de fechar o leitor.
-                com.drdisagree.teledrive.presentation.preview.CastMiniBar(withNavigationPadding = !showMini)
+                com.drdisagree.teledrive.presentation.preview.CastMiniBar(withNavigationPadding = !showMini, musicShown = showMini, onOpenMusic = { music.connect(); music.setExpanded(true) })
                 if (showMini) {
                     MiniPlayer(
                         title = state.current?.title.orEmpty(),
@@ -125,8 +125,9 @@ fun MusicOverlay(content: @Composable () -> Unit) {
             ) {
                 // Regra do Bruno (igual no PC): a tocar, fechar minimiza para o minileitor;
                 // em pausa, fechar fecha a música (a sessão fica gravada para «Retomar»).
+                // A tocar no Chromecast nunca se para ao sair: fica o minileitor com os comandos.
                 val close = {
-                    if (!state.isPlaying) music.stop()
+                    if (!state.isPlaying && !state.playWhenReady && !state.casting) music.stop()
                     music.setExpanded(false)
                 }
                 BackHandler { close() }

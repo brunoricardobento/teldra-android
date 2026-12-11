@@ -173,11 +173,15 @@ class MainActivity : FragmentActivity() {
             ProvideTvFocus {
                 ProvidePlatformActions {
                     MusicOverlay {
-                        TeleDriveApp(
-                            pendingShare = pendingShare,
-                            notificationDestination = destination.collectAsStateWithLifecycle().value,
-                            onDestinationHandled = { destination.value = null }
-                        )
+                        androidx.compose.foundation.layout.Box {
+                            TeleDriveApp(
+                                pendingShare = pendingShare,
+                                notificationDestination = destination.collectAsStateWithLifecycle().value,
+                                onDestinationHandled = { destination.value = null }
+                            )
+                            // Leitor por cima da app (o vídeo encolhe para o canto, como no YouTube).
+                            com.drdisagree.teledrive.presentation.preview.VideoDockHost()
+                        }
                     }
                 }
             }

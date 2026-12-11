@@ -86,6 +86,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -203,8 +204,11 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PreviewScreen(
     onBack: () -> Unit,
     onEditNote: (String, String) -> Unit,
-    viewModel: PreviewViewModel = koinViewModel()
+    viewModel: PreviewViewModel = koinViewModel(),
+    /** Fechar de vez (Stop, ficheiro apagado…); o Voltar pode só encolher o vídeo. */
+    onClose: () -> Unit = onBack,
 ) {
+    val docked = LocalVideoDocked.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Teldra: aberto por «Reproduzir neste aparelho» (lido uma vez ao abrir).
     val playHere = remember { PlayHere.consume() }
@@ -239,7 +243,7 @@ fun PreviewScreen(
         }
     }
     LaunchedEffect(state.closed) {
-        if (state.closed) onBack()
+        if (state.closed) onClose()
     }
 
     if (!state.ready) {
@@ -247,7 +251,7 @@ fun PreviewScreen(
         return
     }
     if (state.files.isEmpty()) {
-        onBack()
+        onClose()
         return
     }
 
@@ -262,7 +266,7 @@ fun PreviewScreen(
     if (MusicItems.isMusic(openedFile)) {
         LaunchedEffect(openedFile.id) {
             musicController.playFromPreview(state.files.filter(MusicItems::isMusic), openedFile.id, localOnly = playHere)
-            onBack()
+            onClose()
         }
         LoadingState()
         return
@@ -280,7 +284,10 @@ fun PreviewScreen(
     var chromeVisible by remember { mutableStateOf(true) }
     val playerSession = remember { PlayerSession() }
     val inPipMode by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()
-    val chromeShown = (chromeVisible || !immersive) && !inPipMode
+    val chromeShown = (chromeVisible || !immersive) && !inPipMode && !docked
+    // Voltar com um vídeo à vista encolhe-o para o canto (como no YouTube).
+    val isVideoPage = currentFile.category == FileCategory.VIDEO
+    SideEffect { VideoDock.videoShowing = isVideoPage }
 
     val view = LocalView.current
     val activity = LocalActivity.current
@@ -290,8 +297,14 @@ fun PreviewScreen(
         val controller = WindowInsetsControllerCompat(window, view)
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (chromeShown) controller.show(WindowInsetsCompat.Type.systemBars())
+        if (chromeShown || docked) controller.show(WindowInsetsCompat.Type.systemBars())
         else controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+    // Na janela do canto a app volta ao normal (barras do sistema e rotação livre).
+    LaunchedEffect(docked, activity) {
+        if (docked && activity != null &&
+            activity.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        ) activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
     DisposableEffect(activity) {
@@ -341,7 +354,7 @@ fun PreviewScreen(
         hasNext = nextVideo != null,
         previous = { previousVideo?.let { pageScope.launch { pagerState.animateScrollToPage(it) } } },
         next = { nextVideo?.let { pageScope.launch { pagerState.animateScrollToPage(it) } } },
-        close = onBack,
+        close = onClose,
     )
 
     val previewBackdrop = if (LocalLiquidGlass.current) rememberGlassBackdrop() else null
@@ -354,6 +367,7 @@ fun PreviewScreen(
             HorizontalPager(
                 state = pagerState,
                 beyondViewportPageCount = 1,
+                userScrollEnabled = !docked,
                 modifier = Modifier
                     .fillMaxSize()
                     .glassSource(previewBackdrop)
