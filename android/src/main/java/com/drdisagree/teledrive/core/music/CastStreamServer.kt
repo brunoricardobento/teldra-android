@@ -209,6 +209,34 @@ class CastStreamServer(
         }
     }
 
+    /** Tamanho do ficheiro (0 se não se souber). */
+    fun sizeOf(fileId: String): Long = runCatching { info(fileId)?.size }.getOrNull() ?: 0L
+
+    /**
+     * Lê [length] bytes a partir de [start] e deita-os fora: a cache do Telegram fica com
+     * esse pedaço, e a TV (ou o VLC) depois lê-o depressa. [keepGoing] recebe o que já se
+     * leu e devolve false para parar. Devolve os bytes lidos.
+     */
+    fun prefetch(fileId: String, start: Long, length: Long, keepGoing: (Long) -> Boolean): Long {
+        val source = dataSourceFactory.createDataSource()
+        var done = 0L
+        try {
+            source.open(DataSpec.Builder().setUri(MusicDataSourceFactory.uriFor(fileId)).setPosition(start).setLength(length).build())
+            val buffer = ByteArray(256 * 1024)
+            while (done < length && keepGoing(done)) {
+                val n = source.read(buffer, 0, minOf(buffer.size.toLong(), length - done).toInt())
+                if (n == C.RESULT_END_OF_INPUT) break
+                done += n
+            }
+            keepGoing(done)
+        } catch (e: Exception) {
+            android.util.Log.w("TeldraCast", "pré-leitura falhou: ${e.message}")
+        } finally {
+            runCatching { source.close() }
+        }
+        return done
+    }
+
     private fun serveVtt(out: OutputStream, fileId: String, method: String, delayMs: Long = 0L) {
         val local = com.drdisagree.teledrive.core.video.VideoSubtitleChoices.localUri(fileId)
         val bytes = if (local != null) {

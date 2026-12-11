@@ -36,12 +36,14 @@ class StreamGuardState {
     /** Na sugestão: codec exato («HEVC (H.265) · 10 bits · 1080p · MKV») e MP4 estimado. */
     var heavyFormat by mutableStateOf<String?>(null)
     var heavyEstimate by mutableStateOf<VideoEstimate?>(null)
-    internal var disabled = false
-    internal var resumeNow: (() -> Unit)? = null
+    /** Depois de «Continuar já», não volta a pausar sozinho até esta hora (90 s, como no PC). */
+    var cooldownUntil = 0L
+    var resumeNow: (() -> Unit)? = null
+    val coolingDown: Boolean get() = System.currentTimeMillis() < cooldownUntil
 
-    /** «Continuar já»: retoma e não volta a pausar sozinho neste vídeo. */
+    /** «Continuar já»: retoma e não volta a pausar sozinho durante 90 s. */
     fun continueNow() {
-        disabled = true
+        cooldownUntil = System.currentTimeMillis() + CONTINUE_COOLDOWN_MS
         loading = false
         resumeNow?.invoke()
     }
@@ -67,7 +69,9 @@ object StreamSpeed {
     }
 }
 
-/** Tamanho aproximado do MP4 (H.264) feito no Teldra do PC; mesma conta do PC (conversao-video.js). */
+private const val LIGHT_BPS = 5e6
+
+/** Tamanho aproximado da versão leve (H.264) feita no Teldra do PC; mesma base da conta do PC (conversao-video.js). */
 data class VideoEstimate(val bytes: Long, val original: Long, val bigger: Boolean, val compressesBetter: Boolean)
 
 object VideoFormatInfo {
@@ -105,16 +109,47 @@ object VideoFormatInfo {
         val imageOrig = maxOf(total * 0.3, total - audioOrig)
         val h = if (v.height > 0) v.height else 1080
         val cap = when { h <= 480 -> 2.5e6; h <= 720 -> 5e6; h <= 1080 -> 9e6; h <= 1440 -> 16e6; else -> 30e6 }
-        val image = minOf(imageOrig * (FACTOR[k] ?: 1.0), maxOf(cap, imageOrig))
+        // «🐢 Criar versão leve» do PC: H.264 a ~5 Mbps, no máximo 1080p (nunca mais do que o original).
+        val image = minOf(imageOrig * (FACTOR[k] ?: 1.0), maxOf(cap, imageOrig), LIGHT_BPS)
         val audio = when { a.isEmpty() -> 0.0; a == "mp4a-latm" || a == "mpeg" -> AUDIO_BPS[a]!!; else -> 192e3 }
         val bytes = ((image + audio) * d / 8 * 1.01).toLong()
         return VideoEstimate(bytes, sizeBytes, bytes > sizeBytes * 1.05, k in BETTER)
     }
 }
 
-private const val TARGET_MS = 60_000L
+// Os mesmos números do Teldra do PC: pausa com menos de 8 s guardados, retoma com ~60 s,
+// «Continuar já» sem nova pausa durante 90 s.
+const val TARGET_MS = 60_000L
 private const val SHORT_TARGET_MS = 12_000L
-private const val LOW_MS = 6_000L
+private const val LOW_MS = 8_000L
+const val CONTINUE_COOLDOWN_MS = 90_000L
+
+/**
+ * A transmitir ou no VLC (o vídeo vem do servidor da rede local): lê ~60 s à frente
+ * do ponto atual, para a cache do Telegram ficar com esse pedaço, e mostra a
+ * percentagem. Devolve true se chegou ao fim (false se cancelado).
+ */
+suspend fun prefetchAhead(
+    state: StreamGuardState,
+    server: com.drdisagree.teledrive.core.music.CastStreamServer,
+    fileId: String,
+    positionMs: Long,
+    durationMs: Long,
+): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val size = server.sizeOf(fileId)
+    if (size <= 0 || durationMs <= 0) return@withContext true
+    val bytesPerMs = size.toDouble() / durationMs
+    val start = (positionMs.coerceIn(0, durationMs) * bytesPerMs).toLong()
+    val wanted = minOf((TARGET_MS * bytesPerMs).toLong(), size - start, 300L * 1024 * 1024)
+    if (wanted <= 0) return@withContext true
+    state.percent = 0
+    val ctx = coroutineContext
+    val read = server.prefetch(fileId, start, wanted) { done ->
+        state.percent = (done * 100 / wanted).toInt().coerceIn(0, 100)
+        ctx[kotlinx.coroutines.Job]?.isActive != false && state.loading
+    }
+    read >= wanted
+}
 
 @Composable
 fun rememberStreamGuard(
@@ -196,7 +231,7 @@ fun rememberStreamGuard(
                 }
                 continue
             }
-            if (state.disabled || !p.playWhenReady) continue
+            if (state.coolingDown || !p.playWhenReady) continue
             val rebuffering = wasReady && p.playbackState == Player.STATE_BUFFERING
             val draining = fill in 0.0..0.95 && ahead < LOW_MS && remaining > ahead + 1_000
             if (rebuffering || draining) {

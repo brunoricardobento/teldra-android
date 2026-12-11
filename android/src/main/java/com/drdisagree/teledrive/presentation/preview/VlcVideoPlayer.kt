@@ -49,6 +49,7 @@ import com.drdisagree.teledrive.core.video.SidecarSubtitles
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.music.musicString
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.runtime.collectAsState
 import com.drdisagree.teledrive.core.video.VideoSubtitleChoices
@@ -114,12 +115,19 @@ fun VlcVideoPlayer(
     var controlsTick by remember { mutableIntStateOf(0) }
     val playlist = LocalVideoPlaylist.current
     val playlistNow by androidx.compose.runtime.rememberUpdatedState(playlist)
+    // Pausa automática antes de engasgar (como no PC e no leitor normal).
+    val guard = remember(fileId) { com.drdisagree.teledrive.core.video.StreamGuardState() }
+    var vlcBufferingSince by remember { mutableLongStateOf(0L) }
+    var everPlayed by remember(fileId) { mutableStateOf(false) }
     val activeNow by androidx.compose.runtime.rememberUpdatedState(isActivePage)
     // No fim, passa ao vídeo seguinte da pasta (como a música), menos a transmitir.
     DisposableEffect(player) {
         player.setEventListener { e ->
             when (e.type) {
-                MediaPlayer.Event.Playing -> ended = false
+                MediaPlayer.Event.Playing -> { ended = false; everPlayed = true }
+                MediaPlayer.Event.Buffering ->
+                    if (e.buffering < 100f) { if (vlcBufferingSince == 0L) vlcBufferingSince = System.currentTimeMillis() }
+                    else vlcBufferingSince = 0L
                 MediaPlayer.Event.EndReached -> {
                     ended = true
                     if (activeNow && castTarget == null) playlistNow?.takeIf { it.hasNext }?.next?.invoke()
@@ -197,10 +205,27 @@ fun VlcVideoPlayer(
     if (isActivePage) VideoCastScreenEffect()
 
     LaunchedEffect(Unit) {
+        var prefetchJob: kotlinx.coroutines.Job? = null
         while (true) {
             playing = player.isPlaying
             position = player.time.coerceAtLeast(0)
             length = player.length.coerceAtLeast(0)
+            val since = vlcBufferingSince
+            if (!guard.loading && everPlayed && since > 0 && System.currentTimeMillis() - since > 2_000 &&
+                !guard.coolingDown && !ended && length > 0
+            ) {
+                vlcBufferingSince = 0L
+                player.pause()
+                guard.loading = true
+                guard.percent = 0
+                val at = position
+                val total = length
+                prefetchJob = launch {
+                    val ok = com.drdisagree.teledrive.core.video.prefetchAhead(guard, server, fileId, at, total)
+                    if (ok && guard.loading) { guard.loading = false; player.play() }
+                }
+                guard.resumeNow = { prefetchJob?.cancel(); player.play() }
+            }
             delay(400)
         }
     }
@@ -283,6 +308,7 @@ fun VlcVideoPlayer(
             )
         }
         castState?.takeIf { it.casting }?.let { VideoCastOverlay(it, Modifier.matchParentSize(), fileId = fileId) }
+        StreamGuardOverlay(guard, Modifier.matchParentSize())
         castTarget?.let { t ->
             Column(
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp)

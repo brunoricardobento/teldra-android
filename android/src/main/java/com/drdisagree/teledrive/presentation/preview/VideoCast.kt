@@ -58,6 +58,7 @@ import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.runtime.collectAsState
@@ -75,6 +76,8 @@ class VideoCastState {
     val casting: Boolean get() = session != null && loaded
     val deviceName: String get() = session?.castDevice?.friendlyName.orEmpty()
     val client: RemoteMediaClient? get() = session?.remoteMediaClient
+    /** A TV engasga (o Telegram não acompanha): pausa, lê ~60 s à frente e retoma. */
+    val guard = com.drdisagree.teledrive.core.video.StreamGuardState()
 }
 
 /**
@@ -239,15 +242,44 @@ fun rememberVideoCast(
 
     // Posição e estado vindos da TV.
     LaunchedEffect(state.casting) {
+        var everPlayed = false
+        var bufferingSince = 0L
+        var prefetchJob: kotlinx.coroutines.Job? = null
+        val guard = state.guard
         while (state.casting) {
             state.client?.let { c ->
                 state.positionMs = c.approximateStreamPosition
                 state.durationMs = c.streamDuration.coerceAtLeast(0)
                 state.playing = c.playerState == MediaStatus.PLAYER_STATE_PLAYING ||
                     c.playerState == MediaStatus.PLAYER_STATE_BUFFERING
+                // Pausa automática antes de engasgar (como no PC): a TV ficou sem vídeo
+                // guardado durante 2 s seguidos depois de já ter tocado.
+                val now = System.currentTimeMillis()
+                when (c.playerState) {
+                    MediaStatus.PLAYER_STATE_PLAYING -> { everPlayed = true; bufferingSince = 0L }
+                    MediaStatus.PLAYER_STATE_BUFFERING -> if (bufferingSince == 0L) bufferingSince = now
+                    else -> bufferingSince = 0L
+                }
+                if (!guard.loading && everPlayed && bufferingSince > 0 && now - bufferingSince > 2_000 &&
+                    !guard.coolingDown && !fileId.contains('~')
+                ) {
+                    bufferingSince = 0L
+                    c.pause()
+                    guard.loading = true
+                    guard.percent = 0
+                    val at = state.positionMs
+                    val total = state.durationMs
+                    prefetchJob = launch {
+                        val ok = com.drdisagree.teledrive.core.video.prefetchAhead(guard, server, fileId, at, total)
+                        if (ok && guard.loading) { guard.loading = false; c.play() }
+                    }
+                    guard.resumeNow = { prefetchJob?.cancel(); c.play() }
+                }
             }
             delay(500)
         }
+        prefetchJob?.cancel()
+        guard.loading = false
     }
     return state
 }
@@ -364,6 +396,8 @@ fun VideoCastOverlay(
             onDismiss = { showSubs = false },
         )
     }
+    // «A carregar… X%» com «Continuar já» (a TV está em pausa enquanto o telemóvel lê à frente).
+    StreamGuardOverlay(state.guard, modifier.fillMaxSize())
 }
 
 private fun formatClock(ms: Long): String {
