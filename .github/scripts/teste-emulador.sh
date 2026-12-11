@@ -14,6 +14,10 @@ adb logcat -c
 adb shell am instrument -w -r \
   -e class com.drdisagree.teledrive.music.MusicPlayerEmulatorTest \
   "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/resultado.txt"
+# Volta pelos ecrãs (capturas ui-*.png para rever a interface); não decide o resultado.
+adb shell am instrument -w -r \
+  -e class com.drdisagree.teledrive.ui.UiTourEmulatorTest \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" > "$OUT/resultado-ui.txt" || true
 adb logcat -d > "$OUT/logcat.txt" || true
 adb pull "/sdcard/Android/data/$APP/files/capturas" "$OUT/" || true
 if grep -q "FAILURES!!!\|INSTRUMENTATION_FAILED\|Process crashed" "$OUT/resultado.txt"; then
