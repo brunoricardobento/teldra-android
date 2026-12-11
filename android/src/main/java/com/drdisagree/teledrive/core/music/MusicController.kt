@@ -216,6 +216,8 @@ class MusicController(
         c.play()
     }
 
+    /** Pausa a música (abrir um vídeo: vídeo e música não tocam ao mesmo tempo, regra do Bruno). */
+    fun pause() = withController { c -> if (c.isPlaying || c.playWhenReady) c.pause() }
     fun togglePlay() = withController { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     fun next() = withController { it.seekToNext() }
     /** Como no Spotify: depois de 3 s recomeça a música; antes disso vai para a anterior. */

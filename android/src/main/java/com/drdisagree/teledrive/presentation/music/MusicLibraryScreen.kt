@@ -129,10 +129,6 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
             FilledTonalButton(onClick = { music.playTracks(all, all.randomOrNull()?.id, shuffle = true); music.setExpanded(true) }, enabled = all.isNotEmpty()) {
                 Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + musicString(R.string.music_shuffle))
             }
-            if (embedded) {
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, contentDescription = musicString(R.string.music_search)) }
-            }
         }
         if (!searching) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

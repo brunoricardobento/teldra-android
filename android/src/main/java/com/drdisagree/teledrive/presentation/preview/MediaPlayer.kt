@@ -142,6 +142,9 @@ fun MediaPlayer(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    // Vídeo e música não tocam ao mesmo tempo: ao mostrar o vídeo, a música fica em pausa.
+    val musicToPause = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
+    LaunchedEffect(isActivePage) { if (isActivePage) musicToPause.pause() }
     val sidecarSubtitles = koinInject<SidecarSubtitles>()
     val musicDataSourceFactory = koinInject<MusicDataSourceFactory>()
     val activePage by rememberUpdatedState(isActivePage)

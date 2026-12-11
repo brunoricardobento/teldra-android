@@ -1,5 +1,7 @@
 package com.drdisagree.teledrive.presentation.home
 
+import androidx.compose.material.icons.filled.Search
+import com.drdisagree.teledrive.resources.files_search
 import androidx.compose.material.icons.filled.Settings
 import com.drdisagree.teledrive.resources.nav_settings
 import androidx.compose.animation.AnimatedVisibility
@@ -195,6 +197,7 @@ fun HomeScreen(
     onOpenGallery: (com.drdisagree.teledrive.presentation.gallery.GalleryTab) -> Unit = {},
     onOpenFiles: () -> Unit = {},
     onOpenDocuments: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -287,6 +290,13 @@ fun HomeScreen(
                             }
                         }
                     }
+                    // Teldra: procurar em todos os discos, como na maqueta.
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = stringResource(Res.string.files_search)
+                        )
+                    }
                     // Teldra: Definições saem da barra de baixo e ficam aqui, na engrenagem.
                     IconButton(onClick = onOpenSettings) {
                         Icon(
@@ -344,11 +354,9 @@ fun HomeScreen(
                 item(key = "teldra-disks") {
                     Column(Modifier.animateItem()) {
                         TeldraDisksAndTypes(
-                            telegramSubtitle = state.activeChannel?.title,
                             onOpenTelegram = onOpenFiles,
                             onOpenDrive = onOpenGoogleDrive,
-                            onOpenGallery = onOpenGallery,
-                            onOpenDocuments = onOpenDocuments
+                            onOpenGallery = onOpenGallery
                         )
                     }
                 }

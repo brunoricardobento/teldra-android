@@ -1696,13 +1696,13 @@ private fun DiskSwitchRow(onOpenDrive: () -> Unit, modifier: Modifier = Modifier
         androidx.compose.material3.FilterChip(
             selected = true,
             onClick = {},
-            label = { Text("T: " + stringResource(Res.string.teldra_disk_telegram)) },
+            label = { Text(stringResource(Res.string.teldra_disk_telegram), color = com.drdisagree.teledrive.presentation.components.TelegramDiskColor) },
             modifier = Modifier.weight(1f)
         )
         androidx.compose.material3.FilterChip(
             selected = false,
             onClick = onOpenDrive,
-            label = { Text("G: " + stringResource(Res.string.teldra_disk_drive)) },
+            label = { Text(stringResource(Res.string.teldra_disk_drive), color = com.drdisagree.teledrive.presentation.components.DriveDiskColor) },
             modifier = Modifier.weight(1f)
         )
     }

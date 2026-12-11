@@ -91,6 +91,7 @@ class UiTourEmulatorTest {
         tap("Gallery"); capture("ui-04-galeria-fotos")
         tap("Videos"); capture("ui-05-galeria-videos-lista")
         tap("Music"); capture("ui-06-galeria-musica")
+        tap("Documents"); capture("ui-06b-galeria-documentos")
         tap("Photos"); capture("ui-07-galeria-fotos-de-novo")
         tap("Home"); tapDesc("Settings"); capture("ui-08-definicoes")
     }

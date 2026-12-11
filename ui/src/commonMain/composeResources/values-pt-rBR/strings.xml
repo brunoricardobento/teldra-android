@@ -1087,4 +1087,6 @@
     <string name="teldra_by_type">Por tipo, nos discos ativos</string>
     <string name="teldra_type_documents">Documentos</string>
     <string name="teldra_disk_telegram_off">O disco T: está desligado. Ligue-o em cima para ver aqui os arquivos dele.</string>
+    <string name="teldra_no_limit">sem limite</string>
+    <string name="teldra_disk_not_connected">Não conectado</string>
 </resources>

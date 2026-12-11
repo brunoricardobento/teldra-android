@@ -1090,4 +1090,6 @@
     <string name="teldra_by_type">By type, on the active disks</string>
     <string name="teldra_type_documents">Documents</string>
     <string name="teldra_disk_telegram_off">The T: disk is off. Turn it on at the top to see its files here.</string>
+    <string name="teldra_no_limit">no limit</string>
+    <string name="teldra_disk_not_connected">Not connected</string>
 </resources>

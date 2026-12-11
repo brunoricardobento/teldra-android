@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.presentation.platform
 
+import kotlinx.coroutines.flow.map
 import android.app.Activity
 import android.os.Environment
 import androidx.activity.compose.LocalActivity
@@ -58,6 +59,16 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     }
 
     val urlOpener = remember(context) { UrlOpener { url -> openLink(context, url) } }
+    val gdriveAuth = org.koin.compose.koinInject<com.drdisagree.teledrive.core.gdrive.GDriveAuth>()
+    val gdriveApi = org.koin.compose.koinInject<com.drdisagree.teledrive.core.gdrive.GDriveApi>()
+    val driveStatus = remember(gdriveAuth, gdriveApi) {
+        object : com.drdisagree.teledrive.presentation.platform.DriveStatus {
+            override val connected = gdriveAuth.account.map { it.signedIn }
+            override suspend fun quota(): Pair<Long, Long>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { gdriveApi.quota() }.getOrNull()
+            }
+        }
+    }
     val telegramLinkOpener = remember(context) { AndroidTelegramLinkOpener(context) }
 
     var activeFolderPickerCallback by remember { mutableStateOf<((PickResult) -> Unit)?>(null) }
@@ -228,6 +239,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalDeviceOwnerGate provides deviceOwnerGate,
         LocalAppVersion provides BuildConfig.VERSION_NAME,
         LocalPlatformScreens provides AndroidPlatformScreens,
+        com.drdisagree.teledrive.presentation.platform.LocalDriveStatus provides driveStatus,
         LocalPlatformCapabilities provides capabilities,
         LocalLauncherIconOptions provides AndroidLauncherIconOptions.takeUnless { capabilities.usesRemoteControl }
     ) {

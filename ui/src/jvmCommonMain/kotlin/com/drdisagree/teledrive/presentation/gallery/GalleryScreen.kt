@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.presentation.gallery
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -844,14 +845,6 @@ fun GalleryScreen(
                             },
                             actions = {
                                 if (!state.isAlbumView) {
-                                    val prefs by koinInject<com.drdisagree.teledrive.domain.repository.SettingsRepository>().preferences
-                                        .collectAsStateWithLifecycle(com.drdisagree.teledrive.domain.model.UserPreferences())
-                                    DiskChips(
-                                        telegram = prefs.diskTelegramActive,
-                                        drive = prefs.diskDriveActive,
-                                        onTelegram = { viewModel.setDiskActive(telegram = it) },
-                                        onDrive = { viewModel.setDiskActive(drive = it) }
-                                    )
                                     if (state.tab == GalleryTab.VIDEOS) {
                                         IconButton(onClick = {
                                             viewModel.setVideoViewMode(if (state.viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST)
@@ -873,10 +866,12 @@ fun GalleryScreen(
                                             onOpenSearch?.let { open ->
                                                 IconButton(onClick = {
                                                     open(
-                                                        when (state.tab) {
-                                                            GalleryTab.PHOTOS -> FileCategory.IMAGE
-                                                            GalleryTab.VIDEOS -> FileCategory.VIDEO
-                                                            else -> null
+                                                        when {
+                                                            state.isAlbumView -> null
+                                                            state.tab == GalleryTab.PHOTOS -> FileCategory.IMAGE
+                                                            state.tab == GalleryTab.VIDEOS -> FileCategory.VIDEO
+                                                            state.tab == GalleryTab.MUSIC -> FileCategory.AUDIO
+                                                            else -> FileCategory.DOCUMENT
                                                         }
                                                     )
                                                 }) {
@@ -917,10 +912,16 @@ fun GalleryScreen(
                                 enter = expandVertically() + fadeIn(),
                                 exit = shrinkVertically() + fadeOut()
                             ) {
-                                GalleryTabSelector(
-                                    selected = state.tab,
-                                    onSelect = viewModel::setTab
-                                )
+                                Column {
+                                    GalleryTabSelector(
+                                        selected = state.tab,
+                                        onSelect = viewModel::setTab
+                                    )
+                                    // Discos ativos, compactos, como no painel do PC.
+                                    com.drdisagree.teledrive.presentation.components.DiskChipsRow(
+                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1107,7 +1108,7 @@ fun GalleryScreen(
                                             month = item.month
                                         )
 
-                                        is GalleryListItem.Media -> if (state.tab == GalleryTab.VIDEOS && !state.isAlbumView) {
+                                        is GalleryListItem.Media -> if ((state.tab == GalleryTab.VIDEOS || state.tab == GalleryTab.DOCUMENTS) && !state.isAlbumView) {
                                             val file = item.file
                                             VideoListRow(
                                                 file = file,
@@ -1283,42 +1284,6 @@ private val COMPACT_TAB_PADDING = 24.dp
 private const val TAB_ALPHA = 0.4f
 
 
-/**
- * Teldra: discos ativos (T: Telegram, G: Google Drive), compactos, como no painel do PC.
- * Desligar um disco tira os ficheiros dele da Galeria.
- */
-@Composable
-internal fun DiskChips(telegram: Boolean, drive: Boolean, onTelegram: (Boolean) -> Unit, onDrive: (Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        DiskChip("T:", telegram, Color(0xFF1E3A8A), Color(0xFFBFD7FF)) { onTelegram(!telegram) }
-        DiskChip("G:", drive, Color(0xFF14532D), Color(0xFFBBF7D0)) { onDrive(!drive) }
-    }
-}
-
-@Composable
-private fun DiskChip(label: String, on: Boolean, bg: Color, fg: Color, onClick: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .height(30.dp)
-            .widthIn(min = 40.dp)
-            .clip(CircleShape)
-            .background(if (on) bg else Color.Transparent)
-            .border(1.dp, if (on) fg else MaterialTheme.colorScheme.outline, CircleShape)
-            .clickable(role = Role.Switch, onClick = onClick)
-            .semantics { stateDescription = if (on) "ativo" else "desligado" }
-            .padding(horizontal = 8.dp)
-    ) {
-        Text(
-            label,
-            color = if (on) fg else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            textDecoration = if (on) null else androidx.compose.ui.text.style.TextDecoration.LineThrough
-        )
-    }
-}
-
 /** Vídeo em lista: nome, pasta, tamanho. Sem miniatura (as dos filmes não dizem nada e gastam). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -1345,7 +1310,11 @@ private fun VideoListRow(
             modifier = Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest)
         ) {
             Icon(
-                if (selected) Icons.Filled.CheckCircle else Icons.Filled.Movie,
+                when {
+                    selected -> Icons.Filled.CheckCircle
+                    file.category == FileCategory.VIDEO -> Icons.Filled.Movie
+                    else -> Icons.AutoMirrored.Filled.InsertDriveFile
+                },
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)

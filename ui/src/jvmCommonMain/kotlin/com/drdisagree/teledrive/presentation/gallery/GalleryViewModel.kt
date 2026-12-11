@@ -119,6 +119,7 @@ class GalleryViewModel(
             categories = when {
                 isAlbumView -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
                 currentTab == GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
+                currentTab == GalleryTab.DOCUMENTS -> listOf(FileCategory.DOCUMENT)
                 else -> listOf(FileCategory.IMAGE)
             },
             showHidden = false,
@@ -143,6 +144,7 @@ class GalleryViewModel(
             categories = when {
                 isAlbumView -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
                 current == GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
+                current == GalleryTab.DOCUMENTS -> listOf(FileCategory.DOCUMENT)
                 else -> listOf(FileCategory.IMAGE)
             },
             sortField = field,
@@ -234,6 +236,7 @@ class GalleryViewModel(
                 when {
                     isAlbumView -> photos
                     t == GalleryTab.VIDEOS -> videos
+                    t == GalleryTab.DOCUMENTS -> ViewMode.LIST // documentos: lista com nome e pasta
                     else -> ViewMode.GRID // fotos: sempre em grelha (juntar/afastar os dedos muda o tamanho)
                 }
             }
@@ -353,6 +356,7 @@ class GalleryViewModel(
         viewModelScope.launch {
             settingsRepository.update { prefs ->
                 when {
+                    !isAlbumView && tab.value == GalleryTab.DOCUMENTS -> prefs
                     // Vídeos: juntar os dedos passa da lista às miniaturas e volta.
                     !isAlbumView && tab.value == GalleryTab.VIDEOS -> {
                         val next = transform(GridZoomLevel(prefs.galleryVideoViewMode, prefs.galleryGridSize))

@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +47,8 @@ import com.drdisagree.teledrive.resources.teldra_by_type
 import com.drdisagree.teledrive.resources.teldra_disk_active
 import com.drdisagree.teledrive.resources.teldra_disk_drive
 import com.drdisagree.teledrive.resources.teldra_disk_off
-import com.drdisagree.teledrive.resources.teldra_disk_telegram
+import com.drdisagree.teledrive.resources.teldra_no_limit
+import com.drdisagree.teledrive.resources.teldra_disk_not_connected
 import com.drdisagree.teledrive.resources.teldra_disks
 import com.drdisagree.teledrive.resources.teldra_type_documents
 import kotlinx.coroutines.launch
@@ -55,38 +57,79 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * Teldra: o topo do Início, como na maqueta aprovada pelo Bruno: os discos (T: Telegram,
- * G: Google Drive) com o ✓ de ativo, e os atalhos por tipo que abrem a Galeria.
+ * Teldra: o topo do Início, como na maqueta aprovada pelo Bruno: um cartão por disco
+ * (azul para cada disco Telegram, verde para o Google Drive) com o nome, o ✓ de ativo e
+ * o espaço ocupado; por baixo, os atalhos por tipo que abrem a Galeria.
  */
 @Composable
 internal fun TeldraDisksAndTypes(
-    telegramSubtitle: String?,
     onOpenTelegram: () -> Unit,
     onOpenDrive: () -> Unit,
     onOpenGallery: (GalleryTab) -> Unit,
-    onOpenDocuments: () -> Unit,
 ) {
     val settings = koinInject<SettingsRepository>()
+    val channelRepo = koinInject<com.drdisagree.teledrive.domain.repository.ChannelRepository>()
     val prefs by settings.preferences.collectAsStateWithLifecycle(UserPreferences())
+    val channels by channelRepo.observeChannels().collectAsStateWithLifecycle(emptyList())
+    val drive = com.drdisagree.teledrive.presentation.platform.LocalDriveStatus.current
+    val driveOn by drive.connected.collectAsStateWithLifecycle(false)
+    val quota by produceState<Pair<Long, Long>?>(null, driveOn) { value = if (driveOn) drive.quota() else null }
     val scope = rememberCoroutineScope()
+    val noLimit = stringResource(Res.string.teldra_no_limit)
+    val notConnected = stringResource(Res.string.teldra_disk_not_connected)
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Column {
             Label(stringResource(Res.string.teldra_disks))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DiskCard(
-                    letter = "T:", name = stringResource(Res.string.teldra_disk_telegram), subtitle = telegramSubtitle,
-                    active = prefs.diskTelegramActive, badge = Color(0xFF1E3A8A), badgeText = Color(0xFFBFD7FF), tick = Color(0xFF3B82F6),
-                    onOpen = onOpenTelegram,
-                    onToggle = { scope.launch { settings.update { it.copy(diskTelegramActive = !it.diskTelegramActive) } } },
-                    modifier = Modifier.weight(1f)
-                )
-                DiskCard(
-                    letter = "G:", name = stringResource(Res.string.teldra_disk_drive), subtitle = null,
-                    active = prefs.diskDriveActive, badge = Color(0xFF14532D), badgeText = Color(0xFFBBF7D0), tick = Color(0xFF22C55E),
-                    onOpen = onOpenDrive,
-                    onToggle = { scope.launch { settings.update { it.copy(diskDriveActive = !it.diskDriveActive) } } },
-                    modifier = Modifier.weight(1f)
-                )
+            val cards = buildList<@Composable (Modifier) -> Unit> {
+                channels.forEach { ch ->
+                    add { m ->
+                        DiskCard(
+                            name = ch.displayName,
+                            color = com.drdisagree.teledrive.presentation.components.TelegramDiskColor,
+                            active = ch.isActive && prefs.diskTelegramActive,
+                            fraction = null,
+                            detail = com.drdisagree.teledrive.presentation.common.Formatters.bytes(ch.storedBytes) + " · " + noLimit,
+                            onOpen = {
+                                if (ch.isActive) onOpenTelegram()
+                                else scope.launch { channelRepo.switchTo(ch.chatId); onOpenTelegram() }
+                            },
+                            onToggle = {
+                                scope.launch {
+                                    if (ch.isActive) settings.update { it.copy(diskTelegramActive = !it.diskTelegramActive) }
+                                    else { settings.update { it.copy(diskTelegramActive = true) }; channelRepo.switchTo(ch.chatId) }
+                                }
+                            },
+                            modifier = m
+                        )
+                    }
+                }
+                add { m ->
+                    val q = quota
+                    DiskCard(
+                        name = stringResource(Res.string.teldra_disk_drive),
+                        color = com.drdisagree.teledrive.presentation.components.DriveDiskColor,
+                        active = driveOn && prefs.diskDriveActive,
+                        fraction = q?.let { (used, limit) -> if (limit > 0) used.toFloat() / limit else null },
+                        detail = when {
+                            !driveOn -> notConnected
+                            q == null -> null
+                            q.second > 0 -> com.drdisagree.teledrive.presentation.common.Formatters.bytes(q.first) + " / " +
+                                com.drdisagree.teledrive.presentation.common.Formatters.bytes(q.second)
+                            else -> com.drdisagree.teledrive.presentation.common.Formatters.bytes(q.first) + " · " + noLimit
+                        },
+                        onOpen = onOpenDrive,
+                        onToggle = { scope.launch { settings.update { it.copy(diskDriveActive = !it.diskDriveActive) } } },
+                        modifier = m
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                cards.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { card -> card(Modifier.weight(1f)) }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
         Column {
@@ -95,7 +138,7 @@ internal fun TeldraDisksAndTypes(
                 TypeTile(Icons.Filled.Photo, Res.string.gallery_tab_photos, Color(0xFFF472B6), Modifier.weight(1f)) { onOpenGallery(GalleryTab.PHOTOS) }
                 TypeTile(Icons.Filled.Movie, Res.string.gallery_tab_videos, Color(0xFF60A5FA), Modifier.weight(1f)) { onOpenGallery(GalleryTab.VIDEOS) }
                 TypeTile(Icons.Filled.MusicNote, Res.string.nav_music, Color(0xFFA78BFA), Modifier.weight(1f)) { onOpenGallery(GalleryTab.MUSIC) }
-                TypeTile(Icons.AutoMirrored.Filled.InsertDriveFile, Res.string.teldra_type_documents, Color(0xFFFBBF24), Modifier.weight(1f), onOpenDocuments)
+                TypeTile(Icons.AutoMirrored.Filled.InsertDriveFile, Res.string.teldra_type_documents, Color(0xFFFBBF24), Modifier.weight(1f)) { onOpenGallery(GalleryTab.DOCUMENTS) }
             }
         }
     }
@@ -113,13 +156,11 @@ private fun Label(text: String) {
 
 @Composable
 private fun DiskCard(
-    letter: String,
     name: String,
-    subtitle: String?,
+    color: Color,
     active: Boolean,
-    badge: Color,
-    badgeText: Color,
-    tick: Color,
+    fraction: Float?,
+    detail: String?,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -129,20 +170,14 @@ private fun DiskCard(
         modifier
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .border(1.dp, if (active) color.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline, shape)
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                letter,
-                color = badgeText,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(badge).padding(horizontal = 8.dp, vertical = 2.dp)
-            )
-            Spacer(Modifier.weight(1f))
-            // ✓ = disco ativo (entra na Galeria e na Música); tocar liga/desliga.
+            // Nome do disco com a cor dele (azul Telegram, verde Google Drive), sem letras de unidade.
+            Text(name, color = color, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // ✓ = disco ativo (entra na Galeria); tocar liga/desliga.
             val label = stringResource(if (active) Res.string.teldra_disk_active else Res.string.teldra_disk_off)
             Box(
                 contentAlignment = Alignment.Center,
@@ -152,17 +187,22 @@ private fun DiskCard(
                     .clickable(role = Role.Checkbox, onClickLabel = label, onClick = onToggle)
                     .padding(4.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (active) tick else Color.Transparent)
-                    .border(1.dp, if (active) tick else MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
+                    .background(if (active) color else Color.Transparent)
+                    .border(1.dp, if (active) color else MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
             ) {
                 if (active) Icon(Icons.Filled.Check, contentDescription = label, tint = Color.White, modifier = Modifier.size(16.dp))
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (subtitle != null) {
-            Spacer(Modifier.height(2.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(10.dp))
+        // Espaço ocupado: barra com o limite (Drive); o Telegram não tem limite.
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.outline)) {
+            val f = fraction
+            if (f != null) Box(Modifier.fillMaxWidth(f.coerceIn(0.02f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(color))
+            else Box(Modifier.fillMaxWidth().height(6.dp).background(color.copy(alpha = 0.35f)))
+        }
+        if (detail != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

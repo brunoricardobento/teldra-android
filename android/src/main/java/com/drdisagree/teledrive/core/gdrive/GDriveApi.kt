@@ -52,6 +52,15 @@ class GDriveApi(private val auth: GDriveAuth) {
 
     fun cached(id: String): GDriveItem? = cache[id]
 
+    /** Espaço do Drive: (usado, limite) em bytes; limite -1 = sem limite. */
+    fun quota(): Pair<Long, Long> {
+        val text = getJson("$API/about?fields=storageQuota", auth.accessToken())
+        val q = kotlinx.serialization.json.Json.parseToJsonElement(text)
+            .let { (it as kotlinx.serialization.json.JsonObject)["storageQuota"] as kotlinx.serialization.json.JsonObject }
+        fun num(k: String) = (q[k] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+        return (num("usage") ?: 0L) to (num("limit") ?: -1L)
+    }
+
     fun list(folderId: String): List<GDriveItem> =
         query("'${folderId.replace("'", "\\'")}' in parents and trashed = false")
 

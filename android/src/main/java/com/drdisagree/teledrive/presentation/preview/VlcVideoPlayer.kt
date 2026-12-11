@@ -85,6 +85,9 @@ fun VlcVideoPlayer(
     audioIndex: Int = -1,
 ) {
     val context = LocalContext.current
+    // Vídeo e música não tocam ao mesmo tempo: ao mostrar o vídeo, a música fica em pausa.
+    val musicToPause = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
+    LaunchedEffect(isActivePage) { if (isActivePage) musicToPause.pause() }
     val server = koinInject<CastStreamServer>()
     val files = koinInject<FileRepository>()
     val sidecars = koinInject<SidecarSubtitles>()
