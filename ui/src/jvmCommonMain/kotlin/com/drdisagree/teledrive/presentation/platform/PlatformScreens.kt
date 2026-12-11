@@ -10,7 +10,7 @@ interface PlatformScreens {
 
     /** Teldra: separador Música (biblioteca e leitor). */
     @Composable
-    fun Music()
+    fun Music(embedded: Boolean)
 
     /** Teldra: Google Drive (navegar, tocar, abrir e editar). */
     @Composable

@@ -12,8 +12,8 @@ object AndroidPlatformScreens : PlatformScreens {
     }
 
     @Composable
-    override fun Music() {
-        MusicLibraryScreen()
+    override fun Music(embedded: Boolean) {
+        MusicLibraryScreen(embedded = embedded)
     }
 
     @Composable

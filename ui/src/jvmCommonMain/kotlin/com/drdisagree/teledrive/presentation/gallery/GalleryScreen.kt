@@ -1,5 +1,22 @@
 package com.drdisagree.teledrive.presentation.gallery
 
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import org.koin.compose.koinInject
+import com.drdisagree.teledrive.presentation.platform.LocalPlatformScreens
 import kotlinx.coroutines.launch
 
 import androidx.compose.runtime.rememberCoroutineScope
@@ -193,9 +210,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-private fun DayHeaderRow(dayStartMillis: Long, modifier: Modifier = Modifier) {
+private fun DayHeaderRow(dayStartMillis: Long, modifier: Modifier = Modifier, month: Boolean = false) {
     Text(
-        text = when (val bucket = Formatters.dayBucket(dayStartMillis)) {
+        text = if (month) {
+            // «dezembro 2026», como no Google Fotos com as fotos pequenas.
+            java.text.SimpleDateFormat("LLLL yyyy", java.util.Locale.getDefault()).format(java.util.Date(dayStartMillis))
+        } else when (val bucket = Formatters.dayBucket(dayStartMillis)) {
             DayBucket.Today -> stringResource(Res.string.date_today)
             DayBucket.Yesterday -> stringResource(Res.string.date_yesterday)
             is DayBucket.DaysAgo -> stringResource(Res.string.date_days_ago, bucket.days)
@@ -414,6 +434,8 @@ fun GalleryScreen(
     viewModel: GalleryViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val tabRequest by GalleryTabRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(tabRequest) { if (tabRequest != null) viewModel.consumeTabRequest() }
     val media = viewModel.pagedMedia.collectAsLazyPagingItems()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     var confirmTrash by remember { mutableStateOf(false) }
@@ -821,7 +843,27 @@ fun GalleryScreen(
                                 }
                             },
                             actions = {
-                                val showSort = state.isAlbumView || state.tab != GalleryTab.ALBUMS
+                                if (!state.isAlbumView) {
+                                    val prefs by koinInject<com.drdisagree.teledrive.domain.repository.SettingsRepository>().preferences
+                                        .collectAsStateWithLifecycle(com.drdisagree.teledrive.domain.model.UserPreferences())
+                                    DiskChips(
+                                        telegram = prefs.diskTelegramActive,
+                                        drive = prefs.diskDriveActive,
+                                        onTelegram = { viewModel.setDiskActive(telegram = it) },
+                                        onDrive = { viewModel.setDiskActive(drive = it) }
+                                    )
+                                    if (state.tab == GalleryTab.VIDEOS) {
+                                        IconButton(onClick = {
+                                            viewModel.setVideoViewMode(if (state.viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST)
+                                        }) {
+                                            Icon(
+                                                if (state.viewMode == ViewMode.LIST) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
+                                                contentDescription = null
+                                            )
+                                        }
+                                    }
+                                }
+                                val showSort = state.isAlbumView || state.tab != GalleryTab.MUSIC
                                 val showRefresh = !LocalPlatformCapabilities.current.supportsPullToRefresh
                                 if (showRefresh || showSort || onOpenSearch != null) {
                                     GlassToolbarItem {
@@ -892,38 +934,11 @@ fun GalleryScreen(
                     .fillMaxSize()
                     .nestedScroll(tabScrollConnection)
             ) {
-                if (state.tab == GalleryTab.ALBUMS && !state.isAlbumView) {
-                    if (!state.loaded) {
-                        CollectionSkeleton(
-                            columns = state.albumGridSize,
-                            contentPadding = PaddingValues(
-                                start = 12.dp,
-                                end = 12.dp,
-                                top = 12.dp + contentTop,
-                                bottom = 12.dp + padding.calculateBottomPadding() +
-                                        LocalBottomBarInset.current
-                            ),
-                            horizontalSpacing = 10.dp,
-                            verticalSpacing = 10.dp,
-                            item = { brush -> AlbumCardSkeleton(brush) }
-                        )
-                        return@Box
+                if (state.tab == GalleryTab.MUSIC && !state.isAlbumView) {
+                    // A biblioteca de música é um separador da Galeria (pedido do Bruno).
+                    Box(Modifier.fillMaxSize().padding(top = contentTop)) {
+                        LocalPlatformScreens.current.Music(embedded = true)
                     }
-                    AlbumGrid(
-                        albums = state.albums,
-                        columns = state.albumGridSize,
-                        topPadding = contentTop,
-                        bottomPadding = padding.calculateBottomPadding() + LocalBottomBarInset.current,
-                        onOpenAlbum = onOpenAlbum,
-                        onAlbumMenu = { album, at ->
-                            album.folderId?.let { id ->
-                                viewModel.openAlbumMenu(id)
-                                albumMenuAt = at
-                            }
-                        },
-                        onZoomIn = viewModel::zoomAlbumsIn,
-                        onZoomOut = viewModel::zoomAlbumsOut
-                    )
                     return@Box
                 }
 
@@ -1088,10 +1103,30 @@ fun GalleryScreen(
                                     when (val item = media[index]) {
                                         is GalleryListItem.DayHeader -> DayHeaderRow(
                                             dayStartMillis = item.dayStartMillis,
-                                            modifier = Modifier.animateItem()
+                                            modifier = Modifier.animateItem(),
+                                            month = item.month
                                         )
 
-                                        is GalleryListItem.Media -> {
+                                        is GalleryListItem.Media -> if (state.tab == GalleryTab.VIDEOS && !state.isAlbumView) {
+                                            val file = item.file
+                                            VideoListRow(
+                                                file = file,
+                                                folderPath = { viewModel.folderPath(file.folderId) },
+                                                selected = file.id in state.selection,
+                                                onClick = {
+                                                    if (state.selectionMode && !pointer) {
+                                                        viewModel.toggleSelection(file.id)
+                                                    } else {
+                                                        onOpenFile(file.id, previewSequence)
+                                                    }
+                                                },
+                                                onLongClick = { viewModel.toggleSelection(file.id) },
+                                                modifier = Modifier
+                                                    .then(pointerItem(index))
+                                                    .keyboardCollectionItem(listKeyboard, index)
+                                                    .animateItem()
+                                            )
+                                        } else {
                                             val file = item.file
                                             FileListItem(
                                                 file = file,
@@ -1182,7 +1217,8 @@ fun GalleryScreen(
                                     when (val item = media[index]) {
                                         is GalleryListItem.DayHeader -> DayHeaderRow(
                                             dayStartMillis = item.dayStartMillis,
-                                            modifier = Modifier.animateItem()
+                                            modifier = Modifier.animateItem(),
+                                            month = item.month
                                         )
 
                                         is GalleryListItem.Media -> {
@@ -1245,3 +1281,92 @@ private const val TAB_SCROLL_THRESHOLD = 6f
 
 private val COMPACT_TAB_PADDING = 24.dp
 private const val TAB_ALPHA = 0.4f
+
+
+/**
+ * Teldra: discos ativos (T: Telegram, G: Google Drive), compactos, como no painel do PC.
+ * Desligar um disco tira os ficheiros dele da Galeria.
+ */
+@Composable
+internal fun DiskChips(telegram: Boolean, drive: Boolean, onTelegram: (Boolean) -> Unit, onDrive: (Boolean) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        DiskChip("T:", telegram, Color(0xFF1E3A8A), Color(0xFFBFD7FF)) { onTelegram(!telegram) }
+        DiskChip("G:", drive, Color(0xFF14532D), Color(0xFFBBF7D0)) { onDrive(!drive) }
+    }
+}
+
+@Composable
+private fun DiskChip(label: String, on: Boolean, bg: Color, fg: Color, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .height(30.dp)
+            .widthIn(min = 40.dp)
+            .clip(CircleShape)
+            .background(if (on) bg else Color.Transparent)
+            .border(1.dp, if (on) fg else MaterialTheme.colorScheme.outline, CircleShape)
+            .clickable(role = Role.Switch, onClick = onClick)
+            .semantics { stateDescription = if (on) "ativo" else "desligado" }
+            .padding(horizontal = 8.dp)
+    ) {
+        Text(
+            label,
+            color = if (on) fg else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            textDecoration = if (on) null else androidx.compose.ui.text.style.TextDecoration.LineThrough
+        )
+    }
+}
+
+/** Vídeo em lista: nome, pasta, tamanho. Sem miniatura (as dos filmes não dizem nada e gastam). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun VideoListRow(
+    file: com.drdisagree.teledrive.domain.model.DriveFile,
+    folderPath: suspend () -> String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val path by androidx.compose.runtime.produceState("", file.folderId) { value = folderPath() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        ) {
+            Icon(
+                if (selected) Icons.Filled.CheckCircle else Icons.Filled.Movie,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(file.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "📁 " + path,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            Formatters.bytes(file.sizeBytes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}

@@ -1,5 +1,7 @@
 package com.drdisagree.teledrive.presentation.home
 
+import androidx.compose.material.icons.filled.Settings
+import com.drdisagree.teledrive.resources.nav_settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -189,6 +191,10 @@ fun HomeScreen(
     onOpenCollection: (CollectionType) -> Unit,
     onOpenBackupSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
+    onOpenSettings: () -> Unit = {},
+    onOpenGallery: (com.drdisagree.teledrive.presentation.gallery.GalleryTab) -> Unit = {},
+    onOpenFiles: () -> Unit = {},
+    onOpenDocuments: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -281,6 +287,13 @@ fun HomeScreen(
                             }
                         }
                     }
+                    // Teldra: Definições saem da barra de baixo e ficam aqui, na engrenagem.
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = stringResource(Res.string.nav_settings)
+                        )
+                    }
                     state.activeChannel?.let { channel ->
                         val driveCount by viewModel.driveCount.collectAsStateWithLifecycle()
                         IconButton(
@@ -328,6 +341,17 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                item(key = "teldra-disks") {
+                    Column(Modifier.animateItem()) {
+                        TeldraDisksAndTypes(
+                            telegramSubtitle = state.activeChannel?.title,
+                            onOpenTelegram = onOpenFiles,
+                            onOpenDrive = onOpenGoogleDrive,
+                            onOpenGallery = onOpenGallery,
+                            onOpenDocuments = onOpenDocuments
+                        )
+                    }
+                }
                 if (state.missingPermissions.isNotEmpty()) {
                     item(key = "permissions") {
                         Column(Modifier.animateItem()) {

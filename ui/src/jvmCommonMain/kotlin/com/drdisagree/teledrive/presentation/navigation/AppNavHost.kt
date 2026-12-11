@@ -111,6 +111,25 @@ fun AppNavHost(
                         navController.navigateOnce(
                             Route.SettingsSection(SettingsSectionType.SECURITY.name)
                         )
+                    },
+                    onOpenSettings = { navController.navigateOnce(Route.Settings) },
+                    onOpenGallery = { tab ->
+                        com.drdisagree.teledrive.presentation.gallery.GalleryTabRequest.request(tab)
+                        navController.navigate(Route.Gallery) {
+                            popUpTo(Route.Home) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onOpenFiles = {
+                        navController.navigate(Route.Files()) {
+                            popUpTo(Route.Home) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onOpenDocuments = {
+                        navController.navigateOnce(Route.Search(FileCategory.DOCUMENT.name))
                     }
                 )
             }
@@ -141,6 +160,7 @@ fun AppNavHost(
                         )
                     },
                     onBack = if (isRoot) null else ({ navController.popBackStackOnce() }),
+                    onOpenGoogleDrive = { navController.navigateOnce(Route.GoogleDrive) },
                     onReplaceFolder = { survivorId ->
                         navController.navigate(Route.Files(survivorId)) {
                             popUpTo(filesRoute) { inclusive = true }
@@ -167,7 +187,7 @@ fun AppNavHost(
         }
         composable<Route.Music> {
             UnderBottomBar {
-                LocalPlatformScreens.current.Music()
+                LocalPlatformScreens.current.Music(embedded = false)
             }
         }
         composable<Route.GoogleDrive> {
@@ -236,7 +256,7 @@ fun AppNavHost(
         composable<Route.Settings> {
             UnderBottomBar {
                 SettingsScreen(
-                    onBack = null,
+                    onBack = { navController.popBackStackOnce() },
                     onOpenSection = { section ->
                         navController.navigateOnce(Route.SettingsSection(section.name))
                     }

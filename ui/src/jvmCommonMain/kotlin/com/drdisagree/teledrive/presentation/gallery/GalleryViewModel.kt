@@ -7,6 +7,8 @@ import androidx.navigation.toRoute
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
+import androidx.paging.insertSeparators
+import com.drdisagree.teledrive.domain.model.ViewMode
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.domain.model.DriveFile
@@ -92,7 +94,7 @@ class GalleryViewModel(
     private val albumFolderId: String? = route?.folderId
     private val isAlbumView: Boolean = route != null
 
-    private val tab = MutableStateFlow(GalleryTab.ALL)
+    private val tab = MutableStateFlow(GalleryTabRequest.consume() ?: lastTab)
     private val sort = settingsRepository.preferences
         .map { it.gallerySortField to it.gallerySortDirection }
         .distinctUntilChanged()
@@ -114,10 +116,10 @@ class GalleryViewModel(
         FileQuerySpec(
             folderId = albumFolderId,
             filterByFolder = isAlbumView,
-            categories = when (currentTab) {
-                GalleryTab.PHOTOS -> listOf(FileCategory.IMAGE)
-                GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
-                else -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
+            categories = when {
+                isAlbumView -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
+                currentTab == GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
+                else -> listOf(FileCategory.IMAGE)
             },
             showHidden = false,
             showArchived = false,
@@ -138,21 +140,79 @@ class GalleryViewModel(
         PreviewSequence(
             folderId = albumFolderId,
             filterByFolder = isAlbumView,
-            categories = when (current) {
-                GalleryTab.PHOTOS -> listOf(FileCategory.IMAGE)
-                GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
-                else -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
+            categories = when {
+                isAlbumView -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
+                current == GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
+                else -> listOf(FileCategory.IMAGE)
             },
             sortField = field,
             sortDirection = dir
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreviewSequence())
 
-    val pagedMedia: Flow<PagingData<GalleryListItem>> = spec
-        .flatMapLatest { current ->
-            pagedItems(current)
+    /** Discos ativos (T: Telegram, G: Google Drive), os mesmos em todos os menus. */
+    private val telegramActive = settingsRepository.preferences.map { it.diskTelegramActive }.distinctUntilChanged()
+
+    /** Fotos com 5 ou mais por linha (dedos juntos): agrupadas por meses, como no Google Fotos. */
+    private val monthMode: Flow<Boolean> = combine(
+        tab,
+        settingsRepository.preferences.map { it.galleryGridSize }.distinctUntilChanged()
+    ) { current, size -> !isAlbumView && current == GalleryTab.PHOTOS && size >= MONTH_MODE_COLUMNS }
+        .distinctUntilChanged()
+
+    val pagedMedia: Flow<PagingData<GalleryListItem>> = combine(spec, telegramActive, monthMode) { a, b, c -> Triple(a, b, c) }
+        .flatMapLatest { (current, active, months) ->
+            when {
+                !active && !isAlbumView -> flowOf(PagingData.empty())
+                months && current.isDated() -> pagedByMonth(current)
+                else -> pagedItems(current)
+            }
         }
         .cachedIn(viewModelScope)
+
+    private fun pagedByMonth(spec: FileQuerySpec): Flow<PagingData<GalleryListItem>> {
+        val scope = spec.categories.joinToString("+") { it.name } + ":m"
+        return fileRepository.pagedFiles(spec).map { data ->
+            data.map<DriveFile, GalleryListItem> { GalleryListItem.Media(it, scope) }
+                .insertSeparators { before, after ->
+                    val next = (after as? GalleryListItem.Media)?.file ?: return@insertSeparators null
+                    val nextMonth = monthStart(timestampFor(next, spec.sortField))
+                    val prevMonth = (before as? GalleryListItem.Media)?.file?.let { monthStart(timestampFor(it, spec.sortField)) }
+                    if (prevMonth == nextMonth) null else GalleryListItem.DayHeader(nextMonth, scope, month = true)
+                }
+        }
+    }
+
+    /** Pasta de cada vídeo («T: › Filmes › Série»), para a lista dos vídeos. */
+    private val folderPaths = java.util.concurrent.ConcurrentHashMap<String, String>()
+    suspend fun folderPath(folderId: String?): String {
+        val key = folderId ?: ""
+        folderPaths[key]?.let { return it }
+        val parts = ArrayList<String>()
+        var id = folderId
+        var guard = 0
+        while (id != null && guard++ < 20) {
+            val folder = fileRepository.getFolder(id) ?: break
+            parts.add(0, folder.name)
+            id = folder.parentId
+        }
+        return (listOf("T:") + parts).joinToString(" › ").also { folderPaths[key] = it }
+    }
+
+    fun setDiskActive(telegram: Boolean? = null, drive: Boolean? = null) {
+        viewModelScope.launch {
+            settingsRepository.update { p ->
+                p.copy(
+                    diskTelegramActive = telegram ?: p.diskTelegramActive,
+                    diskDriveActive = drive ?: p.diskDriveActive
+                )
+            }
+        }
+    }
+
+    fun setVideoViewMode(mode: ViewMode) {
+        viewModelScope.launch { settingsRepository.update { it.copy(galleryVideoViewMode = mode) } }
+    }
 
     private val selectionCapabilities: Flow<Pair<Set<String>, SelectionCapabilities>> = selection
         .flatMapLatest { ids ->
@@ -170,7 +230,13 @@ class GalleryViewModel(
             .distinctUntilChanged(),
         combine(
             albums,
-            settingsRepository.preferences.map { it.galleryViewMode }.distinctUntilChanged()
+            combine(tab, settingsRepository.preferences.map { it.galleryViewMode to it.galleryVideoViewMode }.distinctUntilChanged()) { t, (photos, videos) ->
+                when {
+                    isAlbumView -> photos
+                    t == GalleryTab.VIDEOS -> videos
+                    else -> ViewMode.GRID // fotos: sempre em grelha (juntar/afastar os dedos muda o tamanho)
+                }
+            }
         ) { albumList, mode -> albumList to mode }
     ) { currentTab, (field, direction), selectionState, sizes, extras ->
         val (selected, capabilities) = selectionState
@@ -192,9 +258,18 @@ class GalleryViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GalleryUiState())
 
-    val days: StateFlow<List<GalleryDay>> = spec
-        .flatMapLatest { current ->
-            if (current.isDated()) fileRepository.galleryDays(current) else flowOf(emptyList())
+    val days: StateFlow<List<GalleryDay>> = combine(spec, telegramActive, monthMode) { a, b, c -> Triple(a, b, c) }
+        .flatMapLatest { (current, active, months) ->
+            when {
+                !active && !isAlbumView -> flowOf(emptyList())
+                !current.isDated() -> flowOf(emptyList())
+                months -> fileRepository.galleryDays(current).map { list ->
+                    // Por meses: um cabeçalho por mês, com a soma das fotos desse mês.
+                    list.groupBy { monthStart(it.dayStartMillis) }
+                        .map { (start, d) -> GalleryDay(start, d.sumOf { it.count }) }
+                }
+                else -> fileRepository.galleryDays(current)
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -239,6 +314,12 @@ class GalleryViewModel(
     fun setTab(value: GalleryTab) {
         clearSelection()
         tab.update { value }
+        if (!isAlbumView) lastTab = value
+    }
+
+    /** Atalho do Início pedido com a Galeria já aberta. */
+    fun consumeTabRequest() {
+        GalleryTabRequest.consume()?.let { setTab(it) }
     }
 
     fun setSort(field: FileSortField, direction: SortDirection) {
@@ -271,8 +352,22 @@ class GalleryViewModel(
     private fun applyZoom(transform: (GridZoomLevel) -> GridZoomLevel) {
         viewModelScope.launch {
             settingsRepository.update { prefs ->
-                val next = transform(GridZoomLevel(prefs.galleryViewMode, prefs.galleryGridSize))
-                prefs.copy(galleryViewMode = next.viewMode, galleryGridSize = next.gridSize)
+                when {
+                    // Vídeos: juntar os dedos passa da lista às miniaturas e volta.
+                    !isAlbumView && tab.value == GalleryTab.VIDEOS -> {
+                        val next = transform(GridZoomLevel(prefs.galleryVideoViewMode, prefs.galleryGridSize))
+                        prefs.copy(galleryVideoViewMode = next.viewMode, galleryGridSize = next.gridSize)
+                    }
+                    // Fotos: só muda quantas por linha (2 a 6); com 5 ou 6 ficam por meses.
+                    !isAlbumView -> {
+                        val next = transform(GridZoomLevel(ViewMode.GRID, prefs.galleryGridSize))
+                        prefs.copy(galleryGridSize = if (next.viewMode == ViewMode.LIST) MAX_GRID_COLUMNS else next.gridSize)
+                    }
+                    else -> {
+                        val next = transform(GridZoomLevel(prefs.galleryViewMode, prefs.galleryGridSize))
+                        prefs.copy(galleryViewMode = next.viewMode, galleryGridSize = next.gridSize)
+                    }
+                }
             }
         }
     }
@@ -503,3 +598,18 @@ class GalleryViewModel(
         private const val MIN_REFRESH_VISIBLE_MS = 700L
     }
 }
+
+/** Primeiro dia do mês (hora local) de [millis]. */
+internal fun monthStart(millis: Long): Long = java.util.Calendar.getInstance().run {
+    timeInMillis = millis
+    set(java.util.Calendar.DAY_OF_MONTH, 1)
+    set(java.util.Calendar.HOUR_OF_DAY, 0)
+    set(java.util.Calendar.MINUTE, 0)
+    set(java.util.Calendar.SECOND, 0)
+    set(java.util.Calendar.MILLISECOND, 0)
+    timeInMillis
+}
+
+/** O separador escolhido por último (a Galeria volta a abrir nele). */
+private var lastTab: GalleryTab = GalleryTab.PHOTOS
+private const val MONTH_MODE_COLUMNS = 5

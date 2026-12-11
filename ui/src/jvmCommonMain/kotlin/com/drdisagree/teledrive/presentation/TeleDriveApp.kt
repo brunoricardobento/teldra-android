@@ -19,6 +19,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -148,7 +150,8 @@ fun TeleDriveApp(
     val darkTheme = when (state.theme) {
         AppTheme.LIGHT -> false
         AppTheme.DARK -> true
-        AppTheme.SYSTEM -> systemDarkTheme()
+        // Teldra: um só estilo escuro, como o painel do PC (claro só se escolhido à mão).
+        AppTheme.SYSTEM -> true
     }
 
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
@@ -400,15 +403,10 @@ private fun MainScaffold(
                             fadeOut(tween(BAR_SLIDE_MS)),
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
-                    FloatingNavigationBar(
-                        backdrop = navBackdrop,
+                    TeldraNavigationBar(
                         selectedIndex = selectedNavIndex,
                         onNavigate = {
                             navigateTopLevel(navController, tabSwitch, selectedNavIndex, it)
-                        },
-                        slots = navSlots,
-                        onSlotMeasured = { index, slot ->
-                            if (navSlots[index] != slot) navSlots = navSlots + (index to slot)
                         }
                     )
                 }
@@ -435,7 +433,52 @@ private fun NoticeHost(bottomInset: Dp, modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * Teldra: barra fixa em baixo (Início, Ficheiros, Galeria), com ícone e nome, como na
+ * maqueta aprovada pelo Bruno. Substitui a barra flutuante do TeleDrive.
+ */
+@Composable
+private fun TeldraNavigationBar(selectedIndex: Int, onNavigate: (TopLevelDestination) -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
+            Row(Modifier.fillMaxWidth().height(BottomBarHeight - 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                TopLevelDestination.entries.forEachIndexed { index, destination ->
+                    val selected = index == selectedIndex
+                    val color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .selectable(selected = selected, role = Role.Tab, onClick = { if (!selected) onNavigate(destination) })
+                    ) {
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                                .padding(horizontal = 20.dp, vertical = 4.dp)
+                        ) {
+                            Icon(if (selected) destination.selectedIcon else destination.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            stringResource(destination.labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = color,
+                            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A single pill slides between items instead of each item drawing its own indicator. */
+@Suppress("unused")
 @Composable
 private fun FloatingNavigationBar(
     backdrop: GlassBackdrop?,
@@ -610,13 +653,7 @@ private fun NavDestination?.belongsTo(destination: TopLevelDestination, rail: Bo
     if (this == null) return false
     if (hasRoute(destination.route::class)) return true
     return when (destination) {
-        TopLevelDestination.GALLERY -> hasRoute(Route.GalleryAlbum::class)
-        TopLevelDestination.SETTINGS -> rail && (
-                hasRoute(Route.SettingsSection::class) ||
-                        hasRoute(Route.Channels::class) ||
-                        hasRoute(Route.Exclusions::class) ||
-                        hasRoute(Route.Proxy::class)
-                )
+        TopLevelDestination.GALLERY -> hasRoute(Route.GalleryAlbum::class) || hasRoute(Route.Music::class)
 
         else -> false
     }

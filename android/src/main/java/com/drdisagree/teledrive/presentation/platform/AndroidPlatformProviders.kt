@@ -54,7 +54,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     val darkTheme = when (prefs.theme) {
         AppTheme.LIGHT -> false
         AppTheme.DARK -> true
-        AppTheme.SYSTEM -> isSystemInDarkTheme()
+        AppTheme.SYSTEM -> true // Teldra: escuro por omissão, como o painel do PC
     }
 
     val urlOpener = remember(context) { UrlOpener { url -> openLink(context, url) } }

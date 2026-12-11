@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -87,15 +88,18 @@ class UiTourEmulatorTest {
         tap("Home"); capture("ui-01-inicio")
         tap("Files"); capture("ui-02-ficheiros")
         tap("Filmes"); capture("ui-03-ficheiros-pasta")
-        tap("Videos (all)"); capture("ui-04-ficheiros-separador-videos")
-        tap("Photos (all)"); capture("ui-05-ficheiros-separador-imagens")
-        tap("Folders"); capture("ui-06-ficheiros-separador-pastas")
-        tap("Gallery"); capture("ui-07-galeria-tudo")
-        tap("Photos"); capture("ui-08-galeria-fotos")
-        tap("Videos"); capture("ui-09-galeria-videos")
-        tap("Albums"); capture("ui-10-galeria-albuns")
-        tap("Music"); capture("ui-11-musica")
-        tap("Settings"); capture("ui-12-definicoes")
+        tap("Gallery"); capture("ui-04-galeria-fotos")
+        tap("Videos"); capture("ui-05-galeria-videos-lista")
+        tap("Music"); capture("ui-06-galeria-musica")
+        tap("Photos"); capture("ui-07-galeria-fotos-de-novo")
+        tap("Home"); tapDesc("Settings"); capture("ui-08-definicoes")
+    }
+
+    private fun tapDesc(desc: String) {
+        runCatching {
+            compose.onAllNodesWithContentDescription(desc).onFirst().performClick()
+        }.onFailure { android.util.Log.w("TeldraTour", "sem «$desc»: ${it.message}") }
+        Thread.sleep(2500)
     }
 
     private fun tap(text: String) {

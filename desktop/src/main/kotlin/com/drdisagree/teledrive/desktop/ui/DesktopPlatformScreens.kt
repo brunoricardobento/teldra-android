@@ -13,7 +13,7 @@ object DesktopPlatformScreens : PlatformScreens {
 
     /** No PC, a música é o leitor do Teldra (Node); aqui fica só um aviso. */
     @Composable
-    override fun Music() {
+    override fun Music(embedded: Boolean) {
         androidx.compose.foundation.layout.Box(
             androidx.compose.ui.Modifier.fillMaxSize(),
             contentAlignment = androidx.compose.ui.Alignment.Center

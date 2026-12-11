@@ -125,6 +125,9 @@ class SettingsRepositoryImpl(
                 ?: this[PreferenceKeys.GRID_SIZE]
                 ?: defaults.galleryGridSize,
             gridSize = this[PreferenceKeys.GRID_SIZE] ?: defaults.gridSize,
+            galleryVideoViewMode = enumOrDefault(this[PreferenceKeys.GALLERY_VIDEO_VIEW_MODE], defaults.galleryVideoViewMode),
+            diskTelegramActive = this[PreferenceKeys.DISK_TELEGRAM_ACTIVE] ?: defaults.diskTelegramActive,
+            diskDriveActive = this[PreferenceKeys.DISK_DRIVE_ACTIVE] ?: defaults.diskDriveActive,
             albumGridSize = this[PreferenceKeys.ALBUM_GRID_SIZE] ?: defaults.albumGridSize,
             layoutDensity = enumOrDefault(
                 this[PreferenceKeys.LAYOUT_DENSITY],
@@ -223,6 +226,9 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.VIEW_MODE] = prefs.viewMode.name
         this[PreferenceKeys.GALLERY_VIEW_MODE] = prefs.galleryViewMode.name
         this[PreferenceKeys.GALLERY_GRID_SIZE] = prefs.galleryGridSize
+        this[PreferenceKeys.GALLERY_VIDEO_VIEW_MODE] = prefs.galleryVideoViewMode.name
+        this[PreferenceKeys.DISK_TELEGRAM_ACTIVE] = prefs.diskTelegramActive
+        this[PreferenceKeys.DISK_DRIVE_ACTIVE] = prefs.diskDriveActive
         this[PreferenceKeys.GRID_SIZE] = prefs.gridSize
         this[PreferenceKeys.ALBUM_GRID_SIZE] = prefs.albumGridSize
         this[PreferenceKeys.LAYOUT_DENSITY] = prefs.layoutDensity.name

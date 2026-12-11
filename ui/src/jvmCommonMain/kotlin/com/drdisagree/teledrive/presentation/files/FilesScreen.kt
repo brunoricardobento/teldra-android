@@ -1,5 +1,7 @@
 package com.drdisagree.teledrive.presentation.files
 
+import com.drdisagree.teledrive.resources.teldra_disk_telegram
+import com.drdisagree.teledrive.resources.teldra_disk_drive
 import com.drdisagree.teledrive.presentation.components.glass.LocalGlassBackdrop
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
@@ -270,6 +272,7 @@ fun FilesScreen(
     onEditNote: (String, String) -> Unit,
     onBack: (() -> Unit)?,
     onReplaceFolder: (String) -> Unit,
+    onOpenGoogleDrive: (() -> Unit)? = null,
     viewModel: FilesViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -825,7 +828,9 @@ fun FilesScreen(
                 val isLoading = loadingNow && !everLoaded
                 val isEmpty = files.itemCount == 0 && state.folders.isEmpty() && !loadingNow
                 val typeTab by viewModel.typeTab.collectAsStateWithLifecycle()
-                val contentTop = padding.calculateTopPadding() + TYPE_TABS_HEIGHT
+                // Teldra: sem separadores por tipo (Fotos, Vídeos e Música estão na Galeria);
+                // na raiz, a escolha do disco (T: Telegram / G: Google Drive), um de cada vez.
+                val contentTop = padding.calculateTopPadding() + (if (onBack == null && onOpenGoogleDrive != null) TYPE_TABS_HEIGHT else 0.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -881,13 +886,14 @@ fun FilesScreen(
                             )
                         }
                     }
-                    FilesTypeTabs(
-                        selected = typeTab,
-                        onSelect = viewModel::setTypeTab,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(top = padding.calculateTopPadding())
-                    )
+                    if (onBack == null && onOpenGoogleDrive != null) {
+                        DiskSwitchRow(
+                            onOpenDrive = onOpenGoogleDrive,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = padding.calculateTopPadding())
+                        )
+                    }
                 }
             }
             Box(
@@ -1671,5 +1677,33 @@ private fun FilesTypeTabs(selected: FilesTypeTab, onSelect: (FilesTypeTab) -> Un
                 label = { Text(label) }
             )
         }
+    }
+}
+
+
+/** Teldra: escolha do disco na raiz de Ficheiros, como na maqueta (T: aqui, G: abre o Google Drive). */
+@Composable
+private fun DiskSwitchRow(onOpenDrive: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Row(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(TYPE_TABS_HEIGHT)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        androidx.compose.material3.FilterChip(
+            selected = true,
+            onClick = {},
+            label = { Text("T: " + stringResource(Res.string.teldra_disk_telegram)) },
+            modifier = Modifier.weight(1f)
+        )
+        androidx.compose.material3.FilterChip(
+            selected = false,
+            onClick = onOpenDrive,
+            label = { Text("G: " + stringResource(Res.string.teldra_disk_drive)) },
+            modifier = Modifier.weight(1f)
+        )
     }
 }

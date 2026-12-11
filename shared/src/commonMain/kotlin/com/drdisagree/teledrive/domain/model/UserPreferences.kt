@@ -38,6 +38,11 @@ data class UserPreferences(
     val gridSize: Int = 3,
     val galleryViewMode: ViewMode = ViewMode.GRID,
     val galleryGridSize: Int = 3,
+    /** Teldra: vista dos vídeos na Galeria (lista com nome e pasta, por omissão). */
+    val galleryVideoViewMode: ViewMode = ViewMode.LIST,
+    /** Teldra: discos ativos (como no painel do PC): T: Telegram e G: Google Drive. */
+    val diskTelegramActive: Boolean = true,
+    val diskDriveActive: Boolean = true,
     val albumGridSize: Int = 3,
     val layoutDensity: LayoutDensity = LayoutDensity.COMFORTABLE,
     val showHiddenFiles: Boolean = true,

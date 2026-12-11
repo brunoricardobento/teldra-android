@@ -1079,4 +1079,12 @@
     <string name="files_tab_everywhere">%1$s (tudo)</string>
     <string name="files_tab_folders">Pastas</string>
     <string name="files_play_here">Reproduzir neste aparelho</string>
+    <string name="teldra_disks">Discos</string>
+    <string name="teldra_disk_telegram">Telegram</string>
+    <string name="teldra_disk_drive">Google Drive</string>
+    <string name="teldra_disk_active">Ativo</string>
+    <string name="teldra_disk_off">Desligado</string>
+    <string name="teldra_by_type">Por tipo, nos discos ativos</string>
+    <string name="teldra_type_documents">Documentos</string>
+    <string name="teldra_disk_telegram_off">O disco T: está desligado. Ligue-o em cima para ver aqui os arquivos dele.</string>
 </resources>

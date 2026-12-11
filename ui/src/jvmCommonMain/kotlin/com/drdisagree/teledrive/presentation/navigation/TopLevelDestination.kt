@@ -33,7 +33,6 @@ enum class TopLevelDestination(
         Icons.AutoMirrored.Outlined.InsertDriveFile,
         Icons.AutoMirrored.Filled.InsertDriveFile
     ),
-    GALLERY(Route.Gallery, Res.string.nav_gallery, Icons.Outlined.Photo, Icons.Filled.Photo),
-    MUSIC(Route.Music, Res.string.nav_music, Icons.Outlined.MusicNote, Icons.Filled.MusicNote),
-    SETTINGS(Route.Settings, Res.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings)
+    /** Teldra: a Galeria junta Fotos, Vídeos e Música; Definições ficam na engrenagem do Início. */
+    GALLERY(Route.Gallery, Res.string.nav_gallery, Icons.Outlined.Photo, Icons.Filled.Photo)
 }

@@ -10,7 +10,8 @@ sealed interface GalleryListItem {
         override val key: String get() = "$scope:${file.id}"
     }
 
-    data class DayHeader(val dayStartMillis: Long, val scope: String) : GalleryListItem {
-        override val key: String get() = "$scope:day-$dayStartMillis"
+    /** [month] = cabeçalho de mês (fotos com os dedos juntos). */
+    data class DayHeader(val dayStartMillis: Long, val scope: String, val month: Boolean = false) : GalleryListItem {
+        override val key: String get() = "$scope:${if (month) "month" else "day"}-$dayStartMillis"
     }
 }

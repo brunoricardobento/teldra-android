@@ -7,7 +7,7 @@ import com.drdisagree.teledrive.domain.model.ViewMode
 import com.drdisagree.teledrive.presentation.components.SelectionCapabilities
 
 data class GalleryUiState(
-    val tab: GalleryTab = GalleryTab.ALL,
+    val tab: GalleryTab = GalleryTab.PHOTOS,
     val albums: List<MediaAlbum> = emptyList(),
     val albumTitle: String? = null,
     val viewMode: ViewMode = ViewMode.GRID,

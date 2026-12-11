@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,7 +83,7 @@ private data class OpenList(val title: String, val subtitle: String, val tracks:
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun MusicLibraryScreen() {
+fun MusicLibraryScreen(embedded: Boolean = false) {
     val repo = koinInject<MusicLibraryRepository>()
     val music = koinInject<MusicController>()
     val state by remember { repo.observe() }.collectAsStateWithLifecycle(initialValue = MusicLibraryState())
@@ -98,8 +99,15 @@ fun MusicLibraryScreen() {
         return
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Dentro da Galeria (separador Música) o título e os discos já estão em cima.
+    Column(
+        Modifier
+            .fillMaxSize()
+            .then(if (embedded) Modifier else Modifier.statusBarsPadding())
+            .padding(bottom = com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset.current)
+            .navigationBarsPadding()
+    ) {
+        if (!embedded) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(musicString(R.string.music_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, contentDescription = musicString(R.string.music_search)) }
         }
@@ -114,12 +122,16 @@ fun MusicLibraryScreen() {
         }
         val all = state.library.tracks
         val songsFmt = musicResources()
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { music.playTracks(all, null, shuffle = false); music.setExpanded(true) }, enabled = all.isNotEmpty()) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" " + musicString(R.string.music_play_all))
             }
             FilledTonalButton(onClick = { music.playTracks(all, all.randomOrNull()?.id, shuffle = true); music.setExpanded(true) }, enabled = all.isNotEmpty()) {
                 Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + musicString(R.string.music_shuffle))
+            }
+            if (embedded) {
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, contentDescription = musicString(R.string.music_search)) }
             }
         }
         if (!searching) {
