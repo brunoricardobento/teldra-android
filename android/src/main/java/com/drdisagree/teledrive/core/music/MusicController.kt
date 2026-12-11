@@ -237,6 +237,11 @@ class MusicController(
         }
     }
     fun setSpeed(speed: Float) = withController { it.setPlaybackSpeed(speed) }
+    /** Recuar/avançar rápido (manter premido Anterior/Seguinte). */
+    fun seekBy(deltaMs: Long) = withController { c ->
+        val end = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: Long.MAX_VALUE
+        c.seekTo((c.currentPosition + deltaMs).coerceIn(0, end))
+    }
     fun stop() = withController { c ->
         // No Chromecast, limpar a lista do telemóvel não para a TV: manda parar lá também.
         if (runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false)) {
@@ -281,8 +286,20 @@ class MusicController(
         return out
     }
 
+    /**
+     * De que música são as etiquetas que o leitor tem (título, artista, capa). Ao trocar
+     * de música (Tocar, Aleatório, Pôr na fila) o leitor ainda pode ter as da anterior:
+     * até chegarem as novas, mostra-se o que a lista sabe da música nova.
+     */
+    private var metadataStale = false
+    private var lastItemId: String? = null
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
+            val id = player.currentMediaItem?.mediaId
+            if (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED)) metadataStale = false
+            else if (id != lastItemId && lastItemId != null) metadataStale = true
+            lastItemId = id
             refresh()
             // Parado e sem músicas (Stop, deslizar o minileitor ou a notificação):
             // larga o serviço para ele poder fechar e a app sair da memória.
@@ -314,11 +331,12 @@ class MusicController(
         val item = c.currentMediaItem
         val upcoming = upcomingIndices(c).map { MusicItems.trackOf(c.getMediaItemAt(it)) }
         val queued = store.queue.value.size.coerceAtMost(upcoming.size)
-        val current = item?.let { MusicItems.trackOf(it, c.mediaMetadata) }
+        val liveOk = !metadataStale
+        val current = item?.let { MusicItems.trackOf(it, if (liveOk) c.mediaMetadata else null) }
         current?.let(store::rememberTags)
         _state.value = MusicUiState(
             current = current,
-            artworkData = c.mediaMetadata.artworkData,
+            artworkData = if (liveOk) c.mediaMetadata.artworkData else item?.mediaMetadata?.artworkData,
             isPlaying = c.isPlaying,
             isBuffering = c.playbackState == Player.STATE_BUFFERING,
             playWhenReady = c.playWhenReady,

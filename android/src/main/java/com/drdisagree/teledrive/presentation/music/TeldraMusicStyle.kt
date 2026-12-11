@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.presentation.music
 
+import kotlinx.coroutines.launch
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.annotation.StringRes
@@ -63,6 +64,7 @@ fun TeldraButton(
     kind: TeldraButtonKind = TeldraButtonKind.NORMAL,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val (bg, border, fg) = when (kind) {
@@ -79,9 +81,53 @@ fun TeldraButton(
         colors = ButtonDefaults.outlinedButtonColors(containerColor = bg, contentColor = fg),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         modifier = modifier.height(40.dp),
+        interactionSource = interactionSource,
         content = content,
     )
 }
+
+/**
+ * Anterior/Seguinte que, mantidos premidos, recuam ou avançam rápido na música ou
+ * no vídeo (pedido do Bruno). Um toque curto continua a mudar de faixa.
+ */
+class HoldRepeat internal constructor(
+    val source: androidx.compose.foundation.interaction.MutableInteractionSource,
+    private val held: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    /** Para o onClick: só conta como toque se não foi um «manter premido». */
+    fun tap(action: () -> Unit) { if (held.value) held.value = false else action() }
+}
+
+@Composable
+fun rememberHoldRepeat(onTick: () -> Unit): HoldRepeat {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val held = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val tick by androidx.compose.runtime.rememberUpdatedState(onTick)
+    androidx.compose.runtime.LaunchedEffect(source) {
+        var job: kotlinx.coroutines.Job? = null
+        source.interactions.collect { interaction ->
+            when (interaction) {
+                is androidx.compose.foundation.interaction.PressInteraction.Press -> {
+                    held.value = false
+                    job?.cancel()
+                    job = launch {
+                        kotlinx.coroutines.delay(HOLD_START_MS)
+                        held.value = true
+                        while (true) { tick(); kotlinx.coroutines.delay(HOLD_STEP_MS) }
+                    }
+                }
+                is androidx.compose.foundation.interaction.PressInteraction.Release,
+                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> job?.cancel()
+            }
+        }
+    }
+    return remember(source) { HoldRepeat(source, held) }
+}
+
+/** A cada 0,2 s salta 5 s: cerca de 25× a velocidade normal. */
+const val HOLD_SEEK_MS = 5_000L
+private const val HOLD_START_MS = 450L
+private const val HOLD_STEP_MS = 200L
 
 @Composable
 fun TeldraButtonText(text: String, bold: Boolean = false) {

@@ -185,16 +185,22 @@ private fun Controls(
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         SeekBar(positionMs = state.positionMs, durationMs = state.durationMs, onSeek = music::seekTo)
+        val lyricsLoader = org.koin.compose.koinInject<com.drdisagree.teledrive.core.music.LyricsLoader>()
+        val hasLyrics by androidx.compose.runtime.produceState(false, track.id) { value = lyricsLoader.hasLrc(track) }
+        LaunchedEffect(hasLyrics, track.id) { if (!hasLyrics && panel == Panel.LYRICS) onPanel(Panel.NONE) }
 
         val playLabel = musicString(if (state.isPlaying) R.string.music_pause else R.string.music_play)
+        // Manter premido Anterior/Seguinte recua/avança rápido; tocar muda de música.
+        val rewind = rememberHoldRepeat { music.seekBy(-HOLD_SEEK_MS) }
+        val forward = rememberHoldRepeat { music.seekBy(HOLD_SEEK_MS) }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            CtrlButton(Icons.Filled.SkipPrevious, musicString(R.string.music_previous), wide, music::previous, Modifier.weight(1f))
+            CtrlButton(Icons.Filled.SkipPrevious, musicString(R.string.music_previous), wide, { rewind.tap(music::previous) }, Modifier.weight(1f), interactionSource = rewind.source)
             CtrlButton(
                 if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, playLabel, wide, music::togglePlay,
                 Modifier.weight(1f), kind = TeldraButtonKind.PLAY, bold = true,
             )
             CtrlButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, { music.stop(); onClose() }, Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
-            CtrlButton(Icons.Filled.SkipNext, musicString(R.string.music_next), wide, music::next, Modifier.weight(1f))
+            CtrlButton(Icons.Filled.SkipNext, musicString(R.string.music_next), wide, { forward.tap(music::next) }, Modifier.weight(1f), interactionSource = forward.source)
         }
 
         val repeatLabel = musicString(
@@ -211,8 +217,11 @@ private fun Controls(
                 kind = if (state.shuffle) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
             CtrlButton(if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, repeatLabel, wide, music::cycleRepeat,
                 kind = if (state.repeat != RepeatMode.OFF) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
-            CtrlButton(Icons.Filled.Lyrics, musicString(R.string.music_lyrics), wide, { onPanel(if (panel == Panel.LYRICS) Panel.NONE else Panel.LYRICS) },
-                kind = if (panel == Panel.LYRICS) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
+            // Letra: o botão só aparece quando há um .lrc com o mesmo nome (pedido do Bruno).
+            if (hasLyrics) {
+                CtrlButton(Icons.Filled.Lyrics, musicString(R.string.music_lyrics), wide, { onPanel(if (panel == Panel.LYRICS) Panel.NONE else Panel.LYRICS) },
+                    kind = if (panel == Panel.LYRICS) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
+            }
             CtrlButton(Icons.Filled.Bedtime, musicString(R.string.music_sleep_timer), wide, { onPanel(Panel.SLEEP) },
                 kind = if (state.sleepTimer != SleepTimer.Off) TeldraButtonKind.ON else TeldraButtonKind.NORMAL)
             if (ResumePositions.isLong(track) || state.speed != 1f) {
@@ -232,8 +241,9 @@ private fun CtrlButton(
     modifier: Modifier = Modifier,
     kind: TeldraButtonKind = TeldraButtonKind.NORMAL,
     bold: Boolean = false,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
-    TeldraButton(onClick = onClick, kind = kind, modifier = modifier) {
+    TeldraButton(onClick = onClick, kind = kind, modifier = modifier, interactionSource = interactionSource) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
         if (showLabel) {
             Spacer(Modifier.width(4.dp))

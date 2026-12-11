@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -115,6 +116,7 @@ fun MusicOverlay(content: @Composable () -> Unit) {
                         onPrevious = music::previous,
                         onNext = music::next,
                         onStop = music::stop,
+                        onSeekBy = music::seekBy,
                     )
                 }
             }
@@ -154,7 +156,13 @@ private fun MiniPlayer(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onStop: () -> Unit,
+    onSeekBy: (Long) -> Unit = {},
 ) {
+    // Deitado há espaço: também o Stop (pedido do Bruno).
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val rewind = rememberHoldRepeat { onSeekBy(-HOLD_SEEK_MS) }
+    val forward = rememberHoldRepeat { onSeekBy(HOLD_SEEK_MS) }
     var drag by remember { mutableFloatStateOf(0f) }
     val shown by animateFloatAsState(drag, label = "minileitor")
     val swipeLabel = musicString(R.string.music_swipe_to_stop)
@@ -201,7 +209,7 @@ private fun MiniPlayer(
                                 Text(subtitle, fontSize = 12.sp, color = TeldraColors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        IconButton(onClick = onPrevious) {
+                        IconButton(onClick = { rewind.tap(onPrevious) }, interactionSource = rewind.source) {
                             Icon(Icons.Filled.SkipPrevious, contentDescription = musicString(R.string.music_previous))
                         }
                         Box(
@@ -219,7 +227,21 @@ private fun MiniPlayer(
                                 tint = Color.White,
                             )
                         }
-                        IconButton(onClick = onNext) {
+                        if (landscape) {
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(TeldraColors.stop)
+                                    .border(BorderStroke(1.dp, TeldraColors.stopBorder), RoundedCornerShape(9.dp))
+                                    .clickable(onClick = onStop),
+                            ) {
+                                Icon(Icons.Filled.Stop, contentDescription = musicString(R.string.music_stop), tint = Color.White)
+                            }
+                        }
+                        IconButton(onClick = { forward.tap(onNext) }, interactionSource = forward.source) {
                             Icon(Icons.Filled.SkipNext, contentDescription = musicString(R.string.music_next))
                         }
                     }

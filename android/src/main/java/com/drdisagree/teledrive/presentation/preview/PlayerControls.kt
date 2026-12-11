@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.drdisagree.teledrive.R
 import com.drdisagree.teledrive.core.music.SleepTimer
 import com.drdisagree.teledrive.presentation.music.TeldraButton
+import com.drdisagree.teledrive.presentation.music.rememberHoldRepeat
+import com.drdisagree.teledrive.presentation.music.HOLD_SEEK_MS
 import com.drdisagree.teledrive.presentation.music.TeldraButtonKind
 import com.drdisagree.teledrive.presentation.music.TeldraButtonText
 import com.drdisagree.teledrive.presentation.music.TeldraColors
@@ -900,10 +902,13 @@ internal fun TeldraVideoBar(
             Text(if (duration > 0) Formatters.duration(duration) else "--:--", color = TeldraColors.muted, fontSize = 12.sp)
         }
         val list = playlist?.takeIf { it.total > 1 }
+        // Manter premido Anterior/Seguinte recua/avança rápido (como na música).
+        val rewind = rememberHoldRepeat { onInteraction(); onSeekBy(-HOLD_SEEK_MS) }
+        val forward = rememberHoldRepeat { onInteraction(); onSeekBy(HOLD_SEEK_MS) }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             if (list != null) {
                 VideoBarButton(Icons.Filled.SkipPrevious, musicString(R.string.music_previous), wide,
-                    { onInteraction(); list.previous() }, Modifier.weight(1f), enabled = list.hasPrevious)
+                    { rewind.tap { onInteraction(); list.previous() } }, Modifier.weight(1f), interactionSource = rewind.source)
             }
             VideoBarButton(Icons.Filled.Replay10, stringResource(Res.string.preview_back_10_seconds), wide && list == null, {
                 onInteraction()
@@ -950,7 +955,7 @@ internal fun TeldraVideoBar(
             }, Modifier.weight(1f))
             if (list != null) {
                 VideoBarButton(Icons.Filled.SkipNext, musicString(R.string.music_next), wide,
-                    { onInteraction(); list.next() }, Modifier.weight(1f), enabled = list.hasNext)
+                    { forward.tap { onInteraction(); list.next() } }, Modifier.weight(1f), interactionSource = forward.source)
             }
         }
         if (list != null && list.position > 0) {
@@ -974,8 +979,9 @@ private fun VideoBarButton(
     kind: TeldraButtonKind = TeldraButtonKind.NORMAL,
     bold: Boolean = false,
     enabled: Boolean = true,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
-    TeldraButton(onClick = onClick, kind = kind, modifier = modifier, enabled = enabled) {
+    TeldraButton(onClick = onClick, kind = kind, modifier = modifier, enabled = enabled, interactionSource = interactionSource) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
         if (showLabel) {
             Spacer(Modifier.width(4.dp))

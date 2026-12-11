@@ -1,5 +1,7 @@
 package com.drdisagree.teledrive.presentation.music
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.RowScope
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -122,14 +124,7 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
         }
         val all = state.library.tracks
         val songsFmt = musicResources()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { music.playTracks(all, null, shuffle = false); music.setExpanded(true) }, enabled = all.isNotEmpty()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" " + musicString(R.string.music_play_all))
-            }
-            FilledTonalButton(onClick = { music.playTracks(all, all.randomOrNull()?.id, shuffle = true); music.setExpanded(true) }, enabled = all.isNotEmpty()) {
-                Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + musicString(R.string.music_shuffle))
-            }
-        }
+        LibraryActions(all, music, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         if (!searching) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(musicString(t.label)) }) }
@@ -304,16 +299,39 @@ private fun TrackListPage(title: String, subtitle: String, tracks: List<MusicTra
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { music.playTracks(tracks, null, shuffle = false); music.setExpanded(true) }, enabled = tracks.isNotEmpty()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" " + musicString(R.string.music_play))
-            }
-            FilledTonalButton(onClick = { music.playTracks(tracks, tracks.randomOrNull()?.id, shuffle = true); music.setExpanded(true) }, enabled = tracks.isNotEmpty()) {
-                Icon(Icons.Filled.Shuffle, contentDescription = null); Text(" " + musicString(R.string.music_shuffle))
-            }
-            FilledTonalButton(onClick = { music.addToQueue(tracks) }, enabled = tracks.isNotEmpty()) { Text(musicString(R.string.music_queue_all)) }
-        }
+        LibraryActions(tracks, music, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         if (tracks.isEmpty()) Message(musicString(R.string.music_playlist_missing))
         else TrackList(tracks, music)
+    }
+}
+
+
+/**
+ * Tocar, Aleatório e Pôr na fila: três botões iguais (o mesmo formato e a mesma largura,
+ * com ícone e nome), que cabem sempre no ecrã (pedido do Bruno).
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun LibraryActions(tracks: List<MusicTrack>, music: MusicController, modifier: Modifier = Modifier) {
+    val enabled = tracks.isNotEmpty()
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LibraryAction(Icons.Filled.PlayArrow, musicString(R.string.music_play), TeldraButtonKind.PLAY, enabled) {
+            music.playTracks(tracks, null, shuffle = false); music.setExpanded(true)
+        }
+        LibraryAction(Icons.Filled.Shuffle, musicString(R.string.music_shuffle), TeldraButtonKind.NORMAL, enabled) {
+            music.playTracks(tracks, tracks.randomOrNull()?.id, shuffle = true); music.setExpanded(true)
+        }
+        LibraryAction(Icons.AutoMirrored.Filled.QueueMusic, musicString(R.string.music_queue_all), TeldraButtonKind.NORMAL, enabled) {
+            music.addToQueue(tracks)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.LibraryAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, kind: TeldraButtonKind, enabled: Boolean, onClick: () -> Unit) {
+    TeldraButton(onClick = onClick, kind = kind, enabled = enabled, modifier = Modifier.weight(1f)) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
     }
 }

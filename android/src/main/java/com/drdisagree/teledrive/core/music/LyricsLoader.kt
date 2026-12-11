@@ -23,6 +23,13 @@ class LyricsLoader(
         return result
     }
 
+    /** Há um .lrc com o mesmo nome na pasta da música (sem o descarregar). */
+    suspend fun hasLrc(track: MusicTrack): Boolean = runCatching {
+        cache[track.id]?.let { return it.lines.isNotEmpty() }
+        val audio = fileRepository.getFile(track.id) ?: return false
+        fileRepository.fileIdsNamed(audio.folderId, audio.name.substringBeforeLast('.') + ".lrc").isNotEmpty()
+    }.getOrDefault(false)
+
     private suspend fun find(track: MusicTrack): LrcLyrics? {
         val audio = fileRepository.getFile(track.id) ?: return null
         val lrcName = audio.name.substringBeforeLast('.') + ".lrc"
