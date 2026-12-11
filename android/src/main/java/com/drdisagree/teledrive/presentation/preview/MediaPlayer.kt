@@ -227,6 +227,7 @@ fun MediaPlayer(
         is PreviewContent.StreamedMedia -> content.isAudio
         else -> false
     }
+    if (!audioOnly && castAvailable && isActivePage) VideoCastScreenEffect()
 
     var interactionTick by remember { mutableIntStateOf(0) }
     var locked by remember(content) { mutableStateOf(false) }

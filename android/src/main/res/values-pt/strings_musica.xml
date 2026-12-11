@@ -81,4 +81,8 @@
     <string name="music_seconds">%1$d s</string>
     <string name="music_gapless_albums">Sem pausas dentro do mesmo álbum</string>
     <string name="music_widget_description">Música do Teldra: música, anterior, pausa, seguinte</string>
+    <string name="video_cast_no_network">Transmitir: o telemóvel não está numa rede local (Wi-Fi). Liga-o à mesma rede Wi-Fi da TV.</string>
+    <string name="video_cast_failed">Transmitir: a TV recusou o vídeo (%1$s).</string>
+    <string name="video_cast_unreachable">Transmitir: a TV não conseguiu chegar ao telemóvel. Confirma que estão na mesma rede Wi-Fi e que o router não isola os aparelhos (rede de convidados / isolamento AP).</string>
+    <string name="video_cast_need_permission">Transmitir: o Teldra precisa da permissão «Dispositivos próximos / rede local» para a TV ir buscar o vídeo. Dá-a em Definições → Apps → Teldra → Permissões.</string>
 </resources>

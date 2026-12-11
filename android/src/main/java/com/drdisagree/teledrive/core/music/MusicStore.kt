@@ -5,6 +5,7 @@ import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -51,6 +52,11 @@ class MusicStore(context: Context) {
     }
 
     fun setSleepTimer(timer: SleepTimer) { _sleepTimer.value = timer }
+
+    /** Quantos ecrãs de vídeo com o botão de transmitir estão abertos (o vídeo tem prioridade no Chromecast). */
+    private val _videoCastScreens = MutableStateFlow(0)
+    val videoCastScreens: StateFlow<Int> = _videoCastScreens.asStateFlow()
+    fun videoCastScreen(open: Boolean) = _videoCastScreens.update { (it + if (open) 1 else -1).coerceAtLeast(0) }
 
     /** Ids das músicas da fila «A seguir» que ainda não tocaram, pela ordem. */
     private val _queue = MutableStateFlow<List<String>>(emptyList())

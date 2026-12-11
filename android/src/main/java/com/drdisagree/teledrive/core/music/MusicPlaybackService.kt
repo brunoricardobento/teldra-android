@@ -68,6 +68,29 @@ class MusicPlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        ensureSession()
+        // A biblioteca para o Android Auto: segue o índice do disco ativo.
+        scope.launch {
+            library.observe().collectLatest { st ->
+                tree.state = st
+                tree.openedLists.clear()
+                session?.notifyChildrenChanged(MusicBrowseTree.ROOT, 7, null)
+            }
+        }
+        // Um ecrã de vídeo com o botão de transmitir aberto: com a música parada, o
+        // leitor de música larga o Chromecast (senão mandava a música para a TV em vez
+        // do vídeo). Volta quando a app se ligar outra vez.
+        scope.launch {
+            store.videoCastScreens.collect { n ->
+                if (n > 0 && session != null && !sp.playWhenReady) sleepForVideo()
+            }
+        }
+        scope.launch { tickLoop() }
+    }
+
+    /** Cria o leitor e o MediaSession (no arranque, ou de novo depois de dormir por causa de um vídeo). */
+    private fun ensureSession(): MediaLibrarySession {
+        session?.let { return it }
         val renderers = DefaultRenderersFactory(this)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
@@ -95,21 +118,26 @@ class MusicPlaybackService : MediaLibraryService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        session = MediaLibrarySession.Builder(this, sp, SessionCallback())
+        val s = MediaLibrarySession.Builder(this, sp, SessionCallback())
             .setId("teldra-musica")
             .setSessionActivity(openApp)
             .build()
-        // A biblioteca para o Android Auto: segue o índice do disco ativo.
-        scope.launch {
-            library.observe().collectLatest { st ->
-                tree.state = st
-                tree.openedLists.clear()
-                session?.notifyChildrenChanged(MusicBrowseTree.ROOT, 7, null)
-            }
-        }
-
+        session = s
         restoreSession()
-        scope.launch { tickLoop() }
+        return s
+    }
+
+    /** Grava a sessão e larga o leitor (e com ele o CastPlayer); o serviço fecha. */
+    private fun sleepForVideo() {
+        android.util.Log.i("TeldraCast", "música larga o Chromecast (vídeo aberto)")
+        saveSession()
+        session?.run {
+            sp.removeListener(listener)
+            player.release()
+            release()
+        }
+        session = null
+        stopSelf()
     }
 
     private fun buildSessionPlayer(local: ExoPlayer): Player {
@@ -135,9 +163,11 @@ class MusicPlaybackService : MediaLibraryService() {
         stopSelf()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
+        if (session == null && store.videoCastScreens.value > 0) null else ensureSession()
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        if (session == null) { stopSelf(); return }
         // Fechar a app pelos recentes com a música em pausa fecha também o serviço.
         if (!sp.playWhenReady || sp.mediaItemCount == 0) {
             saveSession()
@@ -146,7 +176,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
-        saveSession()
+        if (session != null) saveSession()
         runCatching { TeldraMusicWidget.update(this, widgetState().copy(playing = false)) }
         scope.cancel()
         session?.run {
@@ -257,6 +287,7 @@ class MusicPlaybackService : MediaLibraryService() {
         var ticks = 0
         while (scope.isActive) {
             delay(100)                                 // de 100 em 100 ms por causa das transições
+            if (session == null) continue
             applyVolume()
             if (++ticks % 5 != 0) continue
             val timer = store.sleepTimer.value
@@ -353,7 +384,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     private fun saveSession() {
-        if (!::sp.isInitialized || sp.mediaItemCount == 0) return
+        if (!::sp.isInitialized || session == null || sp.mediaItemCount == 0) return
         store.saveSession(
             SavedSession(
                 tracks = items().map { MusicItems.trackOf(it) },

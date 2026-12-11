@@ -104,6 +104,23 @@ class MusicController(
     /** Liga-se ao serviço (se houver uma sessão gravada, o minileitor aparece logo). */
     fun connect() = withController { }
 
+    /**
+     * Ecrã de vídeo com o botão de transmitir aberto/fechado. Com a música parada, o
+     * leitor de música larga a ligação (e o Chromecast) até o vídeo fechar; depois
+     * volta a ligar-se e o minileitor reaparece onde estava.
+     */
+    fun videoCastScreen(open: Boolean) {
+        val playing = controller?.isPlaying == true
+        store.videoCastScreen(open)
+        if (open && !playing) {
+            controller?.let { it.removeListener(listener); it.release() }
+            controller = null
+            _state.value = MusicUiState()
+        } else if (!open && store.videoCastScreens.value == 0) {
+            scope.launch { kotlinx.coroutines.delay(800); connect() }
+        }
+    }
+
     // ------------------------------------------------------------ mandar tocar
 
     /**

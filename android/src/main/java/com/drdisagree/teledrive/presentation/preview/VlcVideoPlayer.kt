@@ -129,6 +129,7 @@ fun VlcVideoPlayer(
     val castEnabled = fileName != null && remember {
         runCatching { androidx.media3.cast.Cast.getSingletonInstance(context).castContextLoadFailure == null }.getOrDefault(false)
     }
+    if (castEnabled && isActivePage) VideoCastScreenEffect()
     val castState = if (castEnabled) rememberVideoCast(
         fileId = fileId,
         title = fileName.orEmpty().substringBeforeLast('.'),

@@ -39,6 +39,10 @@ class CastStreamServer(
 ) {
     private val token = UUID.randomUUID().toString().replace("-", "")
     private var server: ServerSocket? = null
+    /** Hora do último pedido válido do recetor (para avisar quando a TV não chega ao telemóvel). */
+    @Volatile var lastRequestAtMs: Long = 0L
+        private set
+
     private val pool = Executors.newCachedThreadPool { r -> Thread(r, "teldra-cast").apply { isDaemon = true } }
 
     /** Endereço da música para o recetor, ou null se o telemóvel não estiver numa rede local. */
@@ -86,8 +90,11 @@ class CastStreamServer(
         val method = parts.getOrNull(0).orEmpty()
         val path = parts.getOrNull(1).orEmpty().substringBefore('?').trimStart('/').split('/')
         if (path.size != 2 || path[0] != token || (method != "GET" && method != "HEAD")) {
+            android.util.Log.w("TeldraCast", "pedido recusado: $requestLine de ${client.inetAddress?.hostAddress}")
             return status(out, "404 Not Found")
         }
+        lastRequestAtMs = System.currentTimeMillis()
+        android.util.Log.i("TeldraCast", "$method ${path[1]} range=${headers["range"]} de ${client.inetAddress?.hostAddress}")
         val fileId = Uri.decode(path[1]).let { id ->
             // Tira a extensão que se juntou ao endereço (só serve para o recetor reconhecer o tipo).
             val dot = id.lastIndexOf('.')
@@ -233,7 +240,11 @@ class CastStreamServer(
             .filter { it.isUp && !it.isLoopback && !it.isVirtual }
             .sortedBy { if (it.name.startsWith("wlan")) 0 else if (it.name.startsWith("eth")) 1 else 2 }
             .flatMap { ni -> ni.inetAddresses.toList().map { ni to it } }
-            .firstOrNull { (_, a) -> a is Inet4Address && a.isSiteLocalAddress }
+            .let { all ->
+                // Primeiro um IP privado (192.168…, 10…, 172.16…); senão qualquer IPv4 (redes pouco comuns).
+                all.firstOrNull { (_, a) -> a is Inet4Address && a.isSiteLocalAddress }
+                    ?: all.firstOrNull { (_, a) -> a is Inet4Address && !a.isLinkLocalAddress }
+            }
             ?.second?.hostAddress
     }.getOrNull()
 }

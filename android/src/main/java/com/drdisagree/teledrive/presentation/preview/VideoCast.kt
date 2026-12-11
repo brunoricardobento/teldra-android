@@ -105,6 +105,7 @@ fun rememberVideoCast(
     val pause by rememberUpdatedState(onLocalPause)
     val resume by rememberUpdatedState(onLocalResume)
     val cast = remember { runCatching { Cast.getSingletonInstance(context) }.getOrNull() }
+    val res = com.drdisagree.teledrive.presentation.music.musicResources()
 
     DisposableEffect(cast, fileId) {
         if (cast == null) return@DisposableEffect onDispose { }
@@ -128,6 +129,10 @@ fun rememberVideoCast(
             }
         }
         cast.addSessionManagerListener(listener)
+        // Já estava ligado a um aparelho (escolhido noutro ecrã): usa essa ligação.
+        runCatching {
+            com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession
+        }.getOrNull()?.takeIf { it.isConnected && active }?.let { state.session = it }
         onDispose { cast.removeSessionManagerListener(listener) }
     }
 
@@ -139,7 +144,11 @@ fun rememberVideoCast(
         delay(1200)
         val name = fileName ?: files.getFile(fileId)?.name ?: return@LaunchedEffect
         val fileMime = if (fileName != null) "" else files.getFile(fileId)?.mimeType.orEmpty()
-        val url = server.urlFor(fileId, name) ?: return@LaunchedEffect
+        CastLog.i(context, "sessão com ${session.castDevice?.friendlyName}; a preparar $name")
+        val url = server.urlFor(fileId, name) ?: run {
+            CastLog.i(context, res.getString(R.string.video_cast_no_network), toast = true)
+            return@LaunchedEffect
+        }
         // (id, nome do ficheiro, nome mostrado, língua); o recetor só mostra WebVTT (o .srt é convertido).
         val subs = (subtitles?.map { (id, n) -> listOf(id, n, n, n.substringBeforeLast('.').substringAfterLast('.', "").takeIf { it.length in 2..3 }) }
             ?: sidecars.find(fileId).map { listOf(it.fileId, it.name, it.label, it.language) })
@@ -170,9 +179,27 @@ fun rememberVideoCast(
             .setCurrentTime(position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
             .apply { if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(1L)) }
             .build()
-        session.remoteMediaClient?.load(request)
+        val client = session.remoteMediaClient ?: run {
+            CastLog.i(context, res.getString(R.string.video_cast_failed, "sem cliente de media"), toast = true)
+            return@LaunchedEffect
+        }
+        val sentAt = System.currentTimeMillis()
+        CastLog.i(context, "load: $url (${mime}, ${tracks.size} legendas)")
+        client.load(request).setResultCallback { r ->
+            val st = r.status
+            CastLog.i(context, "load terminou: ${st.statusCode} ${st.statusMessage.orEmpty()}")
+            if (!st.isSuccess) {
+                CastLog.i(context, res.getString(R.string.video_cast_failed, "${st.statusCode} ${st.statusMessage.orEmpty()}".trim()), toast = true)
+            }
+        }
         pause?.invoke() ?: localPlayer?.pause()
         state.loaded = true
+        // A TV não pediu nada ao telemóvel: rede local bloqueada (permissão ou router).
+        delay(15_000)
+        if (state.session === session && server.lastRequestAtMs < sentAt) {
+            val hint = if (hasLocalNetworkAccess(context)) R.string.video_cast_unreachable else R.string.video_cast_need_permission
+            CastLog.i(context, res.getString(hint), toast = true)
+        }
     }
 
     // Posição e estado vindos da TV.

@@ -309,6 +309,9 @@
 
         <!-- Chromecast: deixa o seletor de saída do sistema mostrar e passar a música para a TV / Nest. -->
         <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" />
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="androidx.media3.cast.DefaultCastOptionsProvider" />
 
         <!-- Widget da música e teclas de multimédia (o widget usa-as para mandar no leitor). -->
         <receiver

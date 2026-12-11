@@ -81,4 +81,8 @@
     <string name="music_seconds">%1$d s</string>
     <string name="music_gapless_albums">No gaps within an album</string>
     <string name="music_widget_description">Teldra music: song, previous, play/pause, next</string>
+    <string name="video_cast_no_network">Cast: the phone is not on a local network (Wi-Fi). Connect to the same Wi-Fi as the TV.</string>
+    <string name="video_cast_failed">Cast: the TV refused the video (%1$s).</string>
+    <string name="video_cast_unreachable">Cast: the TV could not reach the phone. Check that both are on the same Wi-Fi and that the router does not isolate devices (guest network / AP isolation).</string>
+    <string name="video_cast_need_permission">Cast: Teldra needs the «Nearby devices / local network» permission so the TV can fetch the video. Allow it in Settings → Apps → Teldra → Permissions.</string>
 </resources>
