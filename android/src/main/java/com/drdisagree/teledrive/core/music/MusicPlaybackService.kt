@@ -65,6 +65,8 @@ class MusicPlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var lastShuffleItems: List<String> = emptyList()
     private var lastTrack: MusicTrack? = null
+    /** O leitor atual foi feito sem o Chromecast («Reproduzir neste aparelho»). */
+    private var sessionLocalOnly = false
 
     override fun onCreate() {
         super.onCreate()
@@ -90,7 +92,16 @@ class MusicPlaybackService : MediaLibraryService() {
 
     /** Cria o leitor e o MediaSession (no arranque, ou de novo depois de dormir por causa de um vídeo). */
     private fun ensureSession(): MediaLibrarySession {
-        session?.let { return it }
+        session?.let { current ->
+            if (sessionLocalOnly == store.localOnly) return current
+            // «Reproduzir neste aparelho» (ou o contrário): refaz o leitor com/sem Chromecast.
+            saveSession()
+            sp.removeListener(listener)
+            sp.release()
+            current.release()
+            session = null
+        }
+        sessionLocalOnly = store.localOnly
         val renderers = DefaultRenderersFactory(this)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
@@ -141,7 +152,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     private fun buildSessionPlayer(local: ExoPlayer): Player {
-        val withCast: Player = runCatching {
+        val withCast: Player = if (sessionLocalOnly) local else runCatching {
             val remote = RemoteCastPlayer.Builder(this)
                 .setMediaItemConverter(TeldraCastConverter(castServer))
                 .build()
@@ -374,7 +385,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     /** A transmitir para o Chromecast, o volume do telemóvel não conta. */
-    private fun castActive(): Boolean = runCatching {
+    private fun castActive(): Boolean = !sessionLocalOnly && runCatching {
         com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession?.isConnected == true
     }.getOrDefault(false)
 

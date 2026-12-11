@@ -58,6 +58,12 @@ class MusicStore(context: Context) {
     val videoCastScreens: StateFlow<Int> = _videoCastScreens.asStateFlow()
     fun videoCastScreen(open: Boolean) = _videoCastScreens.update { (it + if (open) 1 else -1).coerceAtLeast(0) }
 
+    /**
+     * «Reproduzir neste aparelho»: o leitor de música toca só no telemóvel, mesmo com
+     * a TV ligada (sem o CastPlayer). Volta a false na próxima música aberta normalmente.
+     */
+    @Volatile var localOnly: Boolean = false
+
     /** Ids das músicas da fila «A seguir» que ainda não tocaram, pela ordem. */
     private val _queue = MutableStateFlow<List<String>>(emptyList())
     val queue: StateFlow<List<String>> = _queue.asStateFlow()

@@ -1078,4 +1078,5 @@
     <string name="files_tab_folder">Todos (pasta)</string>
     <string name="files_tab_everywhere">%1$s (tudo)</string>
     <string name="files_tab_folders">Pastas</string>
+    <string name="files_play_here">Reproduzir neste aparelho</string>
 </resources>

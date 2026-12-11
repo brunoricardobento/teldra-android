@@ -109,13 +109,16 @@ fun rememberVideoCast(
     val pause by rememberUpdatedState(onLocalPause)
     val resume by rememberUpdatedState(onLocalResume)
     val cast = remember { runCatching { Cast.getSingletonInstance(context) }.getOrNull() }
+    // «Reproduzir neste aparelho»: toca no telemóvel mesmo com a TV ligada; só vai para a
+    // TV se se escolher um aparelho neste ecrã.
+    val playHere = LocalPlayHere.current
     val res = com.drdisagree.teledrive.presentation.music.musicResources()
 
     DisposableEffect(cast, fileId) {
         if (cast == null) return@DisposableEffect onDispose { }
         val listener = object : SessionManagerListener<CastSession> {
             override fun onSessionStarted(session: CastSession, sessionId: String) { if (active) state.session = session }
-            override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { if (active) state.session = session }
+            override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { if (active && !playHere) state.session = session }
             override fun onSessionEnded(session: CastSession, error: Int) = stopped()
             override fun onSessionSuspended(session: CastSession, reason: Int) = stopped()
             override fun onSessionStarting(session: CastSession) {}
@@ -137,7 +140,7 @@ fun rememberVideoCast(
         // Já estava ligado a um aparelho (escolhido noutro ecrã): usa essa ligação.
         runCatching {
             com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession
-        }.getOrNull()?.takeIf { it.isConnected && active }?.let { state.session = it }
+        }.getOrNull()?.takeIf { it.isConnected && active && !playHere }?.let { state.session = it }
         onDispose { cast.removeSessionManagerListener(listener) }
     }
 

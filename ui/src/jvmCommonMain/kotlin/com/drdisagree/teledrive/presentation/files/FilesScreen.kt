@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.DriveFolderUpload
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
@@ -200,6 +201,7 @@ import com.drdisagree.teledrive.resources.common_restore_trash_emptied
 import com.drdisagree.teledrive.resources.common_select_all
 import com.drdisagree.teledrive.resources.common_selection_count
 import com.drdisagree.teledrive.resources.common_share
+import com.drdisagree.teledrive.resources.files_play_here
 import com.drdisagree.teledrive.resources.common_storage_actions
 import com.drdisagree.teledrive.resources.common_upload
 import com.drdisagree.teledrive.resources.files
@@ -412,6 +414,33 @@ fun FilesScreen(
         }
 
         val actions = buildList {
+            // Teldra: a transmitir, abrir manda para a TV; isto toca no telemóvel.
+            if (state.capabilities.solePlayable && state.selectionCount == 1 && state.folderSelection.isEmpty()) {
+                val playId = state.selection.firstOrNull()
+                if (playId != null) add(
+                    MenuAction(
+                        label = stringResource(Res.string.files_play_here),
+                        icon = Icons.Filled.PhoneAndroid
+                    ) {
+                        viewModel.clearSelection()
+                        com.drdisagree.teledrive.presentation.preview.PlayHere.request()
+                        val tab = viewModel.typeTab.value
+                        onOpenFile(
+                            playId,
+                            if (tab.category != null) PreviewSequence(
+                                categories = listOf(tab.category),
+                                sortField = state.sortField,
+                                sortDirection = state.sortDirection
+                            ) else PreviewSequence(
+                                folderId = state.folderId,
+                                filterByFolder = true,
+                                sortField = state.sortField,
+                                sortDirection = state.sortDirection
+                            )
+                        )
+                    }
+                )
+            }
             if (filesOnly) {
                 add(
                     MenuAction(

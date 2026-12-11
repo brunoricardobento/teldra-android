@@ -1081,4 +1081,5 @@
     <string name="files_tab_folder">All (folder)</string>
     <string name="files_tab_everywhere">%1$s (all)</string>
     <string name="files_tab_folders">Folders</string>
+    <string name="files_play_here">Play on this device</string>
 </resources>

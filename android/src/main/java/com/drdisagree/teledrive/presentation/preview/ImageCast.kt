@@ -27,16 +27,18 @@ import org.koin.compose.koinInject
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
+    // «Reproduzir neste aparelho»: não usa a ligação que já existia (só a que se escolher aqui).
+    val playHere = LocalPlayHere.current
     val context = LocalContext.current
     val server = koinInject<CastStreamServer>()
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() } ?: return
-    var session by remember { mutableStateOf(castContext.sessionManager.currentCastSession?.takeIf { it.isConnected }) }
+    var session by remember { mutableStateOf(if (playHere) null else castContext.sessionManager.currentCastSession?.takeIf { it.isConnected }) }
     if (active) VideoCastScreenEffect()
 
     DisposableEffect(castContext) {
         val listener = object : SessionManagerListener<CastSession> {
             override fun onSessionStarted(s: CastSession, sessionId: String) { session = s }
-            override fun onSessionResumed(s: CastSession, wasSuspended: Boolean) { session = s }
+            override fun onSessionResumed(s: CastSession, wasSuspended: Boolean) { if (!playHere) session = s }
             override fun onSessionEnded(s: CastSession, error: Int) { session = null }
             override fun onSessionSuspended(s: CastSession, reason: Int) { session = null }
             override fun onSessionStarting(s: CastSession) {}

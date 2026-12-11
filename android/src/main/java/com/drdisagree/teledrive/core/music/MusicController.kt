@@ -92,8 +92,14 @@ class MusicController(
     }
 
     /** Toca a música aberta na pré-visualização, com as outras músicas da mesma lista. */
-    fun playFromPreview(files: List<DriveFile>, startId: String) {
+    fun playFromPreview(files: List<DriveFile>, startId: String, localOnly: Boolean = false) {
         val start = files.firstOrNull { it.id == startId } ?: return
+        if (store.localOnly != localOnly) {
+            // Muda entre «na TV» e «neste aparelho»: a ligação nova faz o serviço refazer o leitor.
+            store.localOnly = localOnly
+            controller?.let { it.removeListener(listener); it.release() }
+            controller = null
+        }
         scope.launch {
             val path = folderPathOf(start.folderId)
             playFiles(files, path, startId)

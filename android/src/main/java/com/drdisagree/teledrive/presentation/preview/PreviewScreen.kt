@@ -206,6 +206,8 @@ fun PreviewScreen(
     viewModel: PreviewViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Teldra: aberto por «Reproduzir neste aparelho» (lido uma vez ao abrir).
+    val playHere = remember { PlayHere.consume() }
     val infoTarget by viewModel.infoTarget.collectAsStateWithLifecycle()
     val backgroundPlayback by viewModel.backgroundPlayback.collectAsStateWithLifecycle()
     val preferredAudioLanguage by viewModel.preferredAudioLanguage.collectAsStateWithLifecycle()
@@ -259,7 +261,7 @@ fun PreviewScreen(
     val openedFile = state.files[state.initialIndex.coerceIn(0, state.files.lastIndex)]
     if (MusicItems.isMusic(openedFile)) {
         LaunchedEffect(openedFile.id) {
-            musicController.playFromPreview(state.files.filter(MusicItems::isMusic), openedFile.id)
+            musicController.playFromPreview(state.files.filter(MusicItems::isMusic), openedFile.id, localOnly = playHere)
             onBack()
         }
         LoadingState()
@@ -348,7 +350,7 @@ fun PreviewScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
-          CompositionLocalProvider(LocalVideoPlaylist provides videoPlaylist) {
+          CompositionLocalProvider(LocalVideoPlaylist provides videoPlaylist, LocalPlayHere provides playHere) {
             HorizontalPager(
                 state = pagerState,
                 beyondViewportPageCount = 1,
