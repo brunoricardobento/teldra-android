@@ -702,7 +702,7 @@ class FileRepositoryImpl(
         val target = File(source.parentFile, "note-${entity.id}.tmp")
         val body = runCatching {
             if (entity.isEncrypted) {
-                val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return null
+                val key = (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary()) ?: return null
                 source.inputStream().buffered().use { input ->
                     target.outputStream().buffered().use { output ->
                         streamCrypto.decryptStream(key, input, output)

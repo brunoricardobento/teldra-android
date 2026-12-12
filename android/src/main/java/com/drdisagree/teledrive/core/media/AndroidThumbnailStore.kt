@@ -115,7 +115,7 @@ class AndroidThumbnailStore(
 
     override suspend fun storeFromStream(fileId: String, parts: List<MediaPart>, encrypted: Boolean) {
         if (hasThumbnail(fileId)) return
-        val key = if (encrypted) wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return else null
+        val key = if (encrypted) (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary()) ?: return else null
         generationSemaphore.withPermit {
             val frame = PartedMediaByteSource(telegramClient, streamCrypto, parts, encrypted, key)
                 .use { source -> runCatching { streamedVideoFrame(source) }.getOrNull() }
@@ -280,7 +280,7 @@ class AndroidThumbnailStore(
         val path = readyPath ?: return null
         val rawBytes = runCatching { File(path).readBytes() }.getOrNull() ?: return null
         return if (entity.isEncrypted) {
-            val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return null
+            val key = (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary()) ?: return null
             runCatching { streamCrypto.decryptBytes(key, rawBytes) }.getOrNull()
         } else {
             rawBytes

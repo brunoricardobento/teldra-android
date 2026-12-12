@@ -1098,4 +1098,10 @@
         <item quantity="one">%d file found</item>
         <item quantity="other">%d files found</item>
     </plurals>
+    <plurals name="locked_files_title">
+        <item quantity="one">%1$d file with another key</item>
+        <item quantity="other">%1$d files with another key</item>
+    </plurals>
+    <string name="locked_files_subtitle">Encrypted with a Teldra Key of this disk or an old key. Enter the passphrase to fetch the key copies from the disk.</string>
+    <string name="locked_files_action">Enter the passphrase</string>
 </resources>

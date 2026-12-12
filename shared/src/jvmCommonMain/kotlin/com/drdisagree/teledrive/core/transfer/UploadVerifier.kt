@@ -64,7 +64,7 @@ class UploadVerifier(
         val remote = fetchPrefix(document.remoteFileId, fetchSize)
             ?: return UploadCheck.UNVERIFIED
         val plain = if (encrypted) {
-            val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return UploadCheck.UNVERIFIED
+            val key = (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary()) ?: return UploadCheck.UNVERIFIED
             decryptFirstFrame(key, remote) ?: return UploadCheck.DAMAGED
         } else {
             remote

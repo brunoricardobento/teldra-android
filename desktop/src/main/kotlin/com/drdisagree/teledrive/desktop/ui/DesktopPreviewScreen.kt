@@ -843,7 +843,7 @@ private fun InlineStreamPlayer(
                     parts = content.parts,
                     encrypted = content.encrypted,
                     contentKey = if (content.encrypted) {
-                        wrappedKeyRepository.get(CryptoKeys.CONTENT)
+                        (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary())
                     } else {
                         null
                     }
@@ -910,7 +910,7 @@ private fun StreamState(
                         parts = content.parts,
                         encrypted = content.encrypted,
                         contentKey = if (content.encrypted) {
-                            wrappedKeyRepository.get(CryptoKeys.CONTENT)
+                            (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary())
                         } else {
                             null
                         }

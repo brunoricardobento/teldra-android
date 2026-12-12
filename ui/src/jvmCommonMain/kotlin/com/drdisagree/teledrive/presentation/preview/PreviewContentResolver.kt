@@ -89,7 +89,7 @@ class PreviewContentResolver(
                 part.remoteFileId?.let { MediaPart(it, part.plainOffset, part.plainSize) }
             }
             if (mediaParts.size == parts.size &&
-                (!file.isEncrypted || wrappedKeyRepository.exists(CryptoKeys.CONTENT))
+                (!file.isEncrypted || com.drdisagree.teledrive.core.crypto.KeyRing.hasAny())
             ) {
                 captureVideoFrame(file, mediaParts)
                 emit(
@@ -115,7 +115,7 @@ class PreviewContentResolver(
                 return@flow
             }
 
-            if (wrappedKeyRepository.exists(CryptoKeys.CONTENT)) {
+            if (com.drdisagree.teledrive.core.crypto.KeyRing.hasAny()) {
                 val single = listOf(MediaPart(remoteFileId, 0, file.sizeBytes))
                 captureVideoFrame(file, single)
                 emit(
@@ -292,7 +292,7 @@ class PreviewContentResolver(
 
         val success = runCatching {
             if (file.isEncrypted) {
-                val key = wrappedKeyRepository.get(CryptoKeys.CONTENT)
+                val key = (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary())
                     ?: error("Encryption key missing")
                 source.inputStream().buffered().use { input ->
                     target.outputStream().buffered().use { output ->

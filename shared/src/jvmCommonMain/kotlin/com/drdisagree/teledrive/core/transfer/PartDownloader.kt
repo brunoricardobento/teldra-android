@@ -76,7 +76,7 @@ class PartDownloader(
         target.append { output ->
             val buffered = output.buffered()
             if (encrypted) {
-                val key = wrappedKeyRepository.get(CryptoKeys.CONTENT)
+                val key = (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary())
                     ?: throw KeyUnavailableException(CryptoKeys.CONTENT)
                 source.inputStream().buffered().use { input ->
                     streamCrypto.decryptStream(key, input, buffered)

@@ -246,6 +246,13 @@ class HomeViewModel(
         if (dismissed || chatId == null) 0 else counts[chatId] ?: 0
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    /** Ficheiros que nenhuma chave deste aparelho abre (cartão fixo no topo do Início). */
+    val lockedFiles: StateFlow<Int> = combine(
+        activeChannel.observe(),
+        syncRepository.lockedFileCounts
+    ) { chatId, counts -> if (chatId == null) 0 else counts[chatId] ?: 0 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     fun dismissLockedFilesPrompt() {
         lockedPromptDismissed.value = true
     }

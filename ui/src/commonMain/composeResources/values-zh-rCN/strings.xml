@@ -1065,4 +1065,10 @@
         <item quantity="one">已找到 %d 个文件</item>
         <item quantity="other">已找到 %d 个文件</item>
     </plurals>
+    <plurals name="locked_files_title">
+        <item quantity="one">%1$d 个文件使用其他密钥</item>
+        <item quantity="other">%1$d 个文件使用其他密钥</item>
+    </plurals>
+    <string name="locked_files_subtitle">使用此磁盘的 Teldra 密钥或旧密钥加密。输入密码短语以从磁盘获取密钥副本。</string>
+    <string name="locked_files_action">输入密码短语</string>
 </resources>

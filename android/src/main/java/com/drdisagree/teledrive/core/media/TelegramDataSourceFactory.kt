@@ -25,7 +25,7 @@ class TelegramDataSourceFactory(
         parts: List<MediaPart>,
         encrypted: Boolean
     ): DataSource.Factory = DataSource.Factory {
-        val key = if (encrypted) wrappedKeyRepository.get(CryptoKeys.CONTENT) else null
+        val key = if (encrypted) (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary()) else null
         PartedTelegramDataSource(telegramClient, streamCrypto, parts, encrypted, key)
     }
 }

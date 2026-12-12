@@ -75,7 +75,7 @@ class StreamCrypto {
         }
         val salt = header.copyOfRange(MAGIC.size + 1, header.size)
 
-        val secretKey = SecretKeySpec(key, "AES")
+        var secretKey: SecretKeySpec? = null
         val lengthBytes = ByteArray(4)
         var chunkIndex = 0
         var sawFinalChunk = false
@@ -92,14 +92,19 @@ class StreamCrypto {
             val sealed = ByteArray(sealedLength)
             if (readFully(input, sealed) != sealedLength) throw EOFException("Truncated chunk")
 
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                secretKey,
-                GCMParameterSpec(TAG_BITS, nonceFor(salt, chunkIndex))
-            )
-            cipher.updateAAD(aadFor(chunkIndex, isFinal))
-            output.write(cipher.doFinal(sealed))
+            val index = chunkIndex
+            fun open(k: SecretKeySpec): ByteArray {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(TAG_BITS, nonceFor(salt, index)))
+                cipher.updateAAD(aadFor(index, isFinal))
+                return cipher.doFinal(sealed)
+            }
+            // Primeiro bloco: a chave do ficheiro pode ser outra (Chave Teldra, antiga).
+            val plain = secretKey?.let(::open) ?: KeyRing.withKeys(key, salt) { k ->
+                val spec = SecretKeySpec(k, "AES")
+                open(spec).also { secretKey = spec }
+            }
+            output.write(plain)
             sawFinalChunk = isFinal
             chunkIndex++
         }
@@ -154,14 +159,16 @@ class StreamCrypto {
         }
         if (frame.size < LENGTH_BYTES + sealedLength) throw EOFException("Truncated frame")
 
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            SecretKeySpec(key, "AES"),
-            GCMParameterSpec(TAG_BITS, nonceFor(salt, frameIndex))
-        )
-        cipher.updateAAD(aadFor(frameIndex, isFinal))
-        return cipher.doFinal(frame, LENGTH_BYTES, sealedLength)
+        return KeyRing.withKeys(key, salt) { k ->
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                SecretKeySpec(k, "AES"),
+                GCMParameterSpec(TAG_BITS, nonceFor(salt, frameIndex))
+            )
+            cipher.updateAAD(aadFor(frameIndex, isFinal))
+            cipher.doFinal(frame, LENGTH_BYTES, sealedLength)
+        }
     }
 
     fun encryptBytes(key: ByteArray, plaintext: ByteArray): ByteArray {
@@ -175,7 +182,14 @@ class StreamCrypto {
         return nonce + cipher.doFinal(plaintext)
     }
 
+    /** Decifra com [key] ou, se não servir, com as outras chaves do [KeyRing]. */
     fun decryptBytes(key: ByteArray, blob: ByteArray): ByteArray {
+        require(blob.size > NONCE_LENGTH + TAG_BYTES) { "Blob too short" }
+        return KeyRing.withKeys(key, null) { decryptBytesExact(it, blob) }
+    }
+
+    /** Só com [key] (cópias da chave: a chave vem da frase). */
+    fun decryptBytesExact(key: ByteArray, blob: ByteArray): ByteArray {
         require(blob.size > NONCE_LENGTH + TAG_BYTES) { "Blob too short" }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(

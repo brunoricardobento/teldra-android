@@ -14,6 +14,11 @@ class FileWrappedKeyRepository(
     private val recreated = mutableSetOf<String>()
     private val secureRandom = SecureRandom()
 
+    init {
+        // Várias chaves (Chave Teldra por disco, antigas): o chaveiro lê-as daqui.
+        KeyRing.repository = this
+    }
+
     /**
      * The Keystore cannot unwrap keys of a restored copy; disposable keys are minted again, the
      * content key never is.

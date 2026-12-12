@@ -213,6 +213,7 @@ fun HomeScreen(
     val capabilities = LocalPlatformCapabilities.current
 
     val lockedFiles by viewModel.lockedFilesPrompt.collectAsStateWithLifecycle()
+    val lockedCount by viewModel.lockedFiles.collectAsStateWithLifecycle()
     if (lockedFiles > 0) {
         EncryptedFilesDialog(
             count = lockedFiles,
@@ -356,6 +357,11 @@ fun HomeScreen(
                 if (rebuild.first) {
                     item(key = "rebuilding-index") {
                         com.drdisagree.teledrive.presentation.components.RebuildingIndexCard(rebuild.second, Modifier.animateItem())
+                    }
+                }
+                if (lockedCount > 0) {
+                    item(key = "locked-files") {
+                        com.drdisagree.teledrive.presentation.components.LockedFilesCard(lockedCount, onOpenSecuritySettings, Modifier.animateItem())
                     }
                 }
                 item(key = "teldra-disks") {

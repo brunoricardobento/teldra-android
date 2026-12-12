@@ -35,7 +35,7 @@ class MediaSourceFactory(
 
     fun sourceFor(remoteFileId: String, parts: List<MediaPart>, encrypted: Boolean): MediaByteSource? {
         if (parts.isEmpty()) return TelegramMediaByteSource(telegramClient, remoteFileId)
-        val key = if (encrypted) wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return null else null
+        val key = if (encrypted) (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary()) ?: return null else null
         return PartedMediaByteSource(
             telegramClient = telegramClient,
             streamCrypto = streamCrypto,

@@ -620,7 +620,7 @@ class TransferExecutor(
         if (!source.exists()) return TransferOutcome.Failed(messages.downloadedMissing)
 
         val key = if (entity.isEncrypted && !alreadyPlain) {
-            wrappedKeyRepository.get(CryptoKeys.CONTENT)
+            (wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary())
                 ?: return TransferOutcome.Failed(messages.keyMissing)
         } else {
             null

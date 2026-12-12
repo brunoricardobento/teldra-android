@@ -53,7 +53,7 @@ class KeyBackupCodec(
         buffer.position(buffer.position() + hintLength)
         val sealed = ByteArray(buffer.remaining()).also(buffer::get)
         val kek = passphraseKdf.deriveKey(passphrase, salt, iterations)
-        streamCrypto.decryptBytes(kek, sealed)
+        streamCrypto.decryptBytesExact(kek, sealed)
     }.getOrNull()
 
     private fun header(blob: ByteArray): ByteBuffer {

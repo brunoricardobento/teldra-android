@@ -43,7 +43,7 @@ class ManifestCodec(
             caption.startsWith(PREFIX_PLAIN) -> parse(caption.removePrefix(PREFIX_PLAIN))
 
             caption.startsWith(PREFIX_ENCRYPTED) -> {
-                val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return null
+                val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary() ?: return null
                 val plaintext = streamCrypto.decryptBytes(
                     key,
                     Base64.decode(caption.removePrefix(PREFIX_ENCRYPTED))
@@ -64,9 +64,9 @@ class ManifestCodec(
 
     fun isEncryptedManifest(caption: String): Boolean = caption.startsWith(PREFIX_ENCRYPTED)
 
-    /** True when the caption is encrypted and the key backup has not been restored yet. */
+    /** Cifrada e nenhuma chave deste aparelho a abre (TeleDrive, Teldra do disco, antigas). */
     fun isLocked(caption: String): Boolean =
-        isEncryptedManifest(caption) && !wrappedKeyRepository.exists(CryptoKeys.CONTENT)
+        isEncryptedManifest(caption) && decode(caption) == null
 
     companion object {
         private const val PREFIX_PLAIN = "td1:"

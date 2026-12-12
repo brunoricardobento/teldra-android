@@ -110,7 +110,7 @@ class FolderStateSynchronizer(
         if (!blob.copyOfRange(0, minOf(MAGIC.size, blob.size)).contentEquals(MAGIC)) {
             return String(blob, Charsets.UTF_8)
         }
-        val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return null
+        val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary() ?: return null
         return runCatching {
             String(
                 streamCrypto.decryptBytes(key, blob.copyOfRange(MAGIC.size, blob.size)),
