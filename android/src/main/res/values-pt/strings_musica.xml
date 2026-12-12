@@ -139,7 +139,7 @@
     <string name="cast_pick_title">Transmitir para</string>
     <string name="cast_searching">A procurar aparelhos na rede…</string>
     <string name="cast_system_picker">Não aparece? Abrir o seletor do sistema</string>
-    <string name="video_unsupported_to_vlc">Este vídeo não abre aqui: a abrir no leitor VLC</string>
+    <string name="video_unsupported_to_vlc">Formato não suportado pelo leitor do telemóvel: a abrir em modo de compatibilidade (descodificador VLC)</string>
     <string name="music_sort">Ordenar</string>
     <string name="music_sort_title">Título</string>
     <string name="music_sort_artist">Artista</string>

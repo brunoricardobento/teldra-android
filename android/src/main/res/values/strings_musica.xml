@@ -139,7 +139,7 @@
     <string name="cast_pick_title">Cast to</string>
     <string name="cast_searching">Looking for devices on the network…</string>
     <string name="cast_system_picker">Nothing found? Open the system picker</string>
-    <string name="video_unsupported_to_vlc">This video does not play here: opening it in the VLC player</string>
+    <string name="video_unsupported_to_vlc">This format is not supported by the phone's player: opening in compatibility mode (VLC decoder)</string>
     <string name="music_sort">Sort</string>
     <string name="music_sort_title">Title</string>
     <string name="music_sort_artist">Artist</string>

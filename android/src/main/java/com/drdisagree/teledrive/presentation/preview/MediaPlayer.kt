@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -371,12 +372,15 @@ fun MediaPlayer(
     var vlcHandoff by remember(content) { mutableStateOf<Triple<String, Long, Int>?>(null) }
     val castNeedsConversion = needsConversionForCast(title)
     if (!audioOnly && castAvailable && isActivePage && !useVlc) VideoCastScreenEffect()
-    val vlcRes = com.drdisagree.teledrive.presentation.music.musicResources()
+    // Aviso no próprio leitor, 5 s (o toast era rápido demais para ler).
+    var compatNotice by remember(content) { mutableStateOf(false) }
     LaunchedEffect(decoderFailed) {
-        if (decoderFailed && !audioOnly) {
-            android.widget.Toast.makeText(context, vlcRes.getString(R.string.video_unsupported_to_vlc), android.widget.Toast.LENGTH_SHORT).show()
-        }
         if (decoderFailed) useVlc = true
+        if (decoderFailed && !audioOnly) {
+            compatNotice = true
+            delay(5000)
+            compatNotice = false
+        }
     }
     var playbackFailed by remember(player) { mutableStateOf(false) }
 
@@ -608,7 +612,23 @@ fun MediaPlayer(
                 fileId = fileId, isActivePage = isActivePage, modifier = Modifier.matchParentSize(),
                 openCastPicker = vlcCastPicker && vlcHandoff == null,
                 castTo = vlcHandoff?.first, startAtMs = vlcHandoff?.second ?: 0L, audioIndex = vlcHandoff?.third ?: -1,
+                onControlsVisibilityChanged = { notifyControls(it) },
             )
+            AnimatedVisibility(
+                visible = compatNotice,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 28.dp),
+            ) {
+                Text(
+                    musicString(R.string.video_unsupported_to_vlc),
+                    color = ComposeColor.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .background(ComposeColor.Black.copy(alpha = 0.75f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                )
+            }
         } else if (decoderFailed || playbackFailed) {
             Column(
                 modifier = Modifier

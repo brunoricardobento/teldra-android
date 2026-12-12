@@ -49,6 +49,10 @@ import com.drdisagree.teledrive.core.video.SidecarSubtitles
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.music.musicString
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.runtime.collectAsState
@@ -83,6 +87,8 @@ fun VlcVideoPlayer(
     castTo: String? = null,
     startAtMs: Long = 0L,
     audioIndex: Int = -1,
+    /** Mostra/esconde a barra de cima do ecrã (título) junto com os botões do VLC. */
+    onControlsVisibilityChanged: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     // Vídeo e música não tocam ao mesmo tempo: ao mostrar o vídeo, a música fica em pausa.
@@ -121,6 +127,9 @@ fun VlcVideoPlayer(
     var length by remember { mutableLongStateOf(0L) }
     var scrub by remember { mutableStateOf<Float?>(null) }
     var controls by remember { mutableStateOf(true) }
+    var locked by remember { mutableStateOf(false) }
+    var unlockHint by remember { mutableStateOf(false) }
+    val notifyChrome by androidx.compose.runtime.rememberUpdatedState(onControlsVisibilityChanged)
     var subsOn by remember { mutableStateOf(true) }
     var ended by remember { mutableStateOf(false) }
     var controlsTick by remember { mutableIntStateOf(0) }
@@ -267,41 +276,49 @@ fun VlcVideoPlayer(
         modifier
             .fillMaxSize()
             .background(Color.Black)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { controls = !controls }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                if (locked) unlockHint = !unlockHint else { controls = !controls; controlsTick++ }
+            }
     ) {
         AndroidView(factory = { VLCVideoLayout(it).also { v -> layout = v } }, modifier = Modifier.fillMaxSize())
 
         val docked = LocalVideoDocked.current
+        // A barra de cima do ecrã (título, voltar) acompanha sempre os botões do VLC:
+        // antes cada uma tinha o seu estado e os botões ficavam escondidos por baixo dela.
+        LaunchedEffect(controls, docked, locked) { notifyChrome(controls && !docked && !locked) }
+        LaunchedEffect(unlockHint) { if (unlockHint) { delay(3000); unlockHint = false } }
         if (docked || !controls) {
             ThinVideoProgress(position = { position }, duration = { length }, withNavigationPadding = !docked)
         }
         if (docked) {
             DockedVideoControls(playing = playing, onTogglePlay = { if (player.isPlaying) player.pause() else player.play() })
         }
-        if (controls && !docked) {
+        if (locked && unlockHint && !docked) {
+            VlcRoundButton(Icons.Filled.LockOpen, null, Modifier.align(Alignment.CenterStart).padding(start = 24.dp)) {
+                locked = false; unlockHint = false; controls = true; controlsTick++
+            }
+        }
+        if (controls && !docked && !locked) {
+            // Os mesmos botões redondos do leitor normal, por baixo da barra do título.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 72.dp, end = 12.dp),
             ) {
-                Text("VLC", color = TeldraColors.muted, modifier = Modifier.padding(horizontal = 8.dp))
+                Text("VLC", color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
                 if (player.audioTracks.orEmpty().count { it.id >= 0 } > 1) {
-                    IconButton(onClick = { controlsTick++; showAudio = true }) {
-                        Icon(Icons.Filled.Audiotrack, contentDescription = musicString(R.string.video_audio_track), tint = TeldraColors.text)
-                    }
+                    VlcRoundButton(Icons.Filled.Audiotrack, musicString(R.string.video_audio_track)) { controlsTick++; showAudio = true }
                 }
-                IconButton(onClick = {
+                VlcRoundButton(if (subsOn) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionDisabled, musicString(R.string.video_subs_title), active = subsOn) {
                     controlsTick++
                     showSubs = true
-                }) {
-                    Icon(if (subsOn) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionDisabled, contentDescription = null, tint = TeldraColors.text)
                 }
-                IconButton(onClick = { showPicker = true }) {
-                    Icon(
-                        if (castTarget != null) Icons.Filled.CastConnected else Icons.Filled.Cast,
-                        contentDescription = musicString(R.string.video_vlc_cast),
-                        tint = Color.White,
-                    )
-                }
+                VlcRoundButton(Icons.Filled.Lock, null) { locked = true; controls = false; unlockHint = true }
+                VlcRoundButton(
+                    if (castTarget != null) Icons.Filled.CastConnected else Icons.Filled.Cast,
+                    musicString(R.string.video_vlc_cast),
+                    active = castTarget != null,
+                ) { controlsTick++; showPicker = true }
                 if (castEnabled) {
                     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
                         TeldraCastButton(videoOnly = true)
@@ -467,4 +484,23 @@ private fun clock(ms: Long): String {
     val t = (ms / 1000).coerceAtLeast(0)
     val h = t / 3600; val m = (t % 3600) / 60; val s = t % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+/** Botão redondo como os do leitor normal (fundo escuro, contorno). */
+@Composable
+private fun VlcRoundButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String?,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    androidx.compose.material3.IconButton(
+        onClick = onClick,
+        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = if (active) TeldraColors.accentSoft else TeldraColors.bg2.copy(alpha = 0.85f),
+            contentColor = if (active) TeldraColors.accentText else TeldraColors.text,
+        ),
+        modifier = modifier.border(1.dp, if (active) TeldraColors.accent else TeldraColors.border, androidx.compose.foundation.shape.CircleShape),
+    ) { Icon(icon, contentDescription = label) }
 }
