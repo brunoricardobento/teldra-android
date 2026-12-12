@@ -43,6 +43,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1404,7 +1405,16 @@ private fun FolderBrowseStrip(browse: FolderBrowse, onOpen: (String?) -> Unit) {
     com.drdisagree.teledrive.presentation.common.AppBackHandler(enabled = browse.path.isNotEmpty()) {
         onOpen(browse.path.dropLast(1).lastOrNull()?.first)
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 6.dp)) {
+    // Pedido do Bruno: a lista de ficheiros nunca passa por baixo das pastas (fundo opaco)
+    // e há uma divisória que se arrasta com o dedo para dar mais ou menos espaço às pastas.
+    var foldersHeight by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(220f) }
+    val density = LocalDensity.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 12.dp)
+    ) {
         // Caminho: Início › … › penúltima › atual (com muitas pastas, o meio encolhe).
         val parts: List<Pair<String?, String>> = listOf<Pair<String?, String>>(null to "📁") + browse.path
         val shown: List<Pair<String?, String>?> = if (parts.size <= 4) parts else listOf(parts[0], null) + parts.takeLast(2)
@@ -1432,7 +1442,7 @@ private fun FolderBrowseStrip(browse: FolderBrowse, onOpen: (String?) -> Unit) {
         }
         if (browse.subfolders.isNotEmpty()) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())
+                Modifier.fillMaxWidth().heightIn(max = foldersHeight.dp).verticalScroll(rememberScrollState())
             ) {
                 browse.subfolders.forEach { f ->
                     Row(
@@ -1455,6 +1465,29 @@ private fun FolderBrowseStrip(browse: FolderBrowse, onOpen: (String?) -> Unit) {
                     }
                 }
             }
+            // Divisória móvel: arrastar para baixo mostra mais pastas, para cima mais ficheiros.
+            val dragState = androidx.compose.foundation.gestures.rememberDraggableState { delta ->
+                foldersHeight = (foldersHeight + with(density) { delta.toDp().value }).coerceIn(0f, 560f)
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .draggable(dragState, androidx.compose.foundation.gestures.Orientation.Vertical)
+            ) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                Box(
+                    Modifier
+                        .width(44.dp)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+            }
+        } else {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         }
+        Spacer(Modifier.height(4.dp))
     }
 }
