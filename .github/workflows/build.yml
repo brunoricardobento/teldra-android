@@ -93,7 +93,9 @@ jobs:
           cp "$(ls android/build/outputs/apk/debug/*-debug.apk | head -1)" Teldra.apk
           TAG="apk-${{ github.run_number }}"
           MSG="$(git log -1 --format=%s ${{ github.sha }})"
-          gh release create "$TAG" Teldra.apk --target "${{ github.sha }}" --latest \
+          FILES=(Teldra.apk)
+          [ -f publico/Teldra-Android.apk ] && FILES+=(publico/Teldra-Android.apk)
+          gh release create "$TAG" "${FILES[@]}" --target "${{ github.sha }}" --latest \
             --title "Teldra Android — teste ${{ github.run_number }}" \
             --notes "APK de teste (assinatura de teste). Commit ${GITHUB_SHA::7}: ${MSG}"
           gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^apk-' | sort -t- -k2 -n -r | tail -n +6 | \
