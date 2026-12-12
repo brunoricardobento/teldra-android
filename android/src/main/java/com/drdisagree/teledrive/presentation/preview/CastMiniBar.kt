@@ -89,7 +89,9 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
             .then(when {
                 cast.music -> Modifier.clickable { onOpenMusic() }
                 // Vídeo na TV: tocar reabre o leitor dele (pedido do Bruno).
-                !cast.photo && VideoDock.lastCast != null -> Modifier.clickable { VideoDock.reopenCast() }
+                !cast.photo && !VideoDock.lastCastPhoto && VideoDock.lastCast != null -> Modifier.clickable { VideoDock.reopenCast() }
+                // Foto na TV: tocar reabre o visor nessa foto, para continuar a trocar (pedido do Bruno).
+                cast.photo && VideoDock.lastCastPhoto && VideoDock.lastCast != null -> Modifier.clickable { VideoDock.reopenCast() }
                 else -> Modifier
             })
             .then(if (withNavigationPadding) Modifier.navigationBarsPadding() else Modifier)

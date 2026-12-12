@@ -184,14 +184,18 @@ fun rememberVideoCast(
 
     // Aparelho escolhido: carrega o vídeo nele.
     LaunchedEffect(state.session, isActivePage, reloadTick) {
-        val session = state.session ?: return@LaunchedEffect
+        val first = state.session ?: return@LaunchedEffect
         if (!isActivePage || state.loaded) return@LaunchedEffect
         loadedSubsVersion = subsVersion
         // Um só dono da TV: a foto, a música ou o VLC que lá estavam param por completo.
-        com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VIDEO, session.castDevice?.friendlyName)
+        com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VIDEO, first.castDevice?.friendlyName)
         val delayMs = VideoSubtitleChoices.delayMs(fileId)
         // Dá tempo ao leitor de música de largar o aparelho, se lá estava.
         delay(1200)
+        // A troca pode ter voltado a ligar ao aparelho: usa sempre a ligação de agora.
+        val session = runCatching {
+            com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession
+        }.getOrNull()?.takeIf { it.isConnected } ?: first.takeIf { it.isConnected } ?: return@LaunchedEffect
         val name = fileName ?: files.getFile(fileId)?.name ?: return@LaunchedEffect
         val fileMime = if (fileName != null) "" else files.getFile(fileId)?.mimeType.orEmpty()
         CastLog.i(context, "sessão com ${session.castDevice?.friendlyName}; a preparar $name")

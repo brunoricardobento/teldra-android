@@ -6,8 +6,13 @@ import com.drdisagree.teledrive.presentation.preview.CastLog
 import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -62,8 +67,14 @@ object CastHandoff {
     @Volatile var musicRelease: (suspend () -> Unit)? = null
 
     /** Enquanto o Teldra desliga e volta a ligar de propósito, o fim da ligação não conta. */
-    @Volatile var reconnecting = false
-        private set
+    val reconnecting: Boolean get() = switching || rejoin?.isActive == true
+
+    @Volatile private var switching = false
+
+    /** A ligação que cai quando o leitor de música solta o Chromecast, a voltar a ligar. */
+    @Volatile private var rejoin: Job? = null
+
+    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
 
     private val lock = Mutex()
 
@@ -107,21 +118,58 @@ object CastHandoff {
         }
     }
 
-    /** O ecrã [mode] vai mandar para a TV: prepara a troca e fica dono. */
-    suspend fun claim(context: Context, mode: CastMode, device: String? = null) = lock.withLock {
-        device?.let { deviceName = it }
-        val step = stepFor(owner, mode)
-        CastLog.i(context, "TV: ${owner ?: "-"} → $mode ($step)")
-        val previous = owner
-        owner = mode
-        when (step) {
-            Step.NOTHING -> Unit
-            Step.RELEASE_MUSIC -> runCatching { musicRelease?.invoke() }
-            Step.STOP_MEDIA -> if (!stopMedia(context)) reconnect(context, mode)
-            Step.RECONNECT -> {
-                if (previous == CastMode.MUSIC) runCatching { musicRelease?.invoke() }
-                if (previous == CastMode.VLC) runCatching { withContext(Dispatchers.Main) { vlcStop?.invoke() } }
-                reconnect(context, mode)
+    /**
+     * O ecrã [mode] vai mandar para a TV: prepara a troca e fica dono. Quando acaba, a
+     * ligação do Google Cast está viva (menos para o VLC, que usa a sua): quem chama
+     * deve ir buscar a sessão atual depois disto, nunca usar a que tinha antes.
+     * Não se cancela a meio (uma troca a meio deixava a TV pendurada).
+     */
+    suspend fun claim(context: Context, mode: CastMode, device: String? = null) = withContext(NonCancellable) {
+        lock.withLock {
+            rejoin?.join()
+            device?.let { deviceName = it }
+            val step = stepFor(owner, mode)
+            CastLog.i(context, "TV: ${owner ?: "-"} → $mode ($step)")
+            val previous = owner
+            owner = mode
+            when (step) {
+                Step.NOTHING -> Unit
+                // A música solta o CastPlayer (o Media3 termina a ligação ao soltá-lo);
+                // musicDetach volta a ligar ao mesmo aparelho e espera-se por isso.
+                Step.RELEASE_MUSIC -> { runCatching { musicRelease?.invoke() }; rejoin?.join() }
+                // Foto ↔ vídeo: a mesma aplicação na TV; o pedido novo substitui o antigo.
+                // Nunca se desliga a ligação aqui (antes caía e o vídeo ia para o telemóvel).
+                Step.STOP_MEDIA -> stopMedia(context)
+                Step.RECONNECT -> {
+                    if (previous == CastMode.MUSIC) { runCatching { musicRelease?.invoke() }; rejoin?.join() }
+                    if (previous == CastMode.VLC) runCatching { withContext(Dispatchers.Main) { vlcStop?.invoke() } }
+                    reconnect(context, mode)
+                }
+            }
+            if (mode != CastMode.VLC) ensureSessionNow(context)
+        }
+    }
+
+    /**
+     * O leitor de música vai soltar o seu CastPlayer. O Media3 termina a ligação à TV ao
+     * soltá-lo (RemoteCastPlayer.release → endCurrentSession), e era isso que desligava
+     * o Chromecast na foto seguinte, no vídeo ou na troca de modo. Com [keepTv], a TV
+     * continua a mostrar o que tinha e o Teldra volta logo a ligar ao mesmo aparelho.
+     */
+    fun musicDetach(context: Context, keepTv: Boolean, release: () -> Unit) {
+        val cast = castContext(context)
+        val name = cast?.let { currentSession(it) }?.castDevice?.friendlyName
+        if (cast == null || name == null || !keepTv) { runCatching(release); return }
+        deviceName = name
+        CastLog.i(context, "TV: a música solta o Chromecast; volta a ligar a $name")
+        val previous = rejoin
+        rejoin = scope.launch {
+            previous?.join()
+            runCatching(release)
+            withTimeoutOrNull(3_000) { while (currentSession(cast) != null) delay(100) }
+            delay(300)
+            if (currentSession(cast) == null && !selectRoute(context, cast, name)) {
+                CastLog.i(context, "TV: não voltou a ligar a $name")
             }
         }
     }
@@ -131,6 +179,11 @@ object CastHandoff {
      * volta a ligar ao mesmo aparelho. Devolve se há ligação.
      */
     suspend fun ensureSession(context: Context): Boolean {
+        rejoin?.join()
+        return ensureSessionNow(context)
+    }
+
+    private suspend fun ensureSessionNow(context: Context): Boolean {
         val cast = castContext(context) ?: return false
         if (currentSession(cast) != null) return true
         val name = deviceName ?: return false
@@ -142,7 +195,8 @@ object CastHandoff {
         val client = currentSession(cast)?.remoteMediaClient ?: return@withContext true
         if (!client.hasMediaSession() || client.playerState == MediaStatus.PLAYER_STATE_IDLE) return@withContext true
         runCatching { client.stop() }
-        withTimeoutOrNull(2_500) {
+        // As fotos podem nunca chegar a IDLE: espera pouco e segue (o pedido novo substitui).
+        withTimeoutOrNull(1_500) {
             while (client.hasMediaSession() && client.playerState != MediaStatus.PLAYER_STATE_IDLE) delay(150)
             true
         } ?: false
@@ -152,7 +206,7 @@ object CastHandoff {
         val cast = castContext(context) ?: return@withContext
         val name = deviceName ?: currentSession(cast)?.castDevice?.friendlyName ?: return@withContext
         deviceName = name
-        reconnecting = true
+        switching = true
         try {
             if (currentSession(cast) != null) {
                 runCatching { cast.sessionManager.endCurrentSession(true) }
@@ -162,7 +216,7 @@ object CastHandoff {
             // O VLC liga-se sozinho ao aparelho; os outros precisam da ligação do Google Cast.
             if (mode != CastMode.VLC) selectRoute(context, cast, name)
         } finally {
-            reconnecting = false
+            switching = false
         }
     }
 

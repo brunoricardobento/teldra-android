@@ -185,6 +185,10 @@ class MusicController(
     fun playTracks(tracks: List<MusicTrack>, startId: String?, shuffle: Boolean? = null, expand: Boolean = false) {
         if (tracks.isEmpty()) return
         val start = tracks.indexOfFirst { it.id == startId }.coerceAtLeast(0)
+        // Pedido do Bruno: com o minileitor à vista (minimizado), uma música nova troca-se
+        // ali mesmo, sem abrir o ecrã «A tocar» (nem por uma fração de segundo).
+        val keepMinimized = _state.value.hasMedia && _live.value && !_expanded.value
+        val open = expand && !keepMinimized
         scope.launch {
             makeRoomForMusic()
             withController { c ->
@@ -194,7 +198,7 @@ class MusicController(
                 c.prepare()
                 c.play()
                 // O ecrã «A tocar» só abre quando a música começa de facto.
-                if (expand) _expanded.value = true
+                if (open) _expanded.value = true
             }
         }
     }
@@ -210,6 +214,9 @@ class MusicController(
         controller?.let { it.removeListener(listener); it.release() }
         controller = null
         _state.value = MusicUiState()
+        // Espera que o serviço solte de facto o CastPlayer (e que a ligação à TV volte, em
+        // CastHandoff.claim): só depois o modo seguinte manda o seu pedido.
+        kotlinx.coroutines.withTimeoutOrNull(3_000) { store.sessionLive.first { !it } }
     }
 
     private suspend fun makeRoomForMusic() {

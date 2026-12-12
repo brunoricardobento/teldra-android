@@ -34,7 +34,7 @@ class CastKeepAliveService : Service() {
 
     /** Transmissão pelo Chromecast (Google): o serviço fecha sozinho quando a ligação acaba, mesmo com o ecrã do vídeo fechado. */
     private val sessionListener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
-        override fun onSessionEnded(session: com.google.android.gms.cast.framework.CastSession, error: Int) = stopSelf()
+        override fun onSessionEnded(session: com.google.android.gms.cast.framework.CastSession, error: Int) { if (!CastHandoff.reconnecting) stopSelf() }
         override fun onSessionSuspended(session: com.google.android.gms.cast.framework.CastSession, reason: Int) {}
         override fun onSessionStarting(session: com.google.android.gms.cast.framework.CastSession) {}
         override fun onSessionStarted(session: com.google.android.gms.cast.framework.CastSession, sessionId: String) {}

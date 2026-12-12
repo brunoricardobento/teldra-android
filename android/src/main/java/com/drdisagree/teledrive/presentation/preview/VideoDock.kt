@@ -136,6 +136,18 @@ object VideoDock {
         if (casting) castingIds += id else castingIds -= id
     }
 
+    /** Visores de fotos com uma foto na TV: a foto que lá está (para reabrir nela). */
+    private val castingPhotos = mutableMapOf<Int, String>()
+
+    /** O último fechado com uma foto na TV era um visor de fotos (e não um vídeo). */
+    var lastCastPhoto by mutableStateOf(false)
+        private set
+
+    fun setCastingPhoto(id: Int, fileId: String) { castingPhotos[id] = fileId }
+
+    /** Outro modo tomou a TV (ou parou): a barra deixa de reabrir o leitor antigo. */
+    fun forgetCast() { lastCast = null; lastCastPhoto = false }
+
     fun reopenCast(): Boolean {
         val s = lastCast ?: return false
         open(s.route, s.nav)
@@ -143,8 +155,15 @@ object VideoDock {
     }
 
     fun close(id: Int) {
-        sessions.firstOrNull { it.id == id }?.let { if (id in castingIds) lastCast = it }
+        sessions.firstOrNull { it.id == id }?.let { session ->
+            val photo = castingPhotos[id]
+            when {
+                id in castingIds -> { lastCast = session; lastCastPhoto = false }
+                photo != null -> { lastCast = Session(session.id, session.route.copy(fileId = photo), session.nav); lastCastPhoto = true }
+            }
+        }
         castingIds -= id
+        castingPhotos -= id
         sessions = sessions.filter { it.id != id }
         videoPages.remove(id)
         if (dockedId == id) dockedId = null

@@ -29,6 +29,7 @@ import org.koin.compose.koinInject
 fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
     // «Reproduzir neste aparelho»: não usa a ligação que já existia (só a que se escolher aqui).
     val playHere = LocalPlayHere.current
+    val dockSession = LocalDockSession.current
     val context = LocalContext.current
     val server = koinInject<CastStreamServer>()
     val music = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
@@ -68,6 +69,8 @@ fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
         // Um só dono da TV: o vídeo, a música ou o VLC que lá estavam param por completo.
         com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.PHOTO, s.castDevice?.friendlyName)
         music.yieldCastToScreen()
+        // A troca pode ter voltado a ligar ao aparelho: usa sempre a ligação de agora.
+        val live = castContext.sessionManager.currentCastSession?.takeIf { it.isConnected } ?: return@LaunchedEffect
         val url = server.urlFor(fileId, name) ?: return@LaunchedEffect
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_PHOTO).apply { putString(MediaMetadata.KEY_TITLE, name) }
         val info = MediaInfo.Builder(url)
@@ -78,9 +81,12 @@ fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
             .build()
         CastLog.i(context, "foto para a TV: $name")
         try {
-            s.remoteMediaClient?.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build())
+            live.remoteMediaClient?.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build())
         } catch (e: Exception) {
             CastLog.i(context, "foto não foi para a TV: ${e.message}", toast = true)
+            return@LaunchedEffect
         }
+        // Fechar o visor com a foto na TV: tocar na barra «A transmitir para…» volta a abri-lo nesta foto.
+        if (dockSession >= 0) VideoDock.setCastingPhoto(dockSession, fileId)
     }
 }

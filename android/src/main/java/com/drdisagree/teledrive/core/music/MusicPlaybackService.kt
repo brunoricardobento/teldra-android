@@ -97,8 +97,8 @@ class MusicPlaybackService : MediaLibraryService() {
             // «Reproduzir neste aparelho» (ou o contrário): refaz o leitor com/sem Chromecast.
             saveSession()
             sp.removeListener(listener)
-            sp.release()
-            current.release()
+            val oldPlayer = sp
+            CastHandoff.musicDetach(this, keepTv = false) { oldPlayer.release(); current.release() }
             session = null
         }
         sessionLocalOnly = store.localOnly
@@ -134,6 +134,7 @@ class MusicPlaybackService : MediaLibraryService() {
             .setSessionActivity(openApp)
             .build()
         session = s
+        store.sessionLive.value = true
         restoreSession()
         return s
     }
@@ -142,12 +143,14 @@ class MusicPlaybackService : MediaLibraryService() {
     private fun sleepForVideo() {
         android.util.Log.i("TeldraCast", "música larga o Chromecast (vídeo aberto)")
         saveSession()
-        session?.run {
+        session?.let { s ->
             sp.removeListener(listener)
-            player.release()
-            release()
+            // Soltar o CastPlayer termina a ligação à TV (Media3): o Teldra volta a ligar ao
+            // mesmo aparelho para a foto/vídeo que pediu a TV (CastHandoff.musicDetach).
+            CastHandoff.musicDetach(this, keepTv = true) { s.player.release(); s.release() }
         }
         session = null
+        store.sessionLive.value = false
         stopSelf()
     }
 
@@ -221,11 +224,15 @@ class MusicPlaybackService : MediaLibraryService() {
         if (session != null) saveSession()
         runCatching { TeldraMusicWidget.update(this, widgetState().copy(playing = false)) }
         scope.cancel()
-        session?.run {
-            player.release()          // o do MediaSession: CastPlayer (larga também o ExoPlayer)
-            release()
+        session?.let { s ->
+            // O do MediaSession: CastPlayer (larga também o ExoPlayer). Se outro modo tem a
+            // TV (ou um ecrã de foto/vídeo está aberto), a ligação volta logo.
+            val keepTv = store.tvTaken.value || store.videoCastScreens.value > 0 ||
+                (CastHandoff.owner != null && CastHandoff.owner != CastMode.MUSIC)
+            CastHandoff.musicDetach(this, keepTv) { s.player.release(); s.release() }
         }
         session = null
+        store.sessionLive.value = false
         super.onDestroy()
     }
 
