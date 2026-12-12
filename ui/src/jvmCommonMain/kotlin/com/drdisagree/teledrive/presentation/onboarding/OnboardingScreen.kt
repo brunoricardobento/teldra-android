@@ -68,7 +68,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -344,10 +343,11 @@ fun OnboardingScreen(
                                 OnboardingStep.CHANNEL_SELECT -> ChannelSelectStep(
                                     channels = state.channels,
                                     selectedChatId = state.selectedChatId,
+                                    extraChatIds = state.extraChatIds,
                                     justCreated = state.channelCreated,
                                     working = state.working,
                                     error = state.error,
-                                    onSelect = viewModel::selectChannel,
+                                    onSelect = viewModel::toggleChannel,
                                     onRetry = viewModel::retryDriveSetup,
                                     onContinue = viewModel::confirmChannel
                                 )
@@ -381,6 +381,7 @@ fun OnboardingScreen(
 private fun ChannelSelectStep(
     channels: List<DriveChannel>,
     selectedChatId: Long?,
+    extraChatIds: Set<Long>,
     justCreated: Boolean,
     working: Boolean,
     error: UiText?,
@@ -408,7 +409,7 @@ private fun ChannelSelectStep(
         }
     ) {
         channels.forEach { channel ->
-            val selected = channel.chatId == selectedChatId
+            val selected = channel.chatId == selectedChatId || channel.chatId in extraChatIds
             val single = channels.size == 1
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -426,7 +427,7 @@ private fun ChannelSelectStep(
                     .selectable(
                         selected = selected,
                         enabled = !single,
-                        role = Role.RadioButton,
+                        role = Role.Checkbox,
                         onClick = { onSelect(channel.chatId) }
                     )
                     .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -434,7 +435,7 @@ private fun ChannelSelectStep(
                 if (single) {
                     ChannelAvatar(channel = channel, size = 40.dp)
                 } else {
-                    RadioButton(selected = selected, onClick = null)
+                    androidx.compose.material3.Checkbox(checked = selected, onCheckedChange = null)
                 }
                 Column(modifier = Modifier.padding(start = 12.dp)) {
                     Text(

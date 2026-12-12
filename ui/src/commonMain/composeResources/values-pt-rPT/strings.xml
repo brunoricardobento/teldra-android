@@ -6,7 +6,7 @@
     <string name="app_no_results">Nenhum resultado</string>
     <string name="app_not_backed_up">Sem backup</string>
     <string name="app_nothing_matches_search">Nada corresponde à sua pesquisa.</string>
-    <string name="app_search_drive">Pesquisar no drive</string>
+    <string name="app_search_drive">Pesquisar no disco</string>
     <string name="app_search_files">Pesquisar ficheiros</string>
     <string name="app_search_name_filter_type">Pesquise por nome ou filtre por tipo e status do backup.</string>
     <plurals name="file_count">
@@ -245,13 +245,13 @@
 
     <!-- Onboarding: drive setup -->
     <string name="onboarding_channel_files_in_channel">%1$d ficheiros neste canal</string>
-    <string name="onboarding_choose_drive">Escolha um drive</string>
+    <string name="onboarding_choose_drive">Escolha os discos</string>
     <string name="onboarding_drive_created_desc">Um canal privado foi criado na sua conta. Tudo o que guardar em backup vai para lá, e só o utilizador lhe pode aceder.</string>
     <string name="onboarding_drive_ready">O seu disco está pronto</string>
-    <string name="onboarding_looking_for_drives">A procurar os seus drives</string>
-    <string name="onboarding_no_drive_yet">Não foi possível criar um drive</string>
-    <string name="onboarding_pick_drive_desc">A sua conta já possui canais do TeleDrive. Escolha qual deseja abrir neste dispositivo; pode alternar ou adicionar mais nas Definições.</string>
-    <string name="onboarding_single_drive_desc">Os ficheiros são guardados em backup neste canal privado da sua conta. Pode adicionar mais drives posteriormente nas Definições.</string>
+    <string name="onboarding_looking_for_drives">A procurar os seus discos</string>
+    <string name="onboarding_no_drive_yet">Não foi possível criar um disco</string>
+    <string name="onboarding_pick_drive_desc">A sua conta já tem discos Telegram do Teldra (ou do TeleDrive). Escolha os que quer abrir neste aparelho: pode escolher vários. Pode mudar ou juntar mais nas Definições.</string>
+    <string name="onboarding_single_drive_desc">Os ficheiros ficam guardados neste canal privado da sua conta. Pode juntar mais discos depois nas Definições.</string>
 
     <!-- Onboarding: backup setup -->
     <string name="onboarding_choose_what_back_change">Escolha o que guardar em backup. Pode alterar isso a qualquer momento nas Definições.</string>
@@ -284,7 +284,7 @@
     <string name="home_lock_app">Bloquear app</string>
     <string name="home_not_backed_up_count">%1$d sem backup</string>
     <string name="home_nothing_new_to_back_up">Nada de novo para guardar em backup</string>
-    <string name="home_open_drives">Alternar drive</string>
+    <string name="home_open_drives">Mudar de disco</string>
     <string name="home_queued_uploads_discarded_files">Os envios na fila serão descartados. Os ficheiros já enviados permanecerão no Telegram, e poderá reiniciar o backup mais tarde.</string>
     <string name="home_saving_changes">A guardar alterações no Telegram</string>
     <string name="home_saving_folder_changes">Alterações de pastas pendentes</string>
@@ -596,8 +596,8 @@
     <!-- Drives and channels -->
     <string name="channels_channel_container">contêiner-canal</string>
     <string name="channels_create_one_teledrive_store">Crie um e o Teldra armazenará os seus ficheiros nesse canal privado.</string>
-    <string name="channels_creates_private_channel_account">Cria um canal privado na sua conta. O nome ajuda a distinguir os seus drives.</string>
-    <string name="channels_creating_drive">A criar drive</string>
+    <string name="channels_creates_private_channel_account">Cria um canal privado na sua conta. O nome ajuda a distinguir os seus discos.</string>
+    <string name="channels_creating_drive">A criar disco</string>
     <string name="channels_delete_confirm_hint">Digite %1$s para confirmar</string>
     <string name="channels_delete_message">O canal e todos os %1$d ficheiros nele (%2$s) serão eliminados definitivamente do Telegram. Esta ação não pode ser desfeita.</string>
     <string name="channels_delete_telegram">Eliminar do Telegram</string>
@@ -605,14 +605,14 @@
     <string name="channels_deleting">A eliminar canal</string>
     <string name="channels_drive_actions">Ações do disco</string>
     <string name="channels_drive_name">Nome do disco</string>
-    <string name="channels_look_drives">Procurar drives</string>
-    <string name="channels_looking_for_drives">A procurar drives</string>
-    <string name="channels_new_drive">Novo drive</string>
-    <string name="channels_no_drives_yet">Nenhum drive ainda</string>
-    <string name="channels_open_drive">Abrir drive</string>
-    <string name="channels_opening_drive">A abrir drive</string>
-    <string name="channels_removed_missing">%1$d drive cujo canal já não existe foi removido</string>
-    <string name="channels_rename_drive">Renomear drive</string>
+    <string name="channels_look_drives">Procurar discos</string>
+    <string name="channels_looking_for_drives">A procurar discos</string>
+    <string name="channels_new_drive">Novo disco</string>
+    <string name="channels_no_drives_yet">Ainda não há discos</string>
+    <string name="channels_open_drive">Abrir disco</string>
+    <string name="channels_opening_drive">A abrir disco</string>
+    <string name="channels_removed_missing">%1$d disco cujo canal já não existe foi removido</string>
+    <string name="channels_rename_drive">Mudar o nome do disco</string>
     <string name="channels_renames_channel_telegram_well">Também renomeia o canal no Telegram.</string>
     <string name="channels_renaming">A mudar o nome</string>
 
@@ -647,12 +647,12 @@
     <string name="settings_rebuild_index_telegram">Reconstruir índice a partir do Telegram</string>
     <string name="settings_removes_session_stored_api">Remove a sessão e as credenciais da API armazenadas</string>
     <string name="settings_restores_file_list">Restaura a lista de ficheiros a partir do seu canal de armazenamento</string>
-    <string name="settings_shown_channels_private_owned">Os canais exibidos são privados, da sua propriedade e com o nome TeleDrive.</string>
+    <string name="settings_shown_channels_private_owned">Os canais mostrados são privados, seus e no formato do Teldra/TeleDrive.</string>
     <string name="settings_state_connected">Ligado</string>
     <string name="settings_state_connecting">A ligar</string>
     <string name="settings_state_syncing">A sincronizar</string>
     <string name="settings_state_waiting_network">A aguardar rede</string>
-    <string name="settings_switch_drives_create_another">Alterne entre drives, crie outro ou remova um</string>
+    <string name="settings_switch_drives_create_another">Mude de disco, crie outro ou remova um</string>
     <string name="settings_telegram_account">Conta do Telegram</string>
 
     <!-- Settings: backup -->
@@ -917,7 +917,7 @@
     <string name="about_section_updates">Atualizações</string>
     <string name="about_source_code">Código-fonte</string>
     <string name="about_source_code_summary">Veja o projeto no GitHub</string>
-    <string name="about_tagline">O seu próprio drive em nuvem, armazenado num canal privado do Telegram.</string>
+    <string name="about_tagline">O seu próprio disco na nuvem, guardado num canal privado do Telegram.</string>
     <string name="about_telegram">Canal do Telegram</string>
     <string name="about_telegram_summary">Anúncios de versões e discussões</string>
     <string name="about_update_download">Transferir</string>
@@ -962,7 +962,7 @@
     <string name="error_invalid_api">ID da API ou hash da API inválido</string>
     <string name="error_invalid_phone">Número de telefone inválido</string>
     <string name="error_key_unreadable">Este dispositivo não consegue ler a chave de encriptação. Restaure o backup da chave com a frase de recuperação correspondente.</string>
-    <string name="error_last_drive">Este é o seu único drive. Crie outro antes de excluí-lo.</string>
+    <string name="error_last_drive">Este é o seu único disco. Crie outro antes de o apagar.</string>
     <string name="error_no_internet">Sem ligação com a internet</string>
     <string name="error_no_local_copy">O ficheiro não possui cópia local</string>
     <string name="error_no_remote_copy">O ficheiro não possui cópia remota</string>

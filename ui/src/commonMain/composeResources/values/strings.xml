@@ -245,12 +245,12 @@
 
     <!-- Onboarding: drive setup -->
     <string name="onboarding_channel_files_in_channel">%1$d files in this channel</string>
-    <string name="onboarding_choose_drive">Choose a drive</string>
+    <string name="onboarding_choose_drive">Choose your disks</string>
     <string name="onboarding_drive_created_desc">A private channel was created on your account. Everything you back up goes there, and only you can read it.</string>
     <string name="onboarding_drive_ready">Your drive is ready</string>
     <string name="onboarding_looking_for_drives">Looking for your drives</string>
     <string name="onboarding_no_drive_yet">No drive could be created</string>
-    <string name="onboarding_pick_drive_desc">Your account already has TeleDrive channels. Pick the one to open on this device; you can switch or add more in Settings.</string>
+    <string name="onboarding_pick_drive_desc">Your account already has Teldra (or TeleDrive) Telegram disks. Pick the ones to open on this device: you can choose several. You can switch or add more in Settings.</string>
     <string name="onboarding_single_drive_desc">Files back up to this private channel on your account. You can add more drives later in Settings.</string>
 
     <!-- Onboarding: backup setup -->

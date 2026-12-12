@@ -326,6 +326,21 @@ class OnboardingViewModel(
 
     fun selectChannel(chatId: Long) = _uiState.update { it.copy(selectedChatId = chatId) }
 
+    /**
+     * Pedido do Bruno: no arranque podem escolher-se VÁRIOS discos Telegram. O primeiro
+     * escolhido é o principal; os outros ficam ligados ao mesmo tempo. Fica sempre um.
+     */
+    fun toggleChannel(chatId: Long) = _uiState.update { st ->
+        when {
+            chatId == st.selectedChatId ->
+                if (st.extraChatIds.isEmpty()) st
+                else st.copy(selectedChatId = st.extraChatIds.first(), extraChatIds = st.extraChatIds.drop(1).toSet())
+            chatId in st.extraChatIds -> st.copy(extraChatIds = st.extraChatIds - chatId)
+            st.selectedChatId == null -> st.copy(selectedChatId = chatId)
+            else -> st.copy(extraChatIds = st.extraChatIds + chatId)
+        }
+    }
+
     fun confirmChannel() {
         val chatId = _uiState.value.selectedChatId ?: run {
             advancePastChannel()
@@ -334,6 +349,13 @@ class OnboardingViewModel(
         _uiState.update { it.copy(working = true) }
         viewModelScope.launch {
             channelRepository.switchTo(chatId, index = false)
+            // Os outros discos escolhidos ligam-se já e indexam em segundo plano.
+            val extras = _uiState.value.extraChatIds - chatId
+            if (extras.isNotEmpty()) {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
+                    extras.forEach { runCatching { channelRepository.setShown(it, true) } }
+                }
+            }
             _uiState.update { it.copy(working = false) }
             advancePastChannel()
         }

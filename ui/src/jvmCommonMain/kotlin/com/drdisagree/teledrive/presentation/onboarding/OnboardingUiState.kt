@@ -22,6 +22,8 @@ data class OnboardingUiState(
     val selectedCountry: Country? = null,
     val channels: List<DriveChannel> = emptyList(),
     val selectedChatId: Long? = null,
+    /** Outros discos Telegram escolhidos no arranque (ficam ligados juntos com o principal). */
+    val extraChatIds: Set<Long> = emptySet(),
     val channelCreated: Boolean = false,
     val backupDcim: Boolean = true,
     val cameraFolderAvailable: Boolean = true,
