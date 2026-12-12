@@ -396,19 +396,19 @@ class TeldraCastConverter(private val server: CastStreamServer) : MediaItemConve
         old?.keySet()?.forEach { k -> runCatching { old.getString(k)?.let { meta.putString(k, it) } } }
         old?.images?.forEach { meta.addImage(it) }
         val newInfo = com.google.android.gms.cast.MediaInfo.Builder(info.contentId)
-            .setContentUrl(info.contentUrl)
+            .apply { info.contentUrl?.let { setContentUrl(it) } }
             .setStreamType(info.streamType)
             .setContentType(info.contentType)
             .setMetadata(meta)
             .setStreamDuration(info.streamDuration)
-            .setCustomData(info.customData)
+            .apply { info.customData?.let { setCustomData(it) } }
             .apply { info.mediaTracks?.let { setMediaTracks(it) } }
             .build()
         MediaQueueItem.Builder(newInfo)
             .setAutoplay(q.autoplay)
             .setStartTime(q.startTime)
             .setPreloadTime(q.preloadTime)
-            .setCustomData(q.customData)
+            .apply { q.customData?.let { setCustomData(it) } }
             .build()
     }.getOrDefault(q)
 
