@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write          # para publicar o APK como release
+    env:
+      TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v7
 
@@ -50,6 +52,30 @@ jobs:
           KEY_ALIAS: teldra-teste
           KEY_PASSWORD: teldrateste
         run: ./gradlew :android:assembleDebug -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
+
+      # APK público: build release assinado com a chave própria do Teldra, guardada
+      # nos Secrets do repositório (TELDRA_KEYSTORE_BASE64, TELDRA_KEYSTORE_PASSWORD,
+      # TELDRA_KEY_ALIAS). Sem os Secrets, este passo não corre.
+      - name: Compilar o APK público (chave própria)
+        if: env.TELDRA_KS != ''
+        env:
+          TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
+          KEYSTORE_FILE: ${{ runner.temp }}/teldra-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TELDRA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$TELDRA_KS" | base64 -d > "$KEYSTORE_FILE"
+          ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
+          rm -f "$KEYSTORE_FILE"
+          mkdir -p publico && cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" publico/Teldra-Android.apk
+
+      - uses: actions/upload-artifact@v7
+        if: hashFiles('publico/Teldra-Android.apk') != ''
+        with:
+          name: Teldra-Android-publico
+          path: publico/Teldra-Android.apk
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         with:
