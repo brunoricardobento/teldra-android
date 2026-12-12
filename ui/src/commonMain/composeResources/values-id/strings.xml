@@ -1071,4 +1071,40 @@
         <item>Pelangi</item>
         <item>Salad buah</item>
     </string-array>
+    <string name="files_play_here">Putar di perangkat ini</string>
+    <string name="files_tab_everywhere">%1$s (semua)</string>
+    <string name="files_tab_folder">Semua (folder)</string>
+    <string name="files_tab_folders">Folder</string>
+    <string name="gallery_by_folders">Per folder</string>
+    <string name="home_encrypted_title">Ditemukan file terenkripsi</string>
+    <string name="home_encrypted_open_settings">Buka setelan</string>
+    <string name="home_encrypted_later">Nanti</string>
+    <string name="home_google_drive">Google Drive</string>
+    <string name="home_google_drive_subtitle">Jelajahi, putar, dan edit file Drive Anda</string>
+    <string name="locked_files_action">Masukkan frasa sandi</string>
+    <string name="locked_files_subtitle">Dienkripsi dengan Kunci Teldra dari disk ini atau dengan kunci lama. Masukkan frasa sandi untuk mengambil salinan kunci dari disk.</string>
+    <string name="rebuild_index_subtitle">Semua file aman di Telegram. Daftar akan terisi selama pembacaan.</string>
+    <string name="rebuild_index_title">Membangun ulang indeks…</string>
+    <string name="teldra_by_type">Per jenis, di disk yang aktif</string>
+    <string name="teldra_disk_active">Aktif</string>
+    <string name="teldra_disk_drive">Google Drive</string>
+    <string name="teldra_disk_not_connected">Tidak terhubung</string>
+    <string name="teldra_disk_off">Mati</string>
+    <string name="teldra_disk_telegram">Telegram</string>
+    <string name="teldra_disk_telegram_off">Disk T: sedang mati. Nyalakan di atas untuk melihat file-nya di sini.</string>
+    <string name="teldra_disks">Disk</string>
+    <string name="teldra_no_limit">tanpa batas</string>
+    <string name="teldra_type_documents">Dokumen</string>
+    <plurals name="channels_encrypted_files">
+        <item quantity="other">%1$d file terenkripsi</item>
+    </plurals>
+    <plurals name="home_encrypted_message">
+        <item quantity="other">%1$d file di drive ini terenkripsi. Pulihkan kunci enkripsi Anda untuk melihatnya.</item>
+    </plurals>
+    <plurals name="locked_files_title">
+        <item quantity="other">%1$d file dengan kunci lain</item>
+    </plurals>
+    <plurals name="rebuild_index_count">
+        <item quantity="other">%d file ditemukan</item>
+    </plurals>
 </resources>

@@ -1072,4 +1072,23 @@
     <string name="locked_files_subtitle">使用此磁盘的 Teldra 密钥或旧密钥加密。输入密码短语以从磁盘获取密钥副本。</string>
     <string name="locked_files_action">输入密码短语</string>
     <string name="gallery_by_folders">按文件夹</string>
+    <string name="files_play_here">在此设备上播放</string>
+    <string name="files_tab_everywhere">%1$s（全部）</string>
+    <string name="files_tab_folder">全部（文件夹）</string>
+    <string name="files_tab_folders">文件夹</string>
+    <string name="home_google_drive">Google Drive</string>
+    <string name="home_google_drive_subtitle">浏览、播放和编辑您的 Drive 文件</string>
+    <string name="settings_debug_log_empty">尚无日志。请重现问题，然后分享日志。</string>
+    <string name="settings_share_debug_log">分享日志</string>
+    <string name="settings_share_debug_log_subtitle">发送调试日志，附在错误报告中</string>
+    <string name="teldra_by_type">按类型，在已启用的磁盘上</string>
+    <string name="teldra_disk_active">已启用</string>
+    <string name="teldra_disk_drive">Google Drive</string>
+    <string name="teldra_disk_not_connected">未连接</string>
+    <string name="teldra_disk_off">已关闭</string>
+    <string name="teldra_disk_telegram">Telegram</string>
+    <string name="teldra_disk_telegram_off">T: 磁盘已关闭。在上方开启它，即可在这里看到其中的文件。</string>
+    <string name="teldra_disks">磁盘</string>
+    <string name="teldra_no_limit">无限制</string>
+    <string name="teldra_type_documents">文档</string>
 </resources>

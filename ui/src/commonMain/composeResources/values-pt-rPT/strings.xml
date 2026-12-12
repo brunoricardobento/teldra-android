@@ -1102,4 +1102,7 @@
     <string name="locked_files_subtitle">Cifrados com uma Chave Teldra deste disco ou com uma chave antiga. Introduza a frase para ir buscar as cópias das chaves ao disco.</string>
     <string name="locked_files_action">Introduzir a frase</string>
     <string name="gallery_by_folders">Por pastas</string>
+    <string name="settings_debug_log_empty">Ainda não há registo. Reproduza o problema e depois partilhe o registo.</string>
+    <string name="settings_share_debug_log">Partilhar registo</string>
+    <string name="settings_share_debug_log_subtitle">Enviar o registo de depuração para juntar a um relatório de erro</string>
 </resources>

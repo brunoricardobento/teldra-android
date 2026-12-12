@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do Google Drive do Teldra. -->
+<resources>
+    <string name="drive_intro">Hubungkan Google Drive Anda dengan kredensial Google Anda sendiri (jenis \"Aplikasi desktop\"), sama dengan yang Anda pakai di Teldra di PC. Hanya perlu beberapa menit dan hanya Anda yang punya akses.</string>
+    <string name="drive_steps">1. Buka console.cloud.google.com dan buat proyek (atau pakai proyek dari Teldra di PC).\n2. API &amp; Layanan → Library → aktifkan \"Google Drive API\".\n3. Google Auth Platform → Audiens → tambahkan email Anda sebagai pengguna uji.\n4. Klien → Buat klien → jenis \"Aplikasi desktop\".\n5. Salin Client ID dan Client secret ke sini.</string>
+    <string name="drive_copy_steps">Salin langkah</string>
+    <string name="drive_open_console">Buka Google Cloud</string>
+    <string name="drive_sign_in">Masuk dengan Google</string>
+    <string name="drive_waiting_browser">Selesaikan proses masuk di browser, lalu kembali ke Teldra.</string>
+    <string name="drive_my_drive">Drive Saya</string>
+    <string name="drive_shared">Dibagikan kepada saya</string>
+    <string name="drive_search_hint">Nama file</string>
+    <string name="drive_sign_out">Keluar</string>
+    <string name="drive_error">Tidak dapat membaca Google Drive</string>
+    <string name="drive_retry">Coba lagi</string>
+    <string name="drive_empty">Folder ini kosong.</string>
+    <string name="drive_search_empty">Tidak ada yang ditemukan.</string>
+    <string name="drive_open_failed">Tidak dapat membuka file</string>
+    <string name="drive_no_app">Tidak ada aplikasi yang bisa membuka file ini</string>
+    <string name="drive_title">Google Drive</string>
+    <string name="drive_subtitle">Jelajahi, putar, dan edit file Drive Anda</string>
+</resources>

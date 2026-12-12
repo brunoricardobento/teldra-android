@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do Google Drive do Teldra. -->
+<resources>
+    <string name="drive_intro">Подключите Google Drive с помощью собственных учётных данных Google (тип «Приложение для ПК») — тех же, что вы используете в Teldra на компьютере. Это займёт несколько минут, и доступ будет только у вас.</string>
+    <string name="drive_steps">1. Откройте console.cloud.google.com и создайте проект (или используйте проект Teldra на компьютере).\n2. API и сервисы → Библиотека → включите «Google Drive API».\n3. Google Auth Platform → Аудитория → добавьте свою почту как тестового пользователя.\n4. Клиенты → Создать клиент → тип «Приложение для ПК».\n5. Скопируйте сюда идентификатор клиента и секрет клиента.</string>
+    <string name="drive_copy_steps">Скопировать шаги</string>
+    <string name="drive_open_console">Открыть Google Cloud</string>
+    <string name="drive_sign_in">Войти через Google</string>
+    <string name="drive_waiting_browser">Завершите вход в браузере и вернитесь в Teldra.</string>
+    <string name="drive_my_drive">Мой диск</string>
+    <string name="drive_shared">Доступные мне</string>
+    <string name="drive_search_hint">Имя файла</string>
+    <string name="drive_sign_out">Выйти</string>
+    <string name="drive_error">Не удалось прочитать Google Drive</string>
+    <string name="drive_retry">Повторить</string>
+    <string name="drive_empty">Эта папка пуста.</string>
+    <string name="drive_search_empty">Ничего не найдено.</string>
+    <string name="drive_open_failed">Не удалось открыть файл</string>
+    <string name="drive_no_app">Нет приложения, которое может открыть этот файл</string>
+    <string name="drive_title">Google Drive</string>
+    <string name="drive_subtitle">Просматривайте, воспроизводите и редактируйте файлы на Drive</string>
+</resources>

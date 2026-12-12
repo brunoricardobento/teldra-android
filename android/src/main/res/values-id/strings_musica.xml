@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do leitor de música do Teldra. -->
+<resources>
+    <string name="music_now_playing">Sedang diputar</string>
+    <string name="music_close">Tutup</string>
+    <string name="music_play">Putar</string>
+    <string name="music_pause">Jeda</string>
+    <string name="music_stop">Berhenti</string>
+    <string name="music_previous">Sebelumnya</string>
+    <string name="music_next">Berikutnya</string>
+    <string name="music_shuffle">Acak</string>
+    <string name="music_repeat_off">Ulangi: mati</string>
+    <string name="music_repeat_all">Ulangi: daftar</string>
+    <string name="music_repeat_one">Ulangi: lagu ini</string>
+    <string name="music_repeat">Ulangi</string>
+    <string name="music_queue">Antrean</string>
+    <string name="music_lyrics">Lirik</string>
+    <string name="music_sleep_timer">Timer tidur</string>
+    <string name="music_speed">Kecepatan</string>
+    <string name="music_track_of" formatted="true">Lagu %1$d dari %2$d</string>
+    <string name="music_swipe_to_stop">Geser ke samping untuk berhenti</string>
+    <string name="music_queue_title">Antrean</string>
+    <string name="music_save_as_playlist">Simpan sebagai playlist</string>
+    <string name="music_save_playlist_hint">Disimpan di /Listas pada disk sebagai .m3u8 (juga bisa dibuka di PC).</string>
+    <string name="music_name">Nama</string>
+    <string name="music_save">Simpan</string>
+    <string name="music_cancel">Batal</string>
+    <string name="music_playlist_saved" formatted="true">Playlist “%1$s” disimpan</string>
+    <string name="music_playlist_failed">Tidak dapat menyimpan playlist</string>
+    <string name="music_up_next">Berikutnya</string>
+    <string name="music_next_shuffled">Berikutnya (acak)</string>
+    <string name="music_next_from_list">Berikutnya dari daftar</string>
+    <string name="music_move_up">Pindah ke atas</string>
+    <string name="music_move_down">Pindah ke bawah</string>
+    <string name="music_remove_from_queue">Hapus dari antrean</string>
+    <string name="music_more">Lainnya</string>
+    <string name="music_play_next">Putar berikutnya</string>
+    <string name="music_add_to_queue">Tambahkan ke antrean</string>
+    <string name="music_never_shuffle">Jangan pernah putar saat acak</string>
+    <string name="music_back_in_shuffle">Putar lagi saat acak</string>
+    <string name="music_nothing_next">Tidak ada lagi yang akan diputar.</string>
+    <string name="music_sleep_title">Timer tidur</string>
+    <string name="music_sleep_end_of_track">Berhenti di akhir lagu ini.</string>
+    <string name="music_sleep_in" formatted="true">Berhenti dalam %1$d menit (volume mengecil perlahan di akhir).</string>
+    <string name="music_sleep_off">Mati.</string>
+    <string name="music_minutes" formatted="true">%1$d menit</string>
+    <string name="music_end_of_track">Akhir lagu ini</string>
+    <string name="music_turn_off">Matikan</string>
+    <string name="music_speed_hint">Disimpan untuk file ini (buku audio dan audio panjang).</string>
+    <string name="music_no_lyrics" formatted="true">Tidak ada lirik.\nUntuk melihatnya di sini, letakkan file “%1$s.lrc” di folder yang sama.</string>
+    <string name="music_title">Musik</string>
+    <string name="music_search">Cari</string>
+    <string name="music_search_hint">Judul, artis, atau album</string>
+    <string name="music_play_all">Putar semua</string>
+    <string name="music_tab_songs">Lagu</string>
+    <string name="music_tab_artists">Artis</string>
+    <string name="music_tab_albums">Album</string>
+    <string name="music_tab_folders">Folder</string>
+    <string name="music_tab_playlists">Playlist</string>
+    <string name="music_tab_recent">Terbaru</string>
+    <string name="music_loading">Membaca indeks…</string>
+    <string name="music_empty">Belum ada musik di disk ini.\nUnggah file audio (MP3, FLAC, M4A, OGG…) dan file itu akan muncul di sini.</string>
+    <string name="music_artists_note">Artis dan album muncul saat lagu diputar (Teldra membaca tag setiap file ketika membukanya).</string>
+    <string name="music_artist_summary" formatted="true">%1$d album · %2$d lagu</string>
+    <string name="music_songs_count" formatted="true">%1$d lagu</string>
+    <string name="music_root">Akar</string>
+    <string name="music_recently_played">Baru diputar</string>
+    <string name="music_most_played">Paling sering diputar</string>
+    <string name="music_nothing_played">Anda belum mendengarkan apa pun.</string>
+    <string name="music_playlists_note">Playlist (.m3u8) disimpan di disk, sama seperti di PC. Untuk membuatnya, buka antrean di layar Sedang diputar lalu ketuk “Simpan sebagai playlist”.</string>
+    <string name="music_back">Kembali</string>
+    <string name="music_queue_all">Tambahkan ke antrean</string>
+    <string name="music_playlist_missing">Tidak ada lagu dari playlist ini yang ada di disk.</string>
+    <string name="music_unknown">Tidak diketahui</string>
+    <string name="video_casting_to" formatted="true">Mentransmisikan ke %1$s</string>
+    <string name="video_stop_casting">Hentikan transmisi</string>
+    <string name="video_dock_close">Tutup video</string>
+    <string name="video_dock_expand">Layar penuh</string>
+    <string name="video_open_vlc">Buka di pemutar VLC Teldra</string>
+    <string name="music_crossfade">Transisi antar lagu</string>
+    <string name="music_crossfade_hint">Akhir satu lagu memudar dan lagu berikutnya masuk perlahan. Mati secara default.</string>
+    <string name="music_crossfade_off">Mati</string>
+    <string name="music_seconds">%1$d dtk</string>
+    <string name="music_gapless_albums">Tanpa jeda dalam satu album</string>
+    <string name="music_widget_description">Musik Teldra: lagu, sebelumnya, putar/jeda, berikutnya</string>
+    <string name="video_cast_no_network">Cast: ponsel tidak berada di jaringan lokal (Wi-Fi). Hubungkan ke Wi-Fi yang sama dengan TV.</string>
+    <string name="video_cast_failed">Cast: TV menolak video (%1$s).</string>
+    <string name="video_cast_unreachable">Cast: TV tidak dapat menjangkau ponsel. Pastikan keduanya di Wi-Fi yang sama dan router tidak mengisolasi perangkat (jaringan tamu / isolasi AP).</string>
+    <string name="video_cast_need_permission">Cast: Teldra memerlukan izin «Perangkat di sekitar / jaringan lokal» agar TV dapat mengambil video. Izinkan di Setelan → Aplikasi → Teldra → Izin.</string>
+    <string name="video_vlc_cast">Transmisikan dengan VLC (mengonversi)</string>
+    <string name="video_vlc_cast_hint">VLC mengonversi di ponsel apa yang tidak bisa diputar TV (mis. Xvid dalam .avi). Ponsel bisa menjadi hangat.</string>
+    <string name="video_vlc_searching">Mencari perangkat di jaringan…</string>
+    <string name="cast_keepalive_channel">Mentransmisikan ke TV</string>
+    <string name="cast_keepalive_title">Mentransmisikan ke %1$s</string>
+    <string name="cast_keepalive_text">Teldra terus mengirim video saat layar terkunci.</string>
+    <string name="video_end_of_video">Akhir video ini</string>
+    <string name="video_of" formatted="true">Video %1$d dari %2$d</string>
+    <string name="video_subs_title">Subtitel</string>
+    <string name="video_subs_off">Mati</string>
+    <string name="video_subs_delay">Penundaan subtitel</string>
+    <string name="video_subs_delay_hint">Subtitel terlalu cepat: tekan +. Terlalu lambat: tekan −. Juga berlaku di TV.</string>
+    <string name="video_subs_reset">Atur ulang</string>
+    <string name="video_subs_in_folder">Subtitel di folder ini (nama apa pun)</string>
+    <string name="video_subs_none_in_folder">Tidak ada subtitel lain di folder ini.</string>
+    <string name="video_subs_from_phone">Pilih dari ponsel…</string>
+    <string name="video_audio_track">Trek audio</string>
+    <string name="video_audio_via_vlc">Untuk mengganti trek audio di TV, Teldra beralih ke transmisi dengan VLC (mengonversi di ponsel, yang bisa menjadi hangat).</string>
+    <string name="video_subs_size">Ukuran</string>
+    <string name="video_subs_small">Kecil</string>
+    <string name="video_subs_medium">Sedang</string>
+    <string name="video_subs_large">Besar</string>
+    <string name="video_subs_extra">Ekstra</string>
+    <string name="video_subs_color">Warna</string>
+    <string name="video_subs_background">Latar</string>
+    <string name="video_subs_bg_outline">Garis tepi</string>
+    <string name="video_subs_bg_box">Kotak</string>
+    <string name="video_subs_bg_dark">Gelap</string>
+    <string name="video_stream_loading">Memuat… %1$d%%</string>
+    <string name="video_stream_continue">Lanjutkan sekarang</string>
+    <string name="video_stream_warning">Video ini membutuhkan ~%1$s MB/dtk dan kecepatan terakhir yang diukur ~%2$s MB/dtk: video mungkin berhenti untuk memuat.</string>
+    <string name="video_stream_ok">OK</string>
+    <string name="video_stream_heavy_title">Video terlalu berat untuk koneksi Anda</string>
+    <string name="video_stream_heavy_text">Video harus berhenti untuk memuat. Di Teldra di PC, klik kanan video dan pilih «🐢 Buat versi ringan» (~5 Mbps, hingga 1080p, «nama (light).mp4», file asli tetap disimpan); setelah itu video diputar tanpa jeda.</string>
+    <string name="video_stream_codec">Codec tepat: %1$s</string>
+    <string name="video_stream_estimate">Perkiraan versi ringan: ≈ %1$s (asli: %2$s)</string>
+    <string name="video_stream_bigger_codec">MP4 akan lebih besar: codec asli memadatkan lebih baik daripada H.264, yang diputar oleh Chromecast. Di ponsel dan PC, file asli sudah bisa diputar.</string>
+    <string name="video_stream_bigger">MP4 akan lebih besar dari aslinya: H.264 butuh lebih banyak ruang untuk kualitas yang sama.</string>
+    <string name="video_subs_subtitle">Subtitel</string>
+    <string name="video_subs_group_embedded">🎬 Tertanam di video</string>
+    <string name="video_subs_group_external">📄 File eksternal</string>
+    <string name="video_subs_position">Posisi</string>
+    <string name="video_subs_position_hint">12 = atas, 94 = bawah</string>
+    <string name="video_subs_bg_black">Hitam</string>
+    <string name="video_subs_bg_soft">Lembut</string>
+    <string name="video_subs_bg_none">Tanpa latar</string>
+    <string name="video_subs_saved">Pilihan Anda disimpan untuk lain kali.</string>
+    <string name="video_subs_reset_all">Atur ulang semua</string>
+    <string name="video_subs_vlc_style">Di pemutar VLC, ukuran, warna, dan latar berlaku saat video dibuka lagi.</string>
+    <string name="cast_pick_title">Transmisikan ke</string>
+    <string name="cast_searching">Mencari perangkat di jaringan…</string>
+    <string name="cast_system_picker">Tidak menemukan apa pun? Buka pemilih sistem</string>
+    <string name="video_unsupported_to_vlc">Format ini tidak didukung pemutar ponsel: dibuka dalam mode kompatibilitas (dekoder VLC)</string>
+    <string name="music_sort">Urutkan</string>
+    <string name="music_sort_title">Judul</string>
+    <string name="music_sort_artist">Artis</string>
+    <string name="music_sort_album">Album</string>
+    <string name="music_sort_duration">Durasi</string>
+    <string name="crash_title">Teldra tertutup karena kesalahan</string>
+    <string name="crash_body">Laporan kesalahan telah disimpan. Kirimkan (bagikan atau salin ke obrolan) agar penyebabnya bisa diperbaiki.</string>
+    <string name="crash_share">Bagikan</string>
+    <string name="crash_copy">Salin</string>
+    <string name="crash_copied">Laporan disalin</string>
+    <string name="video_vlc_mute">Bisukan</string>
+    <string name="video_vlc_lock">Kunci kontrol</string>
+    <string name="video_vlc_speed">Kecepatan pemutaran</string>
+    <string name="video_vlc_more">Kontrol lainnya</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do Google Drive do Teldra. -->
+<resources>
+    <string name="drive_intro">使用您自己的 Google 凭据（类型为“桌面应用”）连接 Google Drive，与电脑版 Teldra 使用的凭据相同。只需几分钟，且只有您本人可以访问。</string>
+    <string name="drive_steps">1. 打开 console.cloud.google.com 并创建一个项目（或使用电脑版 Teldra 的项目）。\n2. API 和服务 → 库 → 启用“Google Drive API”。\n3. Google Auth Platform → 目标对象 → 将您的邮箱添加为测试用户。\n4. 客户端 → 创建客户端 → 类型选“桌面应用”。\n5. 将客户端 ID 和客户端密钥复制到这里。</string>
+    <string name="drive_copy_steps">复制步骤</string>
+    <string name="drive_open_console">打开 Google Cloud</string>
+    <string name="drive_sign_in">使用 Google 登录</string>
+    <string name="drive_waiting_browser">请在浏览器中完成登录，然后返回 Teldra。</string>
+    <string name="drive_my_drive">我的云端硬盘</string>
+    <string name="drive_shared">与我共享</string>
+    <string name="drive_search_hint">文件名</string>
+    <string name="drive_sign_out">退出登录</string>
+    <string name="drive_error">无法读取 Google Drive</string>
+    <string name="drive_retry">重试</string>
+    <string name="drive_empty">此文件夹为空。</string>
+    <string name="drive_search_empty">未找到任何内容。</string>
+    <string name="drive_open_failed">无法打开文件</string>
+    <string name="drive_no_app">没有可以打开此文件的应用</string>
+    <string name="drive_title">Google Drive</string>
+    <string name="drive_subtitle">浏览、播放和编辑您的 Drive 文件</string>
+</resources>

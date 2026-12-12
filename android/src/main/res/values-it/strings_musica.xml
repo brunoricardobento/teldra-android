@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do leitor de música do Teldra. -->
+<resources>
+    <string name="music_now_playing">In riproduzione</string>
+    <string name="music_close">Chiudi</string>
+    <string name="music_play">Riproduci</string>
+    <string name="music_pause">Pausa</string>
+    <string name="music_stop">Ferma</string>
+    <string name="music_previous">Precedente</string>
+    <string name="music_next">Successivo</string>
+    <string name="music_shuffle">Casuale</string>
+    <string name="music_repeat_off">Ripeti: no</string>
+    <string name="music_repeat_all">Ripeti: elenco</string>
+    <string name="music_repeat_one">Ripeti: questo brano</string>
+    <string name="music_repeat">Ripeti</string>
+    <string name="music_queue">Coda</string>
+    <string name="music_lyrics">Testo</string>
+    <string name="music_sleep_timer">Timer di spegnimento</string>
+    <string name="music_speed">Velocità</string>
+    <string name="music_track_of" formatted="true">Brano %1$d di %2$d</string>
+    <string name="music_swipe_to_stop">Scorri di lato per fermare</string>
+    <string name="music_queue_title">Coda</string>
+    <string name="music_save_as_playlist">Salva come playlist</string>
+    <string name="music_save_playlist_hint">Salvata in /Listas sul disco come .m3u8 (si apre anche sul PC).</string>
+    <string name="music_name">Nome</string>
+    <string name="music_save">Salva</string>
+    <string name="music_cancel">Annulla</string>
+    <string name="music_playlist_saved" formatted="true">Playlist «%1$s» salvata</string>
+    <string name="music_playlist_failed">Impossibile salvare la playlist</string>
+    <string name="music_up_next">In arrivo</string>
+    <string name="music_next_shuffled">Prossimi (casuale)</string>
+    <string name="music_next_from_list">Prossimi dall\'elenco</string>
+    <string name="music_move_up">Sposta su</string>
+    <string name="music_move_down">Sposta giù</string>
+    <string name="music_remove_from_queue">Rimuovi dalla coda</string>
+    <string name="music_more">Altro</string>
+    <string name="music_play_next">Riproduci dopo</string>
+    <string name="music_add_to_queue">Aggiungi alla coda</string>
+    <string name="music_never_shuffle">Non riprodurre mai in casuale</string>
+    <string name="music_back_in_shuffle">Riproduci di nuovo in casuale</string>
+    <string name="music_nothing_next">Nient\'altro in arrivo.</string>
+    <string name="music_sleep_title">Timer di spegnimento</string>
+    <string name="music_sleep_end_of_track">Si ferma alla fine di questo brano.</string>
+    <string name="music_sleep_in" formatted="true">Si ferma tra %1$d min (alla fine il volume si abbassa gradualmente).</string>
+    <string name="music_sleep_off">Disattivato.</string>
+    <string name="music_minutes" formatted="true">%1$d min</string>
+    <string name="music_end_of_track">Fine di questo brano</string>
+    <string name="music_turn_off">Disattiva</string>
+    <string name="music_speed_hint">Memorizzata per questo file (audiolibri e audio lunghi).</string>
+    <string name="music_no_lyrics" formatted="true">Nessun testo.\nPer vederlo qui, metti un file «%1$s.lrc» nella stessa cartella.</string>
+    <string name="music_title">Musica</string>
+    <string name="music_search">Cerca</string>
+    <string name="music_search_hint">Titolo, artista o album</string>
+    <string name="music_play_all">Riproduci tutto</string>
+    <string name="music_tab_songs">Brani</string>
+    <string name="music_tab_artists">Artisti</string>
+    <string name="music_tab_albums">Album</string>
+    <string name="music_tab_folders">Cartelle</string>
+    <string name="music_tab_playlists">Playlist</string>
+    <string name="music_tab_recent">Recenti</string>
+    <string name="music_loading">Lettura dell\'indice…</string>
+    <string name="music_empty">Ancora nessuna musica su questo disco.\nCarica file audio (MP3, FLAC, M4A, OGG…) e compariranno qui.</string>
+    <string name="music_artists_note">Artisti e album compaiono man mano che i brani vengono riprodotti (Teldra legge i tag di ogni file quando lo apre).</string>
+    <string name="music_artist_summary" formatted="true">%1$d album · %2$d brani</string>
+    <string name="music_songs_count" formatted="true">%1$d brani</string>
+    <string name="music_root">Radice</string>
+    <string name="music_recently_played">Ascoltati di recente</string>
+    <string name="music_most_played">Più ascoltati</string>
+    <string name="music_nothing_played">Non hai ancora ascoltato nulla.</string>
+    <string name="music_playlists_note">Playlist (.m3u8) salvate sul disco, come sul PC. Per crearne una, apri la coda nella schermata In riproduzione e tocca «Salva come playlist».</string>
+    <string name="music_back">Indietro</string>
+    <string name="music_queue_all">Aggiungi alla coda</string>
+    <string name="music_playlist_missing">Nessun brano di questa playlist è sul disco.</string>
+    <string name="music_unknown">Sconosciuto</string>
+    <string name="video_casting_to" formatted="true">Trasmissione a %1$s</string>
+    <string name="video_stop_casting">Interrompi trasmissione</string>
+    <string name="video_dock_close">Chiudi video</string>
+    <string name="video_dock_expand">Schermo intero</string>
+    <string name="video_open_vlc">Apri nel lettore VLC di Teldra</string>
+    <string name="music_crossfade">Transizione tra i brani</string>
+    <string name="music_crossfade_hint">La fine di un brano sfuma e il successivo entra gradualmente. Disattivata per impostazione predefinita.</string>
+    <string name="music_crossfade_off">Disattivata</string>
+    <string name="music_seconds">%1$d s</string>
+    <string name="music_gapless_albums">Senza pause all\'interno di un album</string>
+    <string name="music_widget_description">Musica Teldra: brano, precedente, riproduci/pausa, successivo</string>
+    <string name="video_cast_no_network">Cast: il telefono non è su una rete locale (Wi-Fi). Connettiti alla stessa Wi-Fi della TV.</string>
+    <string name="video_cast_failed">Cast: la TV ha rifiutato il video (%1$s).</string>
+    <string name="video_cast_unreachable">Cast: la TV non è riuscita a raggiungere il telefono. Verifica che siano sulla stessa Wi-Fi e che il router non isoli i dispositivi (rete ospiti / isolamento AP).</string>
+    <string name="video_cast_need_permission">Cast: Teldra ha bisogno dell\'autorizzazione «Dispositivi nelle vicinanze / rete locale» perché la TV possa prendere il video. Consentila in Impostazioni → App → Teldra → Autorizzazioni.</string>
+    <string name="video_vlc_cast">Trasmetti con VLC (converte)</string>
+    <string name="video_vlc_cast_hint">VLC converte sul telefono ciò che la TV non può riprodurre (es. Xvid in .avi). Il telefono può scaldarsi.</string>
+    <string name="video_vlc_searching">Ricerca di dispositivi in rete…</string>
+    <string name="cast_keepalive_channel">Trasmissione alla TV</string>
+    <string name="cast_keepalive_title">Trasmissione a %1$s</string>
+    <string name="cast_keepalive_text">Teldra continua a inviare il video con lo schermo bloccato.</string>
+    <string name="video_end_of_video">Fine di questo video</string>
+    <string name="video_of" formatted="true">Video %1$d di %2$d</string>
+    <string name="video_subs_title">Sottotitoli</string>
+    <string name="video_subs_off">Disattivati</string>
+    <string name="video_subs_delay">Ritardo sottotitoli</string>
+    <string name="video_subs_delay_hint">Sottotitoli in anticipo: premi +. In ritardo: premi −. Vale anche sulla TV.</string>
+    <string name="video_subs_reset">Ripristina</string>
+    <string name="video_subs_in_folder">Sottotitoli in questa cartella (qualsiasi nome)</string>
+    <string name="video_subs_none_in_folder">Non ci sono altri sottotitoli in questa cartella.</string>
+    <string name="video_subs_from_phone">Scegli dal telefono…</string>
+    <string name="video_audio_track">Traccia audio</string>
+    <string name="video_audio_via_vlc">Per cambiare la traccia audio sulla TV, Teldra passa alla trasmissione con VLC (converte sul telefono, che può scaldarsi).</string>
+    <string name="video_subs_size">Dimensione</string>
+    <string name="video_subs_small">Piccola</string>
+    <string name="video_subs_medium">Media</string>
+    <string name="video_subs_large">Grande</string>
+    <string name="video_subs_extra">Extra</string>
+    <string name="video_subs_color">Colore</string>
+    <string name="video_subs_background">Sfondo</string>
+    <string name="video_subs_bg_outline">Contorno</string>
+    <string name="video_subs_bg_box">Riquadro</string>
+    <string name="video_subs_bg_dark">Scuro</string>
+    <string name="video_stream_loading">Caricamento… %1$d%%</string>
+    <string name="video_stream_continue">Continua ora</string>
+    <string name="video_stream_warning">Questo video richiede ~%1$s MB/s e l\'ultima velocità misurata era ~%2$s MB/s: potrebbe fermarsi per caricare.</string>
+    <string name="video_stream_ok">OK</string>
+    <string name="video_stream_heavy_title">Video pesante per la tua connessione</string>
+    <string name="video_stream_heavy_text">Si è dovuto fermare per caricare. In Teldra sul PC, fai clic destro sul video e scegli «🐢 Crea versione leggera» (~5 Mbps, fino a 1080p, «nome (light).mp4», l\'originale viene conservato); poi si riproduce senza pause.</string>
+    <string name="video_stream_codec">Codec esatto: %1$s</string>
+    <string name="video_stream_estimate">Versione leggera stimata: ≈ %1$s (originale: %2$s)</string>
+    <string name="video_stream_bigger_codec">L\'MP4 sarà più grande: il codec originale comprime meglio di H.264, che è quello che il Chromecast riproduce. Sul telefono e sul PC l\'originale va bene.</string>
+    <string name="video_stream_bigger">L\'MP4 sarà più grande dell\'originale: H.264 richiede più spazio a parità di qualità.</string>
+    <string name="video_subs_subtitle">Sottotitolo</string>
+    <string name="video_subs_group_embedded">🎬 Incorporati nel video</string>
+    <string name="video_subs_group_external">📄 File esterni</string>
+    <string name="video_subs_position">Posizione</string>
+    <string name="video_subs_position_hint">12 = in alto, 94 = in basso</string>
+    <string name="video_subs_bg_black">Nero</string>
+    <string name="video_subs_bg_soft">Morbido</string>
+    <string name="video_subs_bg_none">Nessuno sfondo</string>
+    <string name="video_subs_saved">Le tue scelte vengono mantenute per la prossima volta.</string>
+    <string name="video_subs_reset_all">Ripristina tutto</string>
+    <string name="video_subs_vlc_style">Nel lettore VLC, dimensione, colore e sfondo si applicano quando il video viene riaperto.</string>
+    <string name="cast_pick_title">Trasmetti a</string>
+    <string name="cast_searching">Ricerca di dispositivi in rete…</string>
+    <string name="cast_system_picker">Non trovi nulla? Apri il selettore di sistema</string>
+    <string name="video_unsupported_to_vlc">Questo formato non è supportato dal lettore del telefono: apertura in modalità compatibilità (decoder VLC)</string>
+    <string name="music_sort">Ordina</string>
+    <string name="music_sort_title">Titolo</string>
+    <string name="music_sort_artist">Artista</string>
+    <string name="music_sort_album">Album</string>
+    <string name="music_sort_duration">Durata</string>
+    <string name="crash_title">Teldra si è chiuso a causa di un errore</string>
+    <string name="crash_body">È stato salvato un rapporto di errore. Invialo (condividilo o copialo nella chat) così la causa può essere corretta.</string>
+    <string name="crash_share">Condividi</string>
+    <string name="crash_copy">Copia</string>
+    <string name="crash_copied">Rapporto copiato</string>
+    <string name="video_vlc_mute">Disattiva audio</string>
+    <string name="video_vlc_lock">Blocca i controlli</string>
+    <string name="video_vlc_speed">Velocità di riproduzione</string>
+    <string name="video_vlc_more">Altri controlli</string>
+</resources>

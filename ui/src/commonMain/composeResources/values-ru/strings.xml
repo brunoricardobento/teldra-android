@@ -1101,4 +1101,40 @@
         <item>Радужный</item>
         <item>Фруктовый</item>
     </string-array>
+    <string name="files_play_here">Воспроизвести на этом устройстве</string>
+    <string name="files_tab_everywhere">%1$s (все)</string>
+    <string name="files_tab_folder">Все (папка)</string>
+    <string name="files_tab_folders">Папки</string>
+    <string name="gallery_by_folders">По папкам</string>
+    <string name="home_google_drive">Google Drive</string>
+    <string name="home_google_drive_subtitle">Просматривайте, воспроизводите и редактируйте файлы на Drive</string>
+    <string name="locked_files_action">Ввести фразу-пароль</string>
+    <string name="locked_files_subtitle">Зашифрованы ключом Teldra этого диска или старым ключом. Введите фразу-пароль, чтобы получить копии ключей с диска.</string>
+    <string name="rebuild_index_subtitle">Все файлы в безопасности в Telegram. Списки заполняются по мере чтения.</string>
+    <string name="rebuild_index_title">Перестроение индекса…</string>
+    <string name="settings_debug_log_empty">Журнал пока пуст. Воспроизведите проблему, затем поделитесь журналом.</string>
+    <string name="settings_share_debug_log">Поделиться журналом</string>
+    <string name="settings_share_debug_log_subtitle">Отправить журнал отладки, чтобы приложить его к сообщению об ошибке</string>
+    <string name="teldra_by_type">По типу, на активных дисках</string>
+    <string name="teldra_disk_active">Активен</string>
+    <string name="teldra_disk_drive">Google Drive</string>
+    <string name="teldra_disk_not_connected">Не подключён</string>
+    <string name="teldra_disk_off">Выключен</string>
+    <string name="teldra_disk_telegram">Telegram</string>
+    <string name="teldra_disk_telegram_off">Диск T: выключен. Включите его вверху, чтобы видеть здесь его файлы.</string>
+    <string name="teldra_disks">Диски</string>
+    <string name="teldra_no_limit">без ограничений</string>
+    <string name="teldra_type_documents">Документы</string>
+    <plurals name="locked_files_title">
+        <item quantity="one">%1$d файл с другим ключом</item>
+        <item quantity="few">%1$d файла с другим ключом</item>
+        <item quantity="many">%1$d файлов с другим ключом</item>
+        <item quantity="other">%1$d файла с другим ключом</item>
+    </plurals>
+    <plurals name="rebuild_index_count">
+        <item quantity="one">Найден %d файл</item>
+        <item quantity="few">Найдено %d файла</item>
+        <item quantity="many">Найдено %d файлов</item>
+        <item quantity="other">Найдено %d файла</item>
+    </plurals>
 </resources>

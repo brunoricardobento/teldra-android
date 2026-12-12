@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do Google Drive do Teldra. -->
+<resources>
+    <string name="drive_intro">Conecta tu Google Drive con tu propia credencial de Google (tipo \"App de escritorio\"), la misma que usas en Teldra en el PC. Solo lleva unos minutos y solo tú tienes acceso.</string>
+    <string name="drive_steps">1. Abre console.cloud.google.com y crea un proyecto (o usa el de Teldra en el PC).\n2. APIs y servicios → Biblioteca → habilita \"Google Drive API\".\n3. Google Auth Platform → Público → añade tu correo como usuario de prueba.\n4. Clientes → Crear cliente → tipo \"App de escritorio\".\n5. Copia aquí el ID de cliente y el secreto del cliente.</string>
+    <string name="drive_copy_steps">Copiar pasos</string>
+    <string name="drive_open_console">Abrir Google Cloud</string>
+    <string name="drive_sign_in">Iniciar sesión con Google</string>
+    <string name="drive_waiting_browser">Termina de iniciar sesión en el navegador y vuelve a Teldra.</string>
+    <string name="drive_my_drive">Mi unidad</string>
+    <string name="drive_shared">Compartido conmigo</string>
+    <string name="drive_search_hint">Nombre del archivo</string>
+    <string name="drive_sign_out">Cerrar sesión</string>
+    <string name="drive_error">No se pudo leer Google Drive</string>
+    <string name="drive_retry">Reintentar</string>
+    <string name="drive_empty">Esta carpeta está vacía.</string>
+    <string name="drive_search_empty">No se encontró nada.</string>
+    <string name="drive_open_failed">No se pudo abrir el archivo</string>
+    <string name="drive_no_app">Ninguna app puede abrir este archivo</string>
+    <string name="drive_title">Google Drive</string>
+    <string name="drive_subtitle">Explora, reproduce y edita tus archivos de Drive</string>
+</resources>

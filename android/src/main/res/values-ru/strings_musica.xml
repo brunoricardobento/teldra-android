@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do leitor de música do Teldra. -->
+<resources>
+    <string name="music_now_playing">Сейчас играет</string>
+    <string name="music_close">Закрыть</string>
+    <string name="music_play">Воспроизвести</string>
+    <string name="music_pause">Пауза</string>
+    <string name="music_stop">Стоп</string>
+    <string name="music_previous">Предыдущий</string>
+    <string name="music_next">Следующий</string>
+    <string name="music_shuffle">Перемешать</string>
+    <string name="music_repeat_off">Повтор: выкл.</string>
+    <string name="music_repeat_all">Повтор: список</string>
+    <string name="music_repeat_one">Повтор: этот трек</string>
+    <string name="music_repeat">Повтор</string>
+    <string name="music_queue">Очередь</string>
+    <string name="music_lyrics">Текст песни</string>
+    <string name="music_sleep_timer">Таймер сна</string>
+    <string name="music_speed">Скорость</string>
+    <string name="music_track_of" formatted="true">Трек %1$d из %2$d</string>
+    <string name="music_swipe_to_stop">Смахните в сторону, чтобы остановить</string>
+    <string name="music_queue_title">Очередь</string>
+    <string name="music_save_as_playlist">Сохранить как плейлист</string>
+    <string name="music_save_playlist_hint">Сохраняется в /Listas на диске в формате .m3u8 (открывается и на компьютере).</string>
+    <string name="music_name">Название</string>
+    <string name="music_save">Сохранить</string>
+    <string name="music_cancel">Отмена</string>
+    <string name="music_playlist_saved" formatted="true">Плейлист «%1$s» сохранён</string>
+    <string name="music_playlist_failed">Не удалось сохранить плейлист</string>
+    <string name="music_up_next">Далее</string>
+    <string name="music_next_shuffled">Далее (вперемешку)</string>
+    <string name="music_next_from_list">Далее из списка</string>
+    <string name="music_move_up">Переместить вверх</string>
+    <string name="music_move_down">Переместить вниз</string>
+    <string name="music_remove_from_queue">Убрать из очереди</string>
+    <string name="music_more">Ещё</string>
+    <string name="music_play_next">Играть следующим</string>
+    <string name="music_add_to_queue">Добавить в очередь</string>
+    <string name="music_never_shuffle">Никогда не играть вперемешку</string>
+    <string name="music_back_in_shuffle">Снова играть вперемешку</string>
+    <string name="music_nothing_next">Больше ничего не запланировано.</string>
+    <string name="music_sleep_title">Таймер сна</string>
+    <string name="music_sleep_end_of_track">Остановится в конце этого трека.</string>
+    <string name="music_sleep_in" formatted="true">Остановится через %1$d мин (в конце громкость плавно уменьшится).</string>
+    <string name="music_sleep_off">Выключен.</string>
+    <string name="music_minutes" formatted="true">%1$d мин</string>
+    <string name="music_end_of_track">Конец этого трека</string>
+    <string name="music_turn_off">Выключить</string>
+    <string name="music_speed_hint">Запоминается для этого файла (аудиокниги и длинные записи).</string>
+    <string name="music_no_lyrics" formatted="true">Нет текста.\nЧтобы увидеть его здесь, положите файл «%1$s.lrc» в ту же папку.</string>
+    <string name="music_title">Музыка</string>
+    <string name="music_search">Поиск</string>
+    <string name="music_search_hint">Название, исполнитель или альбом</string>
+    <string name="music_play_all">Воспроизвести всё</string>
+    <string name="music_tab_songs">Треки</string>
+    <string name="music_tab_artists">Исполнители</string>
+    <string name="music_tab_albums">Альбомы</string>
+    <string name="music_tab_folders">Папки</string>
+    <string name="music_tab_playlists">Плейлисты</string>
+    <string name="music_tab_recent">Недавние</string>
+    <string name="music_loading">Чтение индекса…</string>
+    <string name="music_empty">На этом диске пока нет музыки.\nЗагрузите аудиофайлы (MP3, FLAC, M4A, OGG…), и они появятся здесь.</string>
+    <string name="music_artists_note">Исполнители и альбомы появляются по мере воспроизведения треков (Teldra читает теги каждого файла при его открытии).</string>
+    <string name="music_artist_summary" formatted="true">Альбомов: %1$d · треков: %2$d</string>
+    <string name="music_songs_count" formatted="true">Треков: %1$d</string>
+    <string name="music_root">Корень</string>
+    <string name="music_recently_played">Недавно прослушанные</string>
+    <string name="music_most_played">Самые прослушиваемые</string>
+    <string name="music_nothing_played">Вы ещё ничего не слушали.</string>
+    <string name="music_playlists_note">Плейлисты (.m3u8) хранятся на диске, как и на компьютере. Чтобы создать плейлист, откройте очередь на экране «Сейчас играет» и нажмите «Сохранить как плейлист».</string>
+    <string name="music_back">Назад</string>
+    <string name="music_queue_all">Добавить в очередь</string>
+    <string name="music_playlist_missing">Ни одного трека из этого плейлиста нет на диске.</string>
+    <string name="music_unknown">Неизвестно</string>
+    <string name="video_casting_to" formatted="true">Трансляция на %1$s</string>
+    <string name="video_stop_casting">Остановить трансляцию</string>
+    <string name="video_dock_close">Закрыть видео</string>
+    <string name="video_dock_expand">Во весь экран</string>
+    <string name="video_open_vlc">Открыть в плеере VLC в Teldra</string>
+    <string name="music_crossfade">Переход между треками</string>
+    <string name="music_crossfade_hint">Конец одного трека плавно затихает, а следующий плавно нарастает. По умолчанию выключено.</string>
+    <string name="music_crossfade_off">Выкл.</string>
+    <string name="music_seconds">%1$d с</string>
+    <string name="music_gapless_albums">Без пауз внутри альбома</string>
+    <string name="music_widget_description">Музыка Teldra: трек, предыдущий, пуск/пауза, следующий</string>
+    <string name="video_cast_no_network">Трансляция: телефон не подключён к локальной сети (Wi-Fi). Подключитесь к той же сети Wi-Fi, что и телевизор.</string>
+    <string name="video_cast_failed">Трансляция: телевизор отклонил видео (%1$s).</string>
+    <string name="video_cast_unreachable">Трансляция: телевизор не может связаться с телефоном. Убедитесь, что оба в одной сети Wi-Fi и роутер не изолирует устройства (гостевая сеть / изоляция точки доступа).</string>
+    <string name="video_cast_need_permission">Трансляция: Teldra нужно разрешение «Устройства поблизости / локальная сеть», чтобы телевизор мог получить видео. Разрешите его в Настройки → Приложения → Teldra → Разрешения.</string>
+    <string name="video_vlc_cast">Транслировать через VLC (с конвертацией)</string>
+    <string name="video_vlc_cast_hint">VLC конвертирует на телефоне то, что телевизор не может воспроизвести (например, Xvid в .avi). Телефон может нагреваться.</string>
+    <string name="video_vlc_searching">Поиск устройств в сети…</string>
+    <string name="cast_keepalive_channel">Трансляция на телевизор</string>
+    <string name="cast_keepalive_title">Трансляция на %1$s</string>
+    <string name="cast_keepalive_text">Teldra продолжает передавать видео при заблокированном экране.</string>
+    <string name="video_end_of_video">Конец этого видео</string>
+    <string name="video_of" formatted="true">Видео %1$d из %2$d</string>
+    <string name="video_subs_title">Субтитры</string>
+    <string name="video_subs_off">Выкл.</string>
+    <string name="video_subs_delay">Задержка субтитров</string>
+    <string name="video_subs_delay_hint">Субтитры слишком рано: нажмите +. Слишком поздно: нажмите −. Действует и на телевизоре.</string>
+    <string name="video_subs_reset">Сбросить</string>
+    <string name="video_subs_in_folder">Субтитры в этой папке (любое имя)</string>
+    <string name="video_subs_none_in_folder">В этой папке нет других субтитров.</string>
+    <string name="video_subs_from_phone">Выбрать на телефоне…</string>
+    <string name="video_audio_track">Звуковая дорожка</string>
+    <string name="video_audio_via_vlc">Чтобы сменить звуковую дорожку на телевизоре, Teldra переключается на трансляцию через VLC (конвертирует на телефоне, он может нагреваться).</string>
+    <string name="video_subs_size">Размер</string>
+    <string name="video_subs_small">Маленький</string>
+    <string name="video_subs_medium">Средний</string>
+    <string name="video_subs_large">Большой</string>
+    <string name="video_subs_extra">Очень большой</string>
+    <string name="video_subs_color">Цвет</string>
+    <string name="video_subs_background">Фон</string>
+    <string name="video_subs_bg_outline">Обводка</string>
+    <string name="video_subs_bg_box">Плашка</string>
+    <string name="video_subs_bg_dark">Тёмный</string>
+    <string name="video_stream_loading">Загрузка… %1$d%%</string>
+    <string name="video_stream_continue">Продолжить сейчас</string>
+    <string name="video_stream_warning">Этому видео нужно ~%1$s МБ/с, а последняя измеренная скорость была ~%2$s МБ/с: воспроизведение может останавливаться для загрузки.</string>
+    <string name="video_stream_ok">OK</string>
+    <string name="video_stream_heavy_title">Видео слишком тяжёлое для вашего соединения</string>
+    <string name="video_stream_heavy_text">Пришлось остановиться для загрузки. В Teldra на компьютере щёлкните видео правой кнопкой и выберите «🐢 Создать облегчённую версию» (~5 Мбит/с, до 1080p, «имя (light).mp4», оригинал сохраняется); после этого видео играет без пауз.</string>
+    <string name="video_stream_codec">Точный кодек: %1$s</string>
+    <string name="video_stream_estimate">Оценка облегчённой версии: ≈ %1$s (оригинал: %2$s)</string>
+    <string name="video_stream_bigger_codec">MP4 будет больше: исходный кодек сжимает лучше, чем H.264, который воспроизводит Chromecast. На телефоне и компьютере оригинал воспроизводится нормально.</string>
+    <string name="video_stream_bigger">MP4 будет больше оригинала: H.264 требует больше места при том же качестве.</string>
+    <string name="video_subs_subtitle">Субтитры</string>
+    <string name="video_subs_group_embedded">🎬 Встроенные в видео</string>
+    <string name="video_subs_group_external">📄 Внешние файлы</string>
+    <string name="video_subs_position">Положение</string>
+    <string name="video_subs_position_hint">12 = вверху, 94 = внизу</string>
+    <string name="video_subs_bg_black">Чёрный</string>
+    <string name="video_subs_bg_soft">Мягкий</string>
+    <string name="video_subs_bg_none">Без фона</string>
+    <string name="video_subs_saved">Ваш выбор сохранится до следующего раза.</string>
+    <string name="video_subs_reset_all">Сбросить всё</string>
+    <string name="video_subs_vlc_style">В плеере VLC размер, цвет и фон применяются при повторном открытии видео.</string>
+    <string name="cast_pick_title">Транслировать на</string>
+    <string name="cast_searching">Поиск устройств в сети…</string>
+    <string name="cast_system_picker">Ничего не найдено? Откройте системный выбор</string>
+    <string name="video_unsupported_to_vlc">Плеер телефона не поддерживает этот формат: открывается в режиме совместимости (декодер VLC)</string>
+    <string name="music_sort">Сортировка</string>
+    <string name="music_sort_title">Название</string>
+    <string name="music_sort_artist">Исполнитель</string>
+    <string name="music_sort_album">Альбом</string>
+    <string name="music_sort_duration">Длительность</string>
+    <string name="crash_title">Teldra закрылся из-за ошибки</string>
+    <string name="crash_body">Отчёт об ошибке сохранён. Отправьте его (поделитесь или скопируйте в чат), чтобы причину можно было исправить.</string>
+    <string name="crash_share">Поделиться</string>
+    <string name="crash_copy">Копировать</string>
+    <string name="crash_copied">Отчёт скопирован</string>
+    <string name="video_vlc_mute">Без звука</string>
+    <string name="video_vlc_lock">Заблокировать управление</string>
+    <string name="video_vlc_speed">Скорость воспроизведения</string>
+    <string name="video_vlc_more">Другие элементы управления</string>
+</resources>
