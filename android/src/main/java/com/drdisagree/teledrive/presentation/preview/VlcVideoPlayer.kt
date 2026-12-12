@@ -80,6 +80,7 @@ import org.videolan.libvlc.util.VLCVideoLayout
  * com cópias locais como com ficheiros no Telegram, cifrados ou em partes, e
  * junta as legendas que estão ao lado do vídeo.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun VlcVideoPlayer(
     fileId: String,

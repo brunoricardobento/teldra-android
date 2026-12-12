@@ -77,6 +77,10 @@ fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
             .setMetadata(meta)
             .build()
         CastLog.i(context, "foto para a TV: $name")
-        s.remoteMediaClient?.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build())
+        try {
+            s.remoteMediaClient?.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build())
+        } catch (e: Exception) {
+            CastLog.i(context, "foto não foi para a TV: ${e.message}", toast = true)
+        }
     }
 }

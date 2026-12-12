@@ -156,9 +156,37 @@ class MusicPlaybackService : MediaLibraryService() {
             val remote = RemoteCastPlayer.Builder(this)
                 .setMediaItemConverter(TeldraCastConverter(castServer))
                 .build()
-            CastPlayer.Builder(this).setLocalPlayer(local).setRemotePlayer(remote).build()
+            CastPlayer.Builder(this).setLocalPlayer(local).setRemotePlayer(remote)
+                .setTransferCallback(CastQueueWindow.transfer)
+                .build()
         }.getOrElse { local }                  // sem serviços Google: só o telemóvel
         return object : ForwardingPlayer(withCast) {
+            // A transmitir, a TV só recebe uma janela da lista (limite de 512 KB do Cast).
+            override fun setMediaItems(mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long) {
+                if (!isRemote()) return super.setMediaItems(mediaItems, startIndex, startPositionMs)
+                windowedSet(mediaItems, startIndex, startPositionMs) { l, i, p -> super.setMediaItems(l, i, p) }
+            }
+
+            override fun setMediaItems(mediaItems: MutableList<MediaItem>, resetPosition: Boolean) {
+                if (!isRemote()) return super.setMediaItems(mediaItems, resetPosition)
+                windowedSet(mediaItems, 0, C.TIME_UNSET) { l, i, p -> super.setMediaItems(l, i, p) }
+            }
+
+            override fun setMediaItems(mediaItems: MutableList<MediaItem>) {
+                if (!isRemote()) return super.setMediaItems(mediaItems)
+                windowedSet(mediaItems, 0, C.TIME_UNSET) { l, i, p -> super.setMediaItems(l, i, p) }
+            }
+
+            override fun addMediaItems(index: Int, mediaItems: MutableList<MediaItem>) {
+                try { super.addMediaItems(index, if (isRemote()) mediaItems.take(CastQueueWindow.AFTER) else mediaItems) }
+                catch (e: IllegalArgumentException) { android.util.Log.w("TeldraCast", "acrescentar à fila da TV falhou: ${e.message}") }
+            }
+
+            override fun addMediaItems(mediaItems: MutableList<MediaItem>) {
+                try { super.addMediaItems(if (isRemote()) mediaItems.take(CastQueueWindow.AFTER) else mediaItems) }
+                catch (e: IllegalArgumentException) { android.util.Log.w("TeldraCast", "acrescentar à fila da TV falhou: ${e.message}") }
+            }
+
             override fun stop() {
                 super.stop()
                 onStopRequested()

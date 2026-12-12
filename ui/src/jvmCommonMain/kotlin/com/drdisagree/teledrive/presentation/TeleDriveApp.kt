@@ -411,6 +411,13 @@ private fun MainScaffold(
                     )
                 }
             }
+            // A reconstruir o índice: barra fixa no fundo, em todos os menus (pedido do Bruno).
+            com.drdisagree.teledrive.presentation.components.RebuildingIndexBar(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = if (!useRail && isTopLevel) BottomBarHeight else 0.dp)
+            )
             NoticeHost(
                 bottomInset = if (!useRail && isTopLevel) BottomBarHeight else 0.dp,
                 modifier = Modifier.align(Alignment.BottomCenter)

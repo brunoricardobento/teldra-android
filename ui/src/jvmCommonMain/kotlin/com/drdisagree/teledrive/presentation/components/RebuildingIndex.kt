@@ -88,3 +88,47 @@ fun RebuildingIndexCard(indexed: Int, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/**
+ * Pedido do Bruno (12/12): enquanto o índice é reconstruído, uma barra fina fica no fundo
+ * do ecrã, por cima da barra de navegação, visível em todos os menus; sai quando acaba.
+ */
+@Composable
+fun RebuildingIndexBar(modifier: Modifier = Modifier) {
+    val (syncing, indexed) = rememberRebuildingIndex()
+    androidx.compose.animation.AnimatedVisibility(
+        visible = syncing,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
+        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
+        modifier = modifier,
+    ) {
+        val shape = RoundedCornerShape(14.dp)
+        val accent = Color(0xFF3B9EFF)
+        Column(
+            Modifier
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .fillMaxWidth()
+                .background(Color(0xF0141B24), shape)
+                .border(1.dp, Color(0xFF263244), shape)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.CloudSync, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(Res.string.rebuild_index_title),
+                    style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE6EDF6),
+                    modifier = Modifier.weight(1f)
+                )
+                if (indexed > 0) {
+                    Text(
+                        pluralStringResource(Res.plurals.rebuild_index_count, indexed, indexed),
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF93C5FD)
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = accent, trackColor = Color(0xFF263244))
+        }
+    }
+}

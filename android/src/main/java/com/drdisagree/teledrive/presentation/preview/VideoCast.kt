@@ -255,7 +255,12 @@ fun rememberVideoCast(
         }
         val sentAt = System.currentTimeMillis()
         CastLog.i(context, "load: $url (${mime}, ${tracks.size} legendas)")
-        client.load(request).setResultCallback { r ->
+        // Nunca deixar a app cair por causa do Cast (ex.: mensagem acima de 512 KB).
+        val pending = try { client.load(request) } catch (e: Exception) {
+            CastLog.i(context, res.getString(R.string.video_cast_failed, e.message.orEmpty()), toast = true)
+            return@LaunchedEffect
+        }
+        pending.setResultCallback { r ->
             val st = r.status
             CastLog.i(context, "load terminou: ${st.statusCode} ${st.statusMessage.orEmpty()}")
             if (!st.isSuccess) {
