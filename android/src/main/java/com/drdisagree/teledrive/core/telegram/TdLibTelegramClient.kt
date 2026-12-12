@@ -1164,6 +1164,11 @@ class TdLibTelegramClient(
         send(TdApi.CancelDownloadFile(fileId, false))
     }
 
+    override suspend fun trimDownloadedFiles(maxBytes: Long, keepRecentSeconds: Int) {
+        if (client == null) return
+        send(TdApi.OptimizeStorage(maxBytes, 365 * 24 * 3600, 1_000_000, keepRecentSeconds, null, null, null, false, 0))
+    }
+
     override suspend fun clearDownloadedFiles() {
         if (client == null) {
             File(File(context.filesDir, "tdlib"), "files").deleteRecursively()

@@ -75,6 +75,19 @@ class CacheRepositoryImpl(
         var total = stats.value.totalBytes
         if (total <= maxBytes) return
 
+        // O grosso costuma ser o que se leu do Telegram (música, vídeos, transmitir): o TDLib
+        // guardava tudo para sempre (10 GB no telemóvel do Bruno). Fica dentro do limite,
+        // menos o que foi aberto na última hora (pode estar a tocar).
+        val others = total - stats.value.tdlibBytes
+        val tdlibRoom = (maxBytes - others).coerceAtLeast(maxBytes / 2)
+        if (stats.value.tdlibBytes > tdlibRoom) {
+            runCatching { telegramClient.trimDownloadedFiles(tdlibRoom, keepRecentSeconds = 3600) }
+                .onFailure { SafeLog.w(TAG, "Trimming Telegram's downloads failed", it) }
+            refreshStats()
+            total = stats.value.totalBytes
+            if (total <= maxBytes) return
+        }
+
         while (total > maxBytes) {
             val victims = cacheDao.leastRecentlyUsed(32)
             if (victims.isEmpty()) break

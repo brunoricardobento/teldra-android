@@ -138,6 +138,12 @@ interface TelegramClient {
 
     suspend fun clearDownloadedFiles()
 
+    /**
+     * Apaga os ficheiros lidos do Telegram (música, vídeo, transmitir) mais antigos até
+     * ficarem [maxBytes]; os criados há menos de [keepRecentSeconds] ficam.
+     */
+    suspend fun trimDownloadedFiles(maxBytes: Long, keepRecentSeconds: Int) {}
+
     suspend fun deleteLocalCopy(remoteFileId: String)
 
     fun fileUpdates(fileId: Int): Flow<TelegramFileInfo>

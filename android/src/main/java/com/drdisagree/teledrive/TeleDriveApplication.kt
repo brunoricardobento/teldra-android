@@ -99,5 +99,19 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
                 updateChecks = prefs.updateCheckEnabled
             )
         }
+        // Limite da cache (Definições), também para o que se lê do Telegram: verificado
+        // 2 min depois de abrir e de 30 em 30 min com a app viva (como o PC).
+        applicationScope.launch {
+            val cache: com.drdisagree.teledrive.domain.repository.CacheRepository =
+                org.koin.core.context.GlobalContext.get().get()
+            kotlinx.coroutines.delay(2 * 60_000L)
+            while (true) {
+                runCatching {
+                    val max = settingsRepository.preferences.first().maxCacheSizeMb.toLong() * 1024 * 1024
+                    cache.enforceLimit(max)
+                }
+                kotlinx.coroutines.delay(30 * 60_000L)
+            }
+        }
     }
 }
