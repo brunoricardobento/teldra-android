@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.RowScope
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,7 @@ import com.drdisagree.teledrive.presentation.components.FastScroller
 
 private enum class LibTab(@StringRes val label: Int) {
     SONGS(R.string.music_tab_songs), ARTISTS(R.string.music_tab_artists), ALBUMS(R.string.music_tab_albums),
-    FOLDERS(R.string.music_tab_folders), PLAYLISTS(R.string.music_tab_playlists), RECENT(R.string.music_tab_recent),
+    PLAYLISTS(R.string.music_tab_playlists), RECENT(R.string.music_tab_recent),
 }
 
 /** Uma lista aberta dentro da biblioteca (artista, álbum, pasta, lista .m3u8). */
@@ -129,7 +130,10 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
         val rebuild = com.drdisagree.teledrive.presentation.components.rememberRebuildingIndex()
         val songsFmt = musicResources()
         LibraryActions(all, music, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        if (!searching) {
+        // Pedido do Bruno: o separador «Pastas» passou a ser o ícone 📁 da Galeria (modo «Por pastas»).
+        val folderModes by com.drdisagree.teledrive.presentation.gallery.GalleryFolderMode.enabled.collectAsStateWithLifecycle()
+        val byFolder = embedded && folderModes[com.drdisagree.teledrive.presentation.gallery.GalleryTab.MUSIC] == true
+        if (!searching && !byFolder) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(musicString(t.label)) }) }
             }
@@ -142,6 +146,7 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
             )
             all.isEmpty() -> Message(musicString(R.string.music_empty))
             searching -> TrackList(sortedTracks(state.library.search(query)), music)
+            byFolder -> MusicFolderBrowser(state.folders, music)
             tab == LibTab.SONGS -> TrackList(all, music)
             tab == LibTab.ARTISTS -> GroupList(
                 state.library.artists.map { a -> Triple(a.name, songsFmt.getString(R.string.music_artist_summary, a.albums.size, a.trackCount), a.albums.flatMap { it.tracks }) },
@@ -151,10 +156,6 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
             tab == LibTab.ALBUMS -> GroupList(
                 state.library.albums.map { a -> Triple(a.title, listOfNotNull(a.artist, a.year?.toString()).joinToString(" · ").ifEmpty { songsFmt.getString(R.string.music_songs_count, a.tracks.size) }, a.tracks) },
                 Icons.Filled.Album,
-            ) { open = OpenList(it.first, it.second, it.third) }
-            tab == LibTab.FOLDERS -> GroupList(
-                state.folders.map { (path, tracks) -> Triple(path.substringAfterLast('/').ifEmpty { songsFmt.getString(R.string.music_root) }, shortMusicPath(path) + " · " + songsFmt.getString(R.string.music_songs_count, tracks.size), tracks) },
-                Icons.Filled.Folder,
             ) { open = OpenList(it.first, it.second, it.third) }
             tab == LibTab.PLAYLISTS -> PlaylistList(state.playlists) { pl ->
                 scope.launch {
@@ -401,6 +402,58 @@ fun MusicSortButton() {
                     },
                 )
             }
+        }
+    }
+}
+
+
+/**
+ * Modo «Por pastas» na Música: só as pastas com música (nelas ou nas de dentro), a linha do
+ * caminho em cima (tocar numa parte volta a ela) e as músicas da pasta aberta.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun MusicFolderBrowser(folders: List<Pair<String, List<MusicTrack>>>, music: MusicController) {
+    val pathState = com.drdisagree.teledrive.presentation.gallery.GalleryFolderMode.musicPath
+    val current by pathState.collectAsStateWithLifecycle()
+    val norm = folders.map { (p, t) -> p.trimEnd('/') to t }
+    val here = norm.filter { it.first == current }.flatMap { it.second }.let { sortedTracks(it) }
+    val subs = norm.filter { it.first.startsWith("$current/") }
+        .groupBy { it.first.removePrefix("$current/").substringBefore('/') }
+        .map { (name, list) -> name to list.sumOf { it.second.size } }
+        .sortedBy { it.first.lowercase() }
+    val accent = Color(0xFF3B9EFF)
+    BackHandler(enabled = current.isNotEmpty()) { pathState.value = current.substringBeforeLast('/', "") }
+    Column(Modifier.fillMaxSize()) {
+        val segments = current.split('/').filter { it.isNotEmpty() }
+        val parts: List<Pair<String, String>> = listOf("" to "📁") + segments.mapIndexed { i, name -> ("/" + segments.take(i + 1).joinToString("/")) to name }
+        val shown: List<Pair<String, String>?> = if (parts.size <= 4) parts else listOf(parts[0], null) + parts.takeLast(2)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            shown.forEachIndexed { i, part ->
+                if (i > 0) Text(" › ", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (part == null) Text("…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                else {
+                    val last = i == shown.lastIndex
+                    Text(
+                        part.second, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                        color = if (last) MaterialTheme.colorScheme.onSurface else accent,
+                        modifier = (if (last) Modifier else Modifier.clickable { pathState.value = part.first }).padding(vertical = 4.dp, horizontal = 2.dp),
+                    )
+                }
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(subs, key = { "f" + it.first }) { (name, count) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { pathState.value = "$current/$name" }.padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    Icon(Icons.Filled.Folder, contentDescription = null, tint = accent)
+                    Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 16.dp))
+                    Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            items(here, key = { it.id }) { t -> TrackItem(t, here, music) }
         }
     }
 }

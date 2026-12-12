@@ -1104,4 +1104,5 @@
     </plurals>
     <string name="locked_files_subtitle">Encrypted with a Teldra Key of this disk or an old key. Enter the passphrase to fetch the key copies from the disk.</string>
     <string name="locked_files_action">Enter the passphrase</string>
+    <string name="gallery_by_folders">By folders</string>
 </resources>

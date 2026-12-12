@@ -1,6 +1,13 @@
 package com.drdisagree.teledrive.presentation.gallery
 
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Image
@@ -205,6 +212,7 @@ import com.drdisagree.teledrive.resources.files_sort
 import com.drdisagree.teledrive.resources.gallery_albums_appear_organise_media
 import com.drdisagree.teledrive.resources.gallery_no_albums
 import com.drdisagree.teledrive.resources.gallery_no_media
+import com.drdisagree.teledrive.resources.gallery_by_folders
 import com.drdisagree.teledrive.resources.gallery_photos_videos_appear_here
 import com.drdisagree.teledrive.resources.gallery_title
 import com.drdisagree.teledrive.resources.info_details
@@ -856,7 +864,18 @@ fun GalleryScreen(
                             },
                             actions = {
                                 // Pedido do Bruno: os 4 separadores com os mesmos botões, pela mesma
-                                // ordem (vistas, ordenar, procurar), e a lupa no extremo direito.
+                                // ordem (pastas, vistas, ordenar, procurar), e a lupa no extremo direito.
+                                if (!state.isAlbumView) {
+                                    val folderModes by GalleryFolderMode.enabled.collectAsStateWithLifecycle()
+                                    val byFolder = folderModes[state.tab] == true
+                                    IconButton(onClick = viewModel::toggleFolderMode) {
+                                        Icon(
+                                            if (byFolder) Icons.Filled.FolderOpen else Icons.Outlined.Folder,
+                                            contentDescription = stringResource(Res.string.gallery_by_folders),
+                                            tint = if (byFolder) androidx.compose.ui.graphics.Color(0xFF3B9EFF) else androidx.compose.material3.LocalContentColor.current
+                                        )
+                                    }
+                                }
                                 if (!state.isAlbumView && state.tab != GalleryTab.MUSIC) {
                                     IconButton(onClick = {
                                         viewModel.setTabViewMode(state.tab, if (state.viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST)
@@ -930,6 +949,10 @@ fun GalleryScreen(
                                     com.drdisagree.teledrive.presentation.components.DiskChipsRow(
                                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 6.dp)
                                     )
+                                    if (state.tab != GalleryTab.MUSIC) {
+                                        val browse by viewModel.folderBrowse.collectAsStateWithLifecycle()
+                                        browse?.let { FolderBrowseStrip(it, onOpen = viewModel::openFolder) }
+                                    }
                                 }
                             }
                         }
@@ -1008,6 +1031,7 @@ fun GalleryScreen(
                     onBack = onBack
                 )
                 val days by viewModel.days.collectAsStateWithLifecycle()
+                val folderBrowsing by viewModel.folderBrowse.collectAsStateWithLifecycle()
                 val lineModel = remember(days, state.viewMode, state.gridSize) {
                     days.takeIf { it.isNotEmpty() }?.let { list ->
                         LineModel.days(
@@ -1080,6 +1104,8 @@ fun GalleryScreen(
                             rebuild.second,
                             Modifier.padding(top = contentTop + 12.dp).padding(horizontal = 16.dp)
                         )
+
+                        media.itemCount == 0 && folderBrowsing != null -> Box(Modifier.fillMaxSize())
 
                         media.itemCount == 0 -> EmptyState(
                             icon = Icons.Outlined.Photo,
@@ -1363,5 +1389,72 @@ private fun VideoListRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+
+/**
+ * Modo «Por pastas»: linha fina com o caminho (encurtado ao meio; tocar numa parte volta
+ * a ela) e as subpastas que têm ficheiros do tipo do separador.
+ */
+@Composable
+private fun FolderBrowseStrip(browse: FolderBrowse, onOpen: (String?) -> Unit) {
+    val accent = androidx.compose.ui.graphics.Color(0xFF3B9EFF)
+    // Voltar sobe uma pasta (até à raiz do separador).
+    com.drdisagree.teledrive.presentation.common.AppBackHandler(enabled = browse.path.isNotEmpty()) {
+        onOpen(browse.path.dropLast(1).lastOrNull()?.first)
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 6.dp)) {
+        // Caminho: Início › … › penúltima › atual (com muitas pastas, o meio encolhe).
+        val parts: List<Pair<String?, String>> = listOf<Pair<String?, String>>(null to "📁") + browse.path
+        val shown: List<Pair<String?, String>?> = if (parts.size <= 4) parts else listOf(parts[0], null) + parts.takeLast(2)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 2.dp)
+        ) {
+            shown.forEachIndexed { i, part ->
+                if (i > 0) Text(" › ", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (part == null) {
+                    Text("…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                } else {
+                    val last = i == shown.lastIndex
+                    Text(
+                        part.second,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (last) MaterialTheme.colorScheme.onSurface else accent,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .then(if (last) Modifier else Modifier.clickable { onOpen(part.first) })
+                            .padding(vertical = 4.dp, horizontal = 2.dp)
+                    )
+                }
+            }
+        }
+        if (browse.subfolders.isNotEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())
+            ) {
+                browse.subfolders.forEach { f ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onOpen(f.id) }
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Outlined.Folder, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                        Text(
+                            f.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 12.dp)
+                        )
+                        Text(f.count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 }

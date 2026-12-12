@@ -109,14 +109,20 @@ class GalleryViewModel(
     val clickSelection: StateFlow<Boolean> = _clickSelection.asStateFlow()
     val allSelected: StateFlow<Boolean> = _allSelected.asStateFlow()
 
+    /** Modo «Por pastas» do separador atual: pasta aberta (null = raiz), ou nada se desligado. */
+    private val folderMode: Flow<Pair<Boolean, String?>> = combine(tab, GalleryFolderMode.enabled, GalleryFolderMode.folder) { t, on, open ->
+        (!isAlbumView && t != GalleryTab.MUSIC && on[t] == true) to open[t]
+    }.distinctUntilChanged()
+
     private val spec: Flow<FileQuerySpec> = combine(
         tab,
         sort,
-        settingsRepository.preferences
-    ) { currentTab, (field, direction), _ ->
+        settingsRepository.preferences,
+        folderMode
+    ) { currentTab, (field, direction), _, (byFolder, openFolder) ->
         FileQuerySpec(
-            folderId = albumFolderId,
-            filterByFolder = isAlbumView,
+            folderId = if (byFolder) openFolder else albumFolderId,
+            filterByFolder = isAlbumView || byFolder,
             categories = when {
                 isAlbumView -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
                 currentTab == GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
@@ -138,10 +144,10 @@ class GalleryViewModel(
             else fileRepository.observeAlbums(showHidden = false, showArchived = false)
         }
 
-    val previewSequence: StateFlow<PreviewSequence> = combine(tab, sort) { current, (field, dir) ->
+    val previewSequence: StateFlow<PreviewSequence> = combine(tab, sort, folderMode) { current, (field, dir), (byFolder, openFolder) ->
         PreviewSequence(
-            folderId = albumFolderId,
-            filterByFolder = isAlbumView,
+            folderId = if (byFolder) openFolder else albumFolderId,
+            filterByFolder = isAlbumView || byFolder,
             categories = when {
                 isAlbumView -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
                 current == GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
@@ -152,6 +158,53 @@ class GalleryViewModel(
             sortDirection = dir
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreviewSequence())
+
+    /**
+     * Modo «Por pastas»: caminho da pasta aberta e as subpastas que têm (elas ou as de
+     * dentro) ficheiros do tipo do separador, com quantos.
+     */
+    val folderBrowse: StateFlow<FolderBrowse?> = combine(tab, folderMode) { t, m -> t to m }
+        .flatMapLatest { (t, mode) ->
+            val (on, open) = mode
+            if (!on) return@flatMapLatest flowOf(null)
+            val category = when (t) {
+                GalleryTab.VIDEOS -> FileCategory.VIDEO
+                GalleryTab.DOCUMENTS -> FileCategory.DOCUMENT
+                else -> FileCategory.IMAGE
+            }
+            fileRepository.observeFiles(FileQuerySpec(categories = listOf(category))).map { files ->
+                val cache = HashMap<String, DriveFolder?>()
+                suspend fun folder(id: String) = cache.getOrPut(id) { fileRepository.getFolder(id) }
+                // Quantos ficheiros do tipo há em cada pasta, contando as de dentro.
+                val counts = HashMap<String, Int>()
+                for (f in files) {
+                    var id = f.folderId
+                    var guard = 0
+                    while (id != null && guard++ < 64) {
+                        counts[id] = (counts[id] ?: 0) + 1
+                        id = folder(id)?.parentId
+                    }
+                }
+                val subs = counts.keys.mapNotNull { folder(it) }
+                    .filter { it.parentId == open && it.trashedAt == null && !it.isHidden }
+                    .map { TypedFolder(it.id, it.name, counts[it.id] ?: 0) }
+                    .sortedBy { it.name.lowercase() }
+                val path = ArrayList<Pair<String?, String>>()
+                var id = open
+                var guard = 0
+                while (id != null && guard++ < 64) {
+                    val f = folder(id) ?: break
+                    path.add(0, f.id to f.name)
+                    id = f.parentId
+                }
+                FolderBrowse(path, subs)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun toggleFolderMode() = GalleryFolderMode.toggle(tab.value)
+
+    fun openFolder(folderId: String?) = GalleryFolderMode.open(tab.value, folderId)
 
     /** Discos ativos (T: Telegram, G: Google Drive), os mesmos em todos os menus. */
     private val telegramActive = settingsRepository.preferences.map { it.diskTelegramActive }.distinctUntilChanged()

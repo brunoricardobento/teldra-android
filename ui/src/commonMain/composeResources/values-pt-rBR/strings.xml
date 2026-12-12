@@ -1101,4 +1101,5 @@
     </plurals>
     <string name="locked_files_subtitle">Criptografados com uma Chave Teldra deste disco ou com uma chave antiga. Digite a frase para buscar as cópias das chaves no disco.</string>
     <string name="locked_files_action">Digitar a frase</string>
+    <string name="gallery_by_folders">Por pastas</string>
 </resources>

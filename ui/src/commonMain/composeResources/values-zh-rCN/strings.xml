@@ -1071,4 +1071,5 @@
     </plurals>
     <string name="locked_files_subtitle">使用此磁盘的 Teldra 密钥或旧密钥加密。输入密码短语以从磁盘获取密钥副本。</string>
     <string name="locked_files_action">输入密码短语</string>
+    <string name="gallery_by_folders">按文件夹</string>
 </resources>
