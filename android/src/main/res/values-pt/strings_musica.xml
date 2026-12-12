@@ -145,4 +145,9 @@
     <string name="music_sort_artist">Artista</string>
     <string name="music_sort_album">Álbum</string>
     <string name="music_sort_duration">Duração</string>
+    <string name="crash_title">O Teldra fechou-se por causa de um erro</string>
+    <string name="crash_body">Foi guardado um relatório do erro. Envie-o (partilhe ou copie para a conversa) para se corrigir a causa.</string>
+    <string name="crash_share">Partilhar</string>
+    <string name="crash_copy">Copiar</string>
+    <string name="crash_copied">Relatório copiado</string>
 </resources>

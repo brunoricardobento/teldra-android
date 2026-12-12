@@ -175,7 +175,10 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
-        if (session == null && (store.videoCastScreens.value > 0 || store.tvTaken.value)) null else ensureSession()
+        if (session == null && (store.videoCastScreens.value > 0 || store.tvTaken.value)) {
+            android.util.Log.i("TeldraCast", "música recusa ligação (ecrãs de vídeo ${store.videoCastScreens.value}, TV tomada ${store.tvTaken.value})")
+            null
+        } else ensureSession()
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (session == null) { stopSelf(); return }

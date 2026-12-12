@@ -412,8 +412,16 @@ class TeldraCastConverter(private val server: CastStreamServer) : MediaItemConve
             .build()
     }.getOrDefault(q)
 
-    override fun toMediaItem(mediaQueueItem: MediaQueueItem): MediaItem {
+    /**
+     * Também recebe o que outros modos puseram na TV (foto, vídeo, VLC), sem os dados do
+     * media3: nunca pode falhar, senão a app caía ao passar desses modos para a música.
+     */
+    override fun toMediaItem(mediaQueueItem: MediaQueueItem): MediaItem = runCatching {
         val item = base.toMediaItem(mediaQueueItem)
-        return item.buildUpon().setUri(MusicDataSourceFactory.uriFor(item.mediaId)).setMimeType(null).build()
+        item.buildUpon().setUri(MusicDataSourceFactory.uriFor(item.mediaId)).setMimeType(null).build()
+    }.getOrElse { e ->
+        android.util.Log.w("TeldraCast", "item da TV que não é música do Teldra: ${e.message}")
+        val id = mediaQueueItem.media?.contentId?.takeIf { it.isNotBlank() } ?: "tv:${mediaQueueItem.itemId}"
+        MediaItem.Builder().setMediaId(id).setUri(MusicDataSourceFactory.uriFor(id)).build()
     }
 }

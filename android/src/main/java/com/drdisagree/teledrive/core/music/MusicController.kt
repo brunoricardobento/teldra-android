@@ -216,8 +216,11 @@ class MusicController(
         store.tvTaken.value = false
         store.requestCloseVideos()
         if (store.videoCastScreens.value > 0) {
-            kotlinx.coroutines.withTimeoutOrNull(3000) { store.videoCastScreens.first { it == 0 } }
+            val closed = kotlinx.coroutines.withTimeoutOrNull(3000) { store.videoCastScreens.first { it == 0 } }
+            // Um ecrã que não avisou que fechou deixava a música bloqueada para sempre.
+            if (closed == null) { android.util.Log.w("TeldraCast", "ecrãs de vídeo por fechar: ${store.videoCastScreens.value}"); store.resetVideoCastScreens() }
         }
+        android.util.Log.i("TeldraCast", "música pede a TV (dono: ${CastHandoff.owner ?: "-"}, TV em uso: ${CastHandoff.tvInUse})")
         // A TV estava com uma foto, um vídeo ou o VLC: desliga-os antes de a música ir.
         if (CastHandoff.tvInUse && CastHandoff.owner != CastMode.MUSIC && !store.localOnly) {
             CastHandoff.claim(context, CastMode.MUSIC)

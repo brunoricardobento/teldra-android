@@ -181,6 +181,7 @@ class MainActivity : FragmentActivity() {
                             )
                             // Leitor por cima da app (o vídeo encolhe para o canto, como no YouTube).
                             com.drdisagree.teledrive.presentation.preview.VideoDockHost()
+                            CrashReportDialog()
                         }
                     }
                 }

@@ -63,6 +63,7 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        com.drdisagree.teledrive.core.crash.CrashReporter.install(this)
         SafeLog.verbose = BuildConfig.DEBUG
         startKoin {
             androidContext(this@TeleDriveApplication)

@@ -145,4 +145,9 @@
     <string name="music_sort_artist">Artist</string>
     <string name="music_sort_album">Album</string>
     <string name="music_sort_duration">Duration</string>
+    <string name="crash_title">Teldra closed because of an error</string>
+    <string name="crash_body">An error report was saved. Send it (share or copy it into the chat) so the cause can be fixed.</string>
+    <string name="crash_share">Share</string>
+    <string name="crash_copy">Copy</string>
+    <string name="crash_copied">Report copied</string>
 </resources>
