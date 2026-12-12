@@ -341,6 +341,7 @@ fun HomeScreen(
         }
         Box {
             val homeListState = rememberLazyListState()
+            val rebuild = com.drdisagree.teledrive.presentation.components.rememberRebuildingIndex()
             LazyColumn(
                 state = homeListState,
                 modifier = Modifier.fillMaxSize(),
@@ -351,6 +352,12 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // A ler o índice do Telegram: o cartão fica no topo, à vista.
+                if (rebuild.first) {
+                    item(key = "rebuilding-index") {
+                        com.drdisagree.teledrive.presentation.components.RebuildingIndexCard(rebuild.second, Modifier.animateItem())
+                    }
+                }
                 item(key = "teldra-disks") {
                     Column(Modifier.animateItem()) {
                         TeldraDisksAndTypes(

@@ -126,6 +126,7 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
             )
         }
         val all = sortedTracks(state.library.tracks)
+        val rebuild = com.drdisagree.teledrive.presentation.components.rememberRebuildingIndex()
         val songsFmt = musicResources()
         LibraryActions(all, music, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         if (!searching) {
@@ -136,6 +137,9 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
 
         when {
             state.loading -> Message(musicString(R.string.music_loading))
+            all.isEmpty() && rebuild.first -> com.drdisagree.teledrive.presentation.components.RebuildingIndexCard(
+                rebuild.second, Modifier.padding(16.dp)
+            )
             all.isEmpty() -> Message(musicString(R.string.music_empty))
             searching -> TrackList(sortedTracks(state.library.search(query)), music)
             tab == LibTab.SONGS -> TrackList(all, music)

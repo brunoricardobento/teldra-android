@@ -283,7 +283,9 @@ class SettingsViewModel(
                     if (result.value) {
                         settingsRepository.update { it.copy(keyBackupCreated = true) }
                         _messages.tryEmit(UiText.Resource(Res.string.message_key_restored))
-                        syncRepository.fullResync()
+                        // Fora do ecrã: sair das Definições já não interrompe a reconstrução.
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+                            .launch { syncRepository.fullResync() }
                     } else {
                         _messages.tryEmit(UiText.Resource(Res.string.message_wrong_passphrase))
                     }

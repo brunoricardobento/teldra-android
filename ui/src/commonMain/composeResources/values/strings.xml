@@ -1092,4 +1092,10 @@
     <string name="teldra_disk_telegram_off">The T: disk is off. Turn it on at the top to see its files here.</string>
     <string name="teldra_no_limit">no limit</string>
     <string name="teldra_disk_not_connected">Not connected</string>
+    <string name="rebuild_index_title">Rebuilding the index…</string>
+    <string name="rebuild_index_subtitle">Every file is safe in Telegram. Lists fill up as it reads.</string>
+    <plurals name="rebuild_index_count">
+        <item quantity="one">%d file found</item>
+        <item quantity="other">%d files found</item>
+    </plurals>
 </resources>

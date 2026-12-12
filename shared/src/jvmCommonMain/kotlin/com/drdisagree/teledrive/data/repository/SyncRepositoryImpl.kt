@@ -117,8 +117,11 @@ class SyncRepositoryImpl(
         incremental: Boolean,
         quiet: Boolean = false,
         only: Long? = null
-    ): AppResult<SyncStats> =
-        syncMutex.withLock {
+    ): AppResult<SyncStats> {
+        // Teldra: mostra logo que há uma leitura pedida, mesmo à espera de outra que já
+        // corre em silêncio (antes a reconstrução depois de restaurar a chave parecia parada).
+        if (!quiet) _syncing.value = true
+        return syncMutex.withLock {
             if (!quiet) {
                 _syncing.value = true
                 _indexedSoFar.value = 0
@@ -138,6 +141,7 @@ class SyncRepositoryImpl(
                 if (!quiet) _syncing.value = false
             }
         }
+    }
 
     private suspend fun forgetChat(chatId: Long) {
         val removed = fileDao.deleteRemoteOnlyInChat(chatId)

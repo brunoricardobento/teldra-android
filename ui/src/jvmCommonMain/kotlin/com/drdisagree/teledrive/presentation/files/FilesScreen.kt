@@ -828,6 +828,7 @@ fun FilesScreen(
                 }
                 val isLoading = loadingNow && !everLoaded
                 val isEmpty = files.itemCount == 0 && state.folders.isEmpty() && !loadingNow
+                val rebuildNow = com.drdisagree.teledrive.presentation.components.rememberRebuildingIndex()
                 val typeTab by viewModel.typeTab.collectAsStateWithLifecycle()
                 // Teldra: sem separadores por tipo (Fotos, Vídeos e Música estão na Galeria);
                 // na raiz, a escolha do disco (T: Telegram / G: Google Drive), um de cada vez.
@@ -855,6 +856,12 @@ fun FilesScreen(
                                 ),
                                 horizontalSpacing = 10.dp,
                                 verticalSpacing = 10.dp
+                            )
+                        } else if (isEmpty && rebuildNow.first) {
+                            // Pasta vazia porque o índice ainda está a ser lido (não se perdeu nada).
+                            com.drdisagree.teledrive.presentation.components.RebuildingIndexCard(
+                                rebuildNow.second,
+                                Modifier.padding(top = contentTop + 12.dp).padding(horizontal = 16.dp)
                             )
                         } else if (isEmpty) {
                             EmptyState(

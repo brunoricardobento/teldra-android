@@ -1089,4 +1089,10 @@
     <string name="teldra_disk_telegram_off">O disco T: está desligado. Liga-o em cima para veres aqui os ficheiros dele.</string>
     <string name="teldra_no_limit">sem limite</string>
     <string name="teldra_disk_not_connected">Não ligado</string>
+    <string name="rebuild_index_title">A reconstruir o índice…</string>
+    <string name="rebuild_index_subtitle">Os ficheiros estão todos no Telegram. As listas vão enchendo à medida que lê.</string>
+    <plurals name="rebuild_index_count">
+        <item quantity="one">%d ficheiro encontrado</item>
+        <item quantity="other">%d ficheiros encontrados</item>
+    </plurals>
 </resources>

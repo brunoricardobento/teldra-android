@@ -1059,4 +1059,10 @@
         <item>彩虹</item>
         <item>水果沙拉</item>
     </string-array>
+    <string name="rebuild_index_title">正在重建索引…</string>
+    <string name="rebuild_index_subtitle">所有文件都安全保存在 Telegram 中。列表会随着读取逐步填充。</string>
+    <plurals name="rebuild_index_count">
+        <item quantity="one">已找到 %d 个文件</item>
+        <item quantity="other">已找到 %d 个文件</item>
+    </plurals>
 </resources>

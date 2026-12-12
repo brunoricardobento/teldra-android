@@ -938,6 +938,7 @@ fun GalleryScreen(
         ) { padding ->
             val density = LocalDensity.current
             val contentTop = padding.calculateTopPadding()
+            val rebuild = com.drdisagree.teledrive.presentation.components.rememberRebuildingIndex()
 
             Box(
                 modifier = Modifier
@@ -1074,6 +1075,11 @@ fun GalleryScreen(
                                 )
                             )
                         }
+
+                        media.itemCount == 0 && rebuild.first -> com.drdisagree.teledrive.presentation.components.RebuildingIndexCard(
+                            rebuild.second,
+                            Modifier.padding(top = contentTop + 12.dp).padding(horizontal = 16.dp)
+                        )
 
                         media.itemCount == 0 -> EmptyState(
                             icon = Icons.Outlined.Photo,
