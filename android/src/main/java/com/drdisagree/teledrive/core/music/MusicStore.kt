@@ -58,6 +58,9 @@ class MusicStore(context: Context) {
     val videoCastScreens: StateFlow<Int> = _videoCastScreens.asStateFlow()
     fun videoCastScreen(open: Boolean) = _videoCastScreens.update { (it + if (open) 1 else -1).coerceAtLeast(0) }
 
+    /** Outro modo (foto, vídeo, VLC) tomou a TV: o leitor de música larga o Chromecast. */
+    val tvTaken = MutableStateFlow(false)
+
     /** Pedido para fechar os vídeos abertos (a música vai começar: vídeo e música não coexistem). */
     private val _closeVideos = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val closeVideos: kotlinx.coroutines.flow.SharedFlow<Unit> = _closeVideos

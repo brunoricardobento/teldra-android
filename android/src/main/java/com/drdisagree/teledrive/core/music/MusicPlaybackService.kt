@@ -83,8 +83,8 @@ class MusicPlaybackService : MediaLibraryService() {
         // leitor de música larga o Chromecast (senão mandava a música para a TV em vez
         // do vídeo). Volta quando a app se ligar outra vez.
         scope.launch {
-            store.videoCastScreens.collect { n ->
-                if (n > 0 && session != null && !sp.playWhenReady) sleepForVideo()
+            kotlinx.coroutines.flow.combine(store.videoCastScreens, store.tvTaken) { n, taken -> n > 0 || taken }.collect { busy ->
+                if (busy && session != null && !sp.playWhenReady) sleepForVideo()
             }
         }
         scope.launch { tickLoop() }
@@ -175,7 +175,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
-        if (session == null && store.videoCastScreens.value > 0) null else ensureSession()
+        if (session == null && (store.videoCastScreens.value > 0 || store.tvTaken.value)) null else ensureSession()
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (session == null) { stopSelf(); return }

@@ -53,9 +53,20 @@ fun ImageCastEffect(fileId: String, name: String, active: Boolean) {
     }
 
     LaunchedEffect(session, fileId, active) {
-        val s = session ?: return@LaunchedEffect
-        if (!active) return@LaunchedEffect
-        // Música a tocar: pára e larga a TV antes de a foto ir (senão a app caía).
+        if (!active || playHere) return@LaunchedEffect
+        val s = session ?: run {
+            // A TV estava com outro modo (ex.: o VLC, que deixa cair esta ligação): volta a
+            // ligar ao mesmo aparelho; quando ligar, este efeito corre outra vez.
+            if (com.drdisagree.teledrive.core.music.CastHandoff.tvInUse) {
+                com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.PHOTO)
+                if (com.drdisagree.teledrive.core.music.CastHandoff.ensureSession(context)) {
+                    session = castContext.sessionManager.currentCastSession?.takeIf { it.isConnected }
+                }
+            }
+            return@LaunchedEffect
+        }
+        // Um só dono da TV: o vídeo, a música ou o VLC que lá estavam param por completo.
+        com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.PHOTO, s.castDevice?.friendlyName)
         music.yieldCastToScreen()
         val url = server.urlFor(fileId, name) ?: return@LaunchedEffect
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_PHOTO).apply { putString(MediaMetadata.KEY_TITLE, name) }

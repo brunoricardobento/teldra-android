@@ -170,11 +170,19 @@ fun VlcVideoPlayer(
         }
     }
 
+    // Outro modo pede a TV: o VLC deixa de transmitir.
+    DisposableEffect(Unit) {
+        val stop: () -> Unit = { castTarget = null }
+        com.drdisagree.teledrive.core.music.CastHandoff.vlcStop = stop
+        onDispose { if (com.drdisagree.teledrive.core.music.CastHandoff.vlcStop === stop) com.drdisagree.teledrive.core.music.CastHandoff.vlcStop = null }
+    }
     // Com um aparelho escolhido, o VLC vai buscar o vídeo pelo IP da rede local e manda-o para a TV.
     LaunchedEffect(fileId, castTarget) {
         val name = fileName ?: files.getFile(fileId)?.name ?: return@LaunchedEffect
         mediaName = name
         val target = castTarget
+        // Um só dono da TV: a foto, o vídeo ou a música que lá estavam param por completo.
+        if (target != null) com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VLC, target.displayName ?: target.name)
         val at = player.time.takeIf { it > 0 } ?: startAtMs
         if (player.isPlaying || player.media != null) player.stop()
         player.setRenderer(target)
@@ -356,7 +364,7 @@ fun VlcVideoPlayer(
             ) {
                 Text(musicString(R.string.video_casting_to, t.displayName ?: t.name), color = Color.White)
                 Text(musicString(R.string.video_vlc_cast_hint), color = Color.White.copy(alpha = 0.7f), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                androidx.compose.material3.TextButton(onClick = { castTarget = null }) {
+                androidx.compose.material3.TextButton(onClick = { castTarget = null; com.drdisagree.teledrive.core.music.CastHandoff.released(com.drdisagree.teledrive.core.music.CastMode.VLC) }) {
                     Text(musicString(R.string.video_stop_casting))
                 }
             }

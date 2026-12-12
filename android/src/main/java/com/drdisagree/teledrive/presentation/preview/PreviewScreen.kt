@@ -279,8 +279,9 @@ fun PreviewScreen(
         .collectAsStateWithLifecycle(initialValue = pagedFile)
     val currentFile = liveFile ?: pagedFile
 
+    // A transmitir um vídeo, o ecrã comporta-se como os outros (botões do Android à vista).
     val immersive = currentFile.category == FileCategory.IMAGE ||
-            currentFile.category == FileCategory.VIDEO
+            (currentFile.category == FileCategory.VIDEO && !CastScreen.videoCasting)
     var chromeVisible by remember { mutableStateOf(true) }
     val playerSession = remember { PlayerSession() }
     val inPipMode by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()

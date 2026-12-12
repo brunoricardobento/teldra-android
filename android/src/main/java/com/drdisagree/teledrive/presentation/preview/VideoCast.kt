@@ -135,7 +135,8 @@ fun rememberVideoCast(
 
             fun stopped() {
                 com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context)
-                if (state.loaded) {
+                // O Teldra está a trocar de modo na TV: não volta a tocar no telemóvel.
+                if (state.loaded && !com.drdisagree.teledrive.core.music.CastHandoff.reconnecting && com.drdisagree.teledrive.core.music.CastHandoff.owner.let { it == null || it == com.drdisagree.teledrive.core.music.CastMode.VIDEO }) {
                     resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
                 }
                 state.session = null
@@ -148,6 +149,23 @@ fun rememberVideoCast(
             com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession
         }.getOrNull()?.takeIf { it.isConnected && active && !playHere }?.let { state.session = it }
         onDispose { cast.removeSessionManagerListener(listener) }
+    }
+    // A página passa a ser a visível (o vídeo abriu depois da foto, ou deslizou-se): usa a
+    // ligação que já existe; com a TV noutro modo sem ligação (VLC), volta a ligar.
+    LaunchedEffect(isActivePage) {
+        if (!isActivePage || playHere || state.session != null || cast == null) return@LaunchedEffect
+        val current = runCatching {
+            com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession
+        }.getOrNull()?.takeIf { it.isConnected }
+        if (current != null) { state.session = current; return@LaunchedEffect }
+        if (com.drdisagree.teledrive.core.music.CastHandoff.tvInUse) {
+            com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VIDEO)
+            if (com.drdisagree.teledrive.core.music.CastHandoff.ensureSession(context)) {
+                state.session = runCatching {
+                    com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession
+                }.getOrNull()?.takeIf { it.isConnected }
+            }
+        }
     }
 
     // Legenda juntada à mão ou atraso mudado a transmitir: volta a carregar no mesmo ponto.
@@ -169,6 +187,8 @@ fun rememberVideoCast(
         val session = state.session ?: return@LaunchedEffect
         if (!isActivePage || state.loaded) return@LaunchedEffect
         loadedSubsVersion = subsVersion
+        // Um só dono da TV: a foto, a música ou o VLC que lá estavam param por completo.
+        com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VIDEO, session.castDevice?.friendlyName)
         val delayMs = VideoSubtitleChoices.delayMs(fileId)
         // Dá tempo ao leitor de música de largar o aparelho, se lá estava.
         delay(1200)
@@ -463,4 +483,9 @@ private fun CastTopButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
         ),
         modifier = Modifier.border(1.dp, TeldraColors.border, androidx.compose.foundation.shape.CircleShape),
     ) { Icon(icon, contentDescription = label) }
+}
+
+/** O vídeo à vista está a transmitir: o ecrã não esconde os botões do Android (pedido do Bruno). */
+object CastScreen {
+    var videoCasting by mutableStateOf(false)
 }

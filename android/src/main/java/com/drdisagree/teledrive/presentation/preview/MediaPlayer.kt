@@ -332,6 +332,10 @@ fun MediaPlayer(
     // A transmitir: o leitor do Teldra passa a comandar a TV (sem o leitor local por cima).
     val castUi = castState.session != null
     LaunchedEffect(castUi, dockSession) { if (dockSession >= 0) VideoDock.setCasting(dockSession, castUi) }
+    DisposableEffect(castUi, isActivePage) {
+        if (isActivePage) CastScreen.videoCasting = castUi
+        onDispose { if (isActivePage) CastScreen.videoCasting = false }
+    }
     val streamGuard = com.drdisagree.teledrive.core.video.rememberStreamGuard(
         player = player,
         fileId = fileId,

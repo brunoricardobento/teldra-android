@@ -68,6 +68,16 @@ class MusicController(
     val state: StateFlow<MusicUiState> = _state.asStateFlow()
 
     init {
+        // Regra do Bruno: um só dono da TV; a música larga-a quando outro modo a pede.
+        CastHandoff.install(context)
+        CastHandoff.musicRelease = { releaseTv() }
+        CastHandoff.onFree = {
+            // A TV ficou livre: o minileitor da música volta (em pausa, como estava).
+            if (store.tvTaken.value) {
+                store.tvTaken.value = false
+                scope.launch { delay(800); if (store.videoCastScreens.value == 0) connect() }
+            }
+        }
         scope.launch { store.sleepTimer.collect { refresh() } }
         scope.launch { store.queue.collect { refresh() } }
         scope.launch {
@@ -193,10 +203,25 @@ class MusicController(
      * Pedido do Bruno: com um vídeo aberto (no ecrã ou no canto), abrir uma música
      * fecha o vídeo e toca a música. Espera que o ecrã do vídeo largue o leitor.
      */
+    /** Outro modo pediu a TV: a música pára e solta o Chromecast (o serviço adormece). */
+    private suspend fun releaseTv() {
+        controller?.let { c -> if (c.playWhenReady || c.isPlaying) { c.pause(); delay(400) } }
+        store.tvTaken.value = true
+        controller?.let { it.removeListener(listener); it.release() }
+        controller = null
+        _state.value = MusicUiState()
+    }
+
     private suspend fun makeRoomForMusic() {
+        store.tvTaken.value = false
         store.requestCloseVideos()
         if (store.videoCastScreens.value > 0) {
             kotlinx.coroutines.withTimeoutOrNull(3000) { store.videoCastScreens.first { it == 0 } }
+        }
+        // A TV estava com uma foto, um vídeo ou o VLC: desliga-os antes de a música ir.
+        if (CastHandoff.tvInUse && CastHandoff.owner != CastMode.MUSIC && !store.localOnly) {
+            CastHandoff.claim(context, CastMode.MUSIC)
+            CastHandoff.ensureSession(context)
         }
     }
 
@@ -356,6 +381,7 @@ class MusicController(
     private fun refresh() {
         val c = controller ?: return
         val remote = runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false)
+        if (remote && c.mediaItemCount > 0 && !tvShowingVideo()) CastHandoff.mark(CastMode.MUSIC)
         if (remote && tvShowingVideo()) {
             // A TV mostra um vídeo ou uma foto (não música): o leitor de música via o
             // Chromecast e mostrava o vídeo no minileitor (barra duplicada). Fica vazio.
