@@ -12,6 +12,10 @@ interface PlatformScreens {
     @Composable
     fun Music(embedded: Boolean)
 
+    /** Teldra: botão «Ordenar» do separador Música (no topo da Galeria). */
+    @Composable
+    fun MusicSortAction() {}
+
     /** Teldra: Google Drive (navegar, tocar, abrir e editar). */
     @Composable
     fun GoogleDrive(onBack: () -> Unit)

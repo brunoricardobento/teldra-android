@@ -73,7 +73,8 @@ class GalleryViewModel(
     private val settingsRepository: SettingsRepository,
     private val syncRepository: SyncRepository,
     private val makeAvailableOffline: MakeAvailableOfflineUseCase,
-    private val clipboard: FileClipboard
+    private val clipboard: FileClipboard,
+    private val channelRepository: com.drdisagree.teledrive.domain.repository.ChannelRepository
 ) : ViewModel() {
 
     private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
@@ -186,19 +187,28 @@ class GalleryViewModel(
 
     /** Pasta de cada vídeo («T: › Filmes › Série»), para a lista dos vídeos. */
     private val folderPaths = java.util.concurrent.ConcurrentHashMap<String, String>()
-    suspend fun folderPath(folderId: String?): String {
-        val key = folderId ?: ""
-        folderPaths[key]?.let { return it }
+    /**
+     * Caminho do ficheiro começado pelo NOME do disco (sem letras de unidade no telemóvel):
+     * «NAS Drive», «Vídeos», «Series TV», «Will And Grace».
+     */
+    suspend fun folderParts(file: com.drdisagree.teledrive.domain.model.DriveFile): List<String> {
+        val key = "${file.chatId}|${file.folderId}"
+        folderPartsCache[key]?.let { return it }
         val parts = ArrayList<String>()
-        var id = folderId
+        var id = file.folderId
         var guard = 0
         while (id != null && guard++ < 20) {
             val folder = fileRepository.getFolder(id) ?: break
             parts.add(0, folder.name)
             id = folder.parentId
         }
-        return (listOf("T:") + parts).joinToString(" › ").also { folderPaths[key] = it }
+        val disk = runCatching {
+            channelRepository.observeChannels().first().firstOrNull { it.chatId == file.chatId }?.label
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Teldra"
+        return (listOf(disk) + parts).also { folderPartsCache[key] = it }
     }
+
+    private val folderPartsCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
 
     fun setDiskActive(telegram: Boolean? = null, drive: Boolean? = null) {
         viewModelScope.launch {
@@ -213,6 +223,12 @@ class GalleryViewModel(
 
     fun setVideoViewMode(mode: ViewMode) {
         viewModelScope.launch { settingsRepository.update { it.copy(galleryVideoViewMode = mode) } }
+    }
+
+    /** Botão das vistas, igual nos separadores (pedido do Bruno). */
+    fun setTabViewMode(tab: GalleryTab, mode: ViewMode) {
+        if (tab == GalleryTab.VIDEOS) setVideoViewMode(mode)
+        else GalleryViewModes.modes.value = GalleryViewModes.modes.value + (tab to mode)
     }
 
     private val selectionCapabilities: Flow<Pair<Set<String>, SelectionCapabilities>> = selection
@@ -231,12 +247,13 @@ class GalleryViewModel(
             .distinctUntilChanged(),
         combine(
             albums,
-            combine(tab, settingsRepository.preferences.map { it.galleryViewMode to it.galleryVideoViewMode }.distinctUntilChanged()) { t, (photos, videos) ->
+            combine(tab, settingsRepository.preferences.map { it.galleryViewMode to it.galleryVideoViewMode }.distinctUntilChanged(), GalleryViewModes.modes) { t, (photos, videos), modes ->
                 when {
                     isAlbumView -> photos
                     t == GalleryTab.VIDEOS -> videos
-                    t == GalleryTab.DOCUMENTS -> ViewMode.LIST // documentos: lista com nome e pasta
-                    else -> ViewMode.GRID // fotos: sempre em grelha (juntar/afastar os dedos muda o tamanho)
+                    // Fotos em grelha e documentos em lista por omissão; o botão das vistas troca.
+                    t == GalleryTab.DOCUMENTS -> modes[t] ?: ViewMode.LIST
+                    else -> modes[t] ?: ViewMode.GRID
                 }
             }
         ) { albumList, mode -> albumList to mode }
@@ -615,3 +632,8 @@ internal fun monthStart(millis: Long): Long = java.util.Calendar.getInstance().r
 /** O separador escolhido por último (a Galeria volta a abrir nele). */
 private var lastTab: GalleryTab = GalleryTab.PHOTOS
 private const val MONTH_MODE_COLUMNS = 5
+
+/** Vista escolhida em Fotos e Documentos (enquanto a app está aberta). */
+object GalleryViewModes {
+    val modes = kotlinx.coroutines.flow.MutableStateFlow<Map<GalleryTab, ViewMode>>(emptyMap())
+}

@@ -17,6 +17,11 @@ object AndroidPlatformScreens : PlatformScreens {
     }
 
     @Composable
+    override fun MusicSortAction() {
+        com.drdisagree.teledrive.presentation.music.MusicSortButton()
+    }
+
+    @Composable
     override fun GoogleDrive(onBack: () -> Unit) {
         com.drdisagree.teledrive.presentation.gdrive.DriveScreen(onBack = onBack)
     }

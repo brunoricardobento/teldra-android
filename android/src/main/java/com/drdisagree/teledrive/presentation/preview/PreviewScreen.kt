@@ -499,7 +499,7 @@ fun PreviewScreen(
                                     }
                                     if (PreviewContentResolver.isImageFile(currentFile)) {
                                         // Teldra: transmitir as fotos para a TV.
-                                        TeldraCastButton()
+                                        TeldraCastButton(videoOnly = true)
                                     }
                                     IconButton(onClick = { viewModel.showInfo(currentFile) }) {
                                         Icon(

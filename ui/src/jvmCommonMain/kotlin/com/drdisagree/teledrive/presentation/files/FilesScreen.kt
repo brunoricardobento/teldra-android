@@ -708,12 +708,6 @@ fun FilesScreen(
                                                 refreshing = refreshing,
                                                 onRefresh = viewModel::refresh
                                             )
-                                            IconButton(onClick = onOpenSearch) {
-                                                Icon(
-                                                    Icons.Filled.Search,
-                                                    contentDescription = stringResource(Res.string.files_search)
-                                                )
-                                            }
                                             IconButton(onClick = { showCreateFolder = true }) {
                                                 Icon(
                                                     Icons.Filled.CreateNewFolder,
@@ -736,6 +730,13 @@ fun FilesScreen(
                                                         showSortMenu = false
                                                         viewModel.setSort(field, direction)
                                                     }
+                                                )
+                                            }
+                                            // Lupa sempre no extremo direito (pedido do Bruno).
+                                            IconButton(onClick = onOpenSearch) {
+                                                Icon(
+                                                    Icons.Filled.Search,
+                                                    contentDescription = stringResource(Res.string.files_search)
                                                 )
                                             }
                                         }

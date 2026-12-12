@@ -3,6 +3,8 @@ package com.drdisagree.teledrive.presentation.gallery
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.border
@@ -113,6 +115,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -312,7 +315,7 @@ private fun TabButtonRow(
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 contentPadding = PaddingValues(
-                    horizontal = if (compact) COMPACT_TAB_PADDING else 4.dp,
+                    horizontal = if (compact) COMPACT_TAB_PADDING else 2.dp,
                     vertical = 10.dp
                 ),
                 colors = if (backdrop != null) {
@@ -331,11 +334,19 @@ private fun TabButtonRow(
                     }
                 )
             ) {
-                Text(
+                // «Documentos» tem de caber inteiro: letras um pouco mais juntas e, se
+                // ainda assim não couber, o texto encolhe em vez de cortar.
+                androidx.compose.foundation.text.BasicText(
                     text = stringResource(tab.labelRes),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        letterSpacing = (-0.2).sp,
+                        color = androidx.compose.material3.LocalContentColor.current
+                    ),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = MaterialTheme.typography.labelLarge.fontSize
+                    )
                 )
             }
         }
@@ -844,61 +855,59 @@ fun GalleryScreen(
                                 }
                             },
                             actions = {
-                                if (!state.isAlbumView) {
-                                    if (state.tab == GalleryTab.VIDEOS) {
-                                        IconButton(onClick = {
-                                            viewModel.setVideoViewMode(if (state.viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST)
-                                        }) {
-                                            Icon(
-                                                if (state.viewMode == ViewMode.LIST) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
-                                                contentDescription = null
-                                            )
-                                        }
+                                // Pedido do Bruno: os 4 separadores com os mesmos botões, pela mesma
+                                // ordem (vistas, ordenar, procurar), e a lupa no extremo direito.
+                                if (!state.isAlbumView && state.tab != GalleryTab.MUSIC) {
+                                    IconButton(onClick = {
+                                        viewModel.setTabViewMode(state.tab, if (state.viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST)
+                                    }) {
+                                        Icon(
+                                            if (state.viewMode == ViewMode.LIST) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
+                                            contentDescription = null
+                                        )
                                     }
                                 }
-                                val showSort = state.isAlbumView || state.tab != GalleryTab.MUSIC
-                                val showRefresh = !LocalPlatformCapabilities.current.supportsPullToRefresh
-                                if (showRefresh || showSort || onOpenSearch != null) {
-                                    GlassToolbarItem {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            RefreshAction(refreshing = refreshing, onRefresh = viewModel::refresh)
-                                            // Procurar adapta-se ao separador: Fotos procura fotos, Vídeos procura vídeos.
-                                            onOpenSearch?.let { open ->
-                                                IconButton(onClick = {
-                                                    open(
-                                                        when {
-                                                            state.isAlbumView -> null
-                                                            state.tab == GalleryTab.PHOTOS -> FileCategory.IMAGE
-                                                            state.tab == GalleryTab.VIDEOS -> FileCategory.VIDEO
-                                                            state.tab == GalleryTab.MUSIC -> FileCategory.AUDIO
-                                                            else -> FileCategory.DOCUMENT
-                                                        }
+                                GlassToolbarItem {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RefreshAction(refreshing = refreshing, onRefresh = viewModel::refresh)
+                                        if (state.tab == GalleryTab.MUSIC && !state.isAlbumView) {
+                                            LocalPlatformScreens.current.MusicSortAction()
+                                        } else {
+                                            var showSortMenu by remember { mutableStateOf(false) }
+                                            Box {
+                                                IconButton(onClick = { showSortMenu = true }) {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Filled.Sort,
+                                                        contentDescription = stringResource(Res.string.files_sort)
                                                     )
-                                                }) {
-                                                    Icon(Icons.Filled.Search, contentDescription = stringResource(Res.string.files_search))
                                                 }
+                                                SortMenu(
+                                                    expanded = showSortMenu,
+                                                    current = state.sortField,
+                                                    direction = state.sortDirection,
+                                                    onDismiss = { showSortMenu = false },
+                                                    onSelect = { field, direction ->
+                                                        showSortMenu = false
+                                                        viewModel.setSort(field, direction)
+                                                    },
+                                                    fields = GALLERY_SORT_FIELDS
+                                                )
                                             }
-                                            if (showSort) {
-                                                var showSortMenu by remember { mutableStateOf(false) }
-                                                Box {
-                                                    IconButton(onClick = { showSortMenu = true }) {
-                                                        Icon(
-                                                            Icons.AutoMirrored.Filled.Sort,
-                                                            contentDescription = stringResource(Res.string.files_sort)
-                                                        )
+                                        }
+                                        // Procurar adapta-se ao separador: Fotos procura fotos, Vídeos procura vídeos.
+                                        onOpenSearch?.let { open ->
+                                            IconButton(onClick = {
+                                                open(
+                                                    when {
+                                                        state.isAlbumView -> null
+                                                        state.tab == GalleryTab.PHOTOS -> FileCategory.IMAGE
+                                                        state.tab == GalleryTab.VIDEOS -> FileCategory.VIDEO
+                                                        state.tab == GalleryTab.MUSIC -> FileCategory.AUDIO
+                                                        else -> FileCategory.DOCUMENT
                                                     }
-                                                    SortMenu(
-                                                        expanded = showSortMenu,
-                                                        current = state.sortField,
-                                                        direction = state.sortDirection,
-                                                        onDismiss = { showSortMenu = false },
-                                                        onSelect = { field, direction ->
-                                                            showSortMenu = false
-                                                            viewModel.setSort(field, direction)
-                                                        },
-                                                        fields = GALLERY_SORT_FIELDS
-                                                    )
-                                                }
+                                                )
+                                            }) {
+                                                Icon(Icons.Filled.Search, contentDescription = stringResource(Res.string.files_search))
                                             }
                                         }
                                     }
@@ -1108,12 +1117,13 @@ fun GalleryScreen(
                                             month = item.month
                                         )
 
-                                        is GalleryListItem.Media -> if ((state.tab == GalleryTab.VIDEOS || state.tab == GalleryTab.DOCUMENTS) && !state.isAlbumView) {
+                                        is GalleryListItem.Media -> if (!state.isAlbumView) {
                                             val file = item.file
                                             VideoListRow(
                                                 file = file,
-                                                folderPath = { viewModel.folderPath(file.folderId) },
+                                                folderParts = { viewModel.folderParts(file) },
                                                 selected = file.id in state.selection,
+                                                onlySelected = state.selection.size == 1 && file.id in state.selection,
                                                 onClick = {
                                                     if (state.selectionMode && !pointer) {
                                                         viewModel.toggleSelection(file.id)
@@ -1289,13 +1299,21 @@ private const val TAB_ALPHA = 0.4f
 @Composable
 private fun VideoListRow(
     file: com.drdisagree.teledrive.domain.model.DriveFile,
-    folderPath: suspend () -> String,
+    folderParts: suspend () -> List<String>,
     selected: Boolean,
+    /** Único ficheiro selecionado: o caminho completo aparece a rodar. */
+    onlySelected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val path by androidx.compose.runtime.produceState("", file.folderId) { value = folderPath() }
+    val parts by androidx.compose.runtime.produceState(emptyList<String>(), file.id) { value = folderParts() }
+    // Como nas outras apps: o meio do caminho fica encurtado («NAS Drive › … › Will And Grace»);
+    // com este ficheiro selecionado sozinho, o caminho completo passa a rodar.
+    val path = when {
+        onlySelected || parts.size <= 2 -> parts.joinToString(" › ")
+        else -> parts.first() + " › … › " + parts.last()
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -1313,6 +1331,7 @@ private fun VideoListRow(
                 when {
                     selected -> Icons.Filled.CheckCircle
                     file.category == FileCategory.VIDEO -> Icons.Filled.Movie
+                    file.category == FileCategory.IMAGE -> Icons.Filled.Image
                     else -> Icons.AutoMirrored.Filled.InsertDriveFile
                 },
                 contentDescription = null,
@@ -1328,7 +1347,8 @@ private fun VideoListRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = if (onlySelected) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = if (onlySelected) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 800) else Modifier
             )
         }
         Spacer(Modifier.width(8.dp))

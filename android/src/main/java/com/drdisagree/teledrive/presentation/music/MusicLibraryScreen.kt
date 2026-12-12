@@ -32,6 +32,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -122,7 +125,7 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        val all = state.library.tracks
+        val all = sortedTracks(state.library.tracks)
         val songsFmt = musicResources()
         LibraryActions(all, music, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         if (!searching) {
@@ -134,7 +137,7 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
         when {
             state.loading -> Message(musicString(R.string.music_loading))
             all.isEmpty() -> Message(musicString(R.string.music_empty))
-            searching -> TrackList(state.library.search(query), music)
+            searching -> TrackList(sortedTracks(state.library.search(query)), music)
             tab == LibTab.SONGS -> TrackList(all, music)
             tab == LibTab.ARTISTS -> GroupList(
                 state.library.artists.map { a -> Triple(a.name, songsFmt.getString(R.string.music_artist_summary, a.albums.size, a.trackCount), a.albums.flatMap { it.tracks }) },
@@ -146,7 +149,7 @@ fun MusicLibraryScreen(embedded: Boolean = false) {
                 Icons.Filled.Album,
             ) { open = OpenList(it.first, it.second, it.third) }
             tab == LibTab.FOLDERS -> GroupList(
-                state.folders.map { (path, tracks) -> Triple(path.substringAfterLast('/').ifEmpty { songsFmt.getString(R.string.music_root) }, "$path · " + songsFmt.getString(R.string.music_songs_count, tracks.size), tracks) },
+                state.folders.map { (path, tracks) -> Triple(path.substringAfterLast('/').ifEmpty { songsFmt.getString(R.string.music_root) }, shortMusicPath(path) + " · " + songsFmt.getString(R.string.music_songs_count, tracks.size), tracks) },
                 Icons.Filled.Folder,
             ) { open = OpenList(it.first, it.second, it.third) }
             tab == LibTab.PLAYLISTS -> PlaylistList(state.playlists) { pl ->
@@ -281,7 +284,7 @@ private fun PlaylistList(playlists: List<PlaylistFile>, onOpen: (PlaylistFile) -
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(pl.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(pl.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(shortMusicPath(pl.path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -333,5 +336,67 @@ private fun RowScope.LibraryAction(icon: androidx.compose.ui.graphics.vector.Ima
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text(label, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Caminho com o meio encurtado («Música › … › Álbum»), como nas outras apps. */
+internal fun shortMusicPath(path: String): String {
+    val parts = path.trim('/').split('/').filter { it.isNotEmpty() }
+    return if (parts.size <= 2) parts.joinToString(" › ") else parts.first() + " › … › " + parts.last()
+}
+
+/** Ordem das músicas (botão «Ordenar» no topo da Galeria). */
+enum class MusicSortField(@androidx.annotation.StringRes val label: Int) {
+    TITLE(R.string.music_sort_title), ARTIST(R.string.music_sort_artist),
+    ALBUM(R.string.music_sort_album), DURATION(R.string.music_sort_duration),
+}
+
+object MusicSortState {
+    var field by mutableStateOf(MusicSortField.TITLE)
+    var descending by mutableStateOf(false)
+}
+
+@Composable
+private fun sortedTracks(tracks: List<MusicTrack>): List<MusicTrack> {
+    val field = MusicSortState.field
+    val descending = MusicSortState.descending
+    return remember(tracks, field, descending) {
+        val sorted = when (field) {
+            MusicSortField.TITLE -> tracks.sortedBy { it.title.lowercase() }
+            MusicSortField.ARTIST -> tracks.sortedWith(compareBy({ it.artist.orEmpty().lowercase() }, { it.title.lowercase() }))
+            MusicSortField.ALBUM -> tracks.sortedWith(compareBy({ it.album.orEmpty().lowercase() }, { it.discNumber ?: 0 }, { it.trackNumber ?: 0 }))
+            MusicSortField.DURATION -> tracks.sortedBy { it.durationMs ?: 0L }
+        }
+        if (descending) sorted.reversed() else sorted
+    }
+}
+
+/** Botão «Ordenar» do separador Música: tocar no mesmo campo troca a ordem. */
+@Composable
+fun MusicSortButton() {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = musicString(R.string.music_sort))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MusicSortField.entries.forEach { f ->
+                val selected = MusicSortState.field == f
+                DropdownMenuItem(
+                    text = { Text(musicString(f.label)) },
+                    trailingIcon = if (selected) ({
+                        Icon(
+                            if (MusicSortState.descending) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
+                            contentDescription = null,
+                        )
+                    }) else null,
+                    onClick = {
+                        if (selected) MusicSortState.descending = !MusicSortState.descending
+                        else { MusicSortState.field = f; MusicSortState.descending = false }
+                        open = false
+                    },
+                )
+            }
+        }
     }
 }

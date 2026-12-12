@@ -722,7 +722,7 @@ fun MediaPlayer(
                         }
                     })
                     !castAvailable -> null
-                    else -> ({ TeldraCastButton() })
+                    else -> ({ TeldraCastButton(videoOnly = true) })
                 },
             )
         }

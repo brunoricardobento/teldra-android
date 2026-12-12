@@ -359,7 +359,7 @@ fun VideoCastOverlay(
             if (fileId != null) {
                 CastTopButton(Icons.Filled.Subtitles, musicString(R.string.video_subs_title)) { showSubs = true }
             }
-            TeldraCastButton()
+            TeldraCastButton(videoOnly = true)
         }
         TeldraVideoBar(
             onTogglePlay = { state.client?.togglePlayback() },

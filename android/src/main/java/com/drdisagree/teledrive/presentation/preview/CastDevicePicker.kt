@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
  * Se não encontrar nada, deixa abrir o seletor do sistema.
  */
 @Composable
-fun CastDevicePicker(onDismiss: () -> Unit) {
+fun CastDevicePicker(onDismiss: () -> Unit, videoOnly: Boolean = false) {
     val context = LocalContext.current
     val router = remember { runCatching { MediaRouter.getInstance(context) }.getOrNull() }
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() }
@@ -62,6 +62,8 @@ fun CastDevicePicker(onDismiss: () -> Unit) {
     fun refresh() {
         val r = router ?: return
         routes = r.routes.filter { !it.isDefault && !it.isBluetooth && it.isEnabled && it.matchesSelector(selector) }
+            // Fotos e vídeos: sem os aparelhos só de som (Nest Mini, colunas).
+            .filter { !videoOnly || hasScreen(it) }
             .sortedBy { it.name.toString().lowercase() }
     }
 
@@ -172,4 +174,11 @@ fun CastDevicePicker(onDismiss: () -> Unit) {
             )
         }
     }
+}
+
+/** O aparelho tem ecrã (os só de som, como o Nest Mini, não). Sem informação, conta como tendo. */
+private fun hasScreen(route: MediaRouter.RouteInfo): Boolean {
+    val device = runCatching { com.google.android.gms.cast.CastDevice.getFromBundle(route.extras) }.getOrNull()
+    if (device != null) return device.hasCapability(com.google.android.gms.cast.CastDevice.CAPABILITY_VIDEO_OUT)
+    return route.deviceType != MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER
 }

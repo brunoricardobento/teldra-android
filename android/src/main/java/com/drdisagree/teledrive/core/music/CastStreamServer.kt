@@ -382,8 +382,35 @@ class TeldraCastConverter(private val server: CastStreamServer) : MediaItemConve
             .setUri(url)
             .setMimeType(CastMime.of(name))
             .build()
-        return base.toMediaQueueItem(item)
+        return asMusic(base.toMediaQueueItem(item))
     }
+
+    /**
+     * O conversor do media3 marca tudo como filme (MEDIA_TYPE_MOVIE): a app julgava que a
+     * TV mostrava um vídeo e esvaziava o leitor de música (a app caía). Fica «música».
+     */
+    private fun asMusic(q: MediaQueueItem): MediaQueueItem = runCatching {
+        val info = q.media ?: return q
+        val old = info.metadata
+        val meta = com.google.android.gms.cast.MediaMetadata(com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MUSIC_TRACK)
+        old?.keySet()?.forEach { k -> runCatching { old.getString(k)?.let { meta.putString(k, it) } } }
+        old?.images?.forEach { meta.addImage(it) }
+        val newInfo = com.google.android.gms.cast.MediaInfo.Builder(info.contentId)
+            .setContentUrl(info.contentUrl)
+            .setStreamType(info.streamType)
+            .setContentType(info.contentType)
+            .setMetadata(meta)
+            .setStreamDuration(info.streamDuration)
+            .setCustomData(info.customData)
+            .apply { info.mediaTracks?.let { setMediaTracks(it) } }
+            .build()
+        MediaQueueItem.Builder(newInfo)
+            .setAutoplay(q.autoplay)
+            .setStartTime(q.startTime)
+            .setPreloadTime(q.preloadTime)
+            .setCustomData(q.customData)
+            .build()
+    }.getOrDefault(q)
 
     override fun toMediaItem(mediaQueueItem: MediaQueueItem): MediaItem {
         val item = base.toMediaItem(mediaQueueItem)

@@ -30,7 +30,8 @@ import com.google.android.gms.cast.framework.SessionManagerListener
  * poder desligar a TV daqui (o seletor do sistema nem sempre tem essa opção).
  */
 @Composable
-fun TeldraCastButton() {
+/** [videoOnly]: fotos e vídeos, sem os aparelhos só de som. */
+fun TeldraCastButton(videoOnly: Boolean = false) {
     val context = LocalContext.current
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() }
     if (castContext == null) {
@@ -62,7 +63,7 @@ fun TeldraCastButton() {
         IconButton(onClick = { picking = true }) {
             Icon(androidx.compose.material.icons.Icons.Filled.Cast, contentDescription = musicString(R.string.cast_pick_title))
         }
-        if (picking) CastDevicePicker(onDismiss = { picking = false })
+        if (picking) CastDevicePicker(onDismiss = { picking = false }, videoOnly = videoOnly)
         return
     }
     var open by remember { mutableStateOf(false) }
