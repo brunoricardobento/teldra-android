@@ -150,4 +150,8 @@
     <string name="crash_share">Share</string>
     <string name="crash_copy">Copy</string>
     <string name="crash_copied">Report copied</string>
+    <string name="video_vlc_mute">Mute</string>
+    <string name="video_vlc_lock">Lock controls</string>
+    <string name="video_vlc_speed">Playback speed</string>
+    <string name="video_vlc_more">More controls</string>
 </resources>

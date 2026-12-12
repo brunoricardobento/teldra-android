@@ -991,7 +991,7 @@ private fun VideoBarButton(
 }
 
 @Composable
-private fun ExtraControl(visible: Boolean, content: @Composable () -> Unit) {
+internal fun ExtraControl(visible: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = visible,
         enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
@@ -1002,7 +1002,7 @@ private fun ExtraControl(visible: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ControlButton(
+internal fun ControlButton(
     icon: ImageVector,
     description: String,
     onClick: () -> Unit,
@@ -1042,10 +1042,10 @@ private fun playerSecondaryColor(): Color =
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-private fun speedLabel(speed: Float): String =
+internal fun speedLabel(speed: Float): String =
     if (speed % 1f == 0f) "${speed.toInt()}x" else "${speed}x"
 
-private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+internal val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 private const val SEEK_STEP_MS = 10_000L
 private const val TELDRA_BUTTON_ALPHA = 0.78f
 private const val TELDRA_BAR_ALPHA = 0.9f
@@ -1059,4 +1059,4 @@ private val THUMB_WIDTH = 5.dp
 private val THUMB_HEIGHT = 26.dp
 private val PLAY_BUTTON_SIZE = 72.dp
 private val PLAY_ICON_SIZE = 36.dp
-private val TOP_BAR_HEIGHT = 64.dp
+internal val TOP_BAR_HEIGHT = 64.dp

@@ -1,6 +1,13 @@
 package com.drdisagree.teledrive.presentation.preview
 
 import android.net.Uri
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.SubtitlesOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -128,6 +135,12 @@ fun VlcVideoPlayer(
     var scrub by remember { mutableStateOf<Float?>(null) }
     var controls by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
+    var moreControls by remember { mutableStateOf(false) }
+    var muted by remember { mutableStateOf(false) }
+    var vlcSpeed by remember { mutableStateOf(1f) }
+    var showSpeeds by remember { mutableStateOf(false) }
+    val activity = androidx.activity.compose.LocalActivity.current
+    var rotation by remember(activity) { mutableStateOf(PlayerRotation.of(activity?.requestedOrientation)) }
     var unlockHint by remember { mutableStateOf(false) }
     val notifyChrome by androidx.compose.runtime.rememberUpdatedState(onControlsVisibilityChanged)
     var subsOn by remember { mutableStateOf(true) }
@@ -307,31 +320,91 @@ fun VlcVideoPlayer(
             }
         }
         if (controls && !docked && !locked) {
-            // Os mesmos botões redondos do leitor normal, por baixo da barra do título.
+            // Pedido do Bruno: a MESMA barra de botões do leitor normal (mesma posição, ordem,
+            // ícones e «mais/menos» à direita). O que o VLC não tem (PiP, enquadrar, repetir,
+            // temporizador) fica de fora; «VLC» à esquerda diz em que modo está.
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 72.dp, end = 12.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = TOP_BAR_HEIGHT, start = 12.dp, end = 12.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.Top,
             ) {
-                Text("VLC", color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-                if (player.audioTracks.orEmpty().count { it.id >= 0 } > 1) {
-                    VlcRoundButton(Icons.Filled.Audiotrack, musicString(R.string.video_audio_track)) { controlsTick++; showAudio = true }
-                }
-                VlcRoundButton(if (subsOn) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionDisabled, musicString(R.string.video_subs_title), active = subsOn) {
-                    controlsTick++
-                    showSubs = true
-                }
-                VlcRoundButton(Icons.Filled.Lock, null) { locked = true; controls = false; unlockHint = true }
-                VlcRoundButton(
-                    if (castTarget != null) Icons.Filled.CastConnected else Icons.Filled.Cast,
-                    musicString(R.string.video_vlc_cast),
-                    active = castTarget != null,
-                ) { controlsTick++; showPicker = true }
-                if (castEnabled) {
-                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
-                        TeldraCastButton(videoOnly = true)
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+                    androidx.compose.foundation.layout.FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                            ExtraControl(moreControls) {
+                                ControlButton(
+                                    icon = if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                    description = musicString(R.string.video_vlc_mute),
+                                    active = muted,
+                                    onClick = { controlsTick++; muted = !muted; player.setVolume(if (muted) 0 else 100) },
+                                )
+                            }
+                            ControlButton(
+                                icon = if (castTarget != null) Icons.Filled.CastConnected else Icons.Filled.Cast,
+                                description = musicString(R.string.video_vlc_cast),
+                                active = castTarget != null,
+                                onClick = { controlsTick++; showPicker = true },
+                            )
+                            if (castEnabled) {
+                                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                                    TeldraCastButton(videoOnly = true)
+                                }
+                            }
+                            ControlButton(
+                                icon = Icons.Filled.Lock,
+                                description = musicString(R.string.video_vlc_lock),
+                                onClick = { locked = true; controls = false; unlockHint = true },
+                            )
+                            ExtraControl(moreControls) {
+                                ControlButton(
+                                    icon = rotation.icon,
+                                    description = rotation.description,
+                                    active = rotation != PlayerRotation.AUTO,
+                                    onClick = {
+                                        controlsTick++
+                                        rotation = rotation.next()
+                                        activity?.requestedOrientation = rotation.orientation
+                                    },
+                                )
+                            }
+                            ExtraControl(moreControls) {
+                                ControlButton(
+                                    icon = Icons.Filled.SlowMotionVideo,
+                                    description = musicString(R.string.video_vlc_speed),
+                                    active = vlcSpeed != 1f,
+                                    onClick = { controlsTick++; showSpeeds = true },
+                                )
+                            }
+                            ControlButton(
+                                icon = if (subsOn) Icons.Filled.Subtitles else Icons.Filled.SubtitlesOff,
+                                description = musicString(R.string.video_subs_title),
+                                active = subsOn,
+                                onClick = { controlsTick++; showSubs = true },
+                            )
+                            if (player.audioTracks.orEmpty().count { it.id >= 0 } > 1) {
+                                ControlButton(
+                                    icon = Icons.Filled.Audiotrack,
+                                    description = musicString(R.string.video_audio_track),
+                                    onClick = { controlsTick++; showAudio = true },
+                                )
+                            }
+                            Text("VLC", color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp))
+                        }
                     }
                 }
+                ControlButton(
+                    icon = if (moreControls) Icons.Filled.ChevronRight else Icons.Filled.ChevronLeft,
+                    description = musicString(R.string.video_vlc_more),
+                    onClick = { controlsTick++; moreControls = !moreControls },
+                )
             }
             // Teldra: a mesma caixa de controlos do leitor normal e da música.
             TeldraVideoBar(
@@ -371,6 +444,27 @@ fun VlcVideoPlayer(
         }
     }
 
+    if (showSpeeds) {
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { showSpeeds = false }) {
+            Text(
+                musicString(R.string.video_vlc_speed),
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+            )
+            SPEEDS.forEach { option ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { vlcSpeed = option; player.setRate(option); showSpeeds = false }
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                ) {
+                    androidx.compose.material3.RadioButton(selected = vlcSpeed == option, onClick = null)
+                    Text(speedLabel(option), modifier = Modifier.padding(start = 16.dp))
+                }
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
+        }
+    }
     if (showAudio) {
         val tracks = player.audioTracks.orEmpty().filter { it.id >= 0 }
         AudioTrackSheet(
