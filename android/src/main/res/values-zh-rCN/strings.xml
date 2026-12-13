@@ -68,4 +68,5 @@
     <string name="notification_channel_streaming_desc">在其他应用中播放视频时显示</string>
     <string name="notification_uploading_many">正在上传第 %1$d 个文件，共 %2$d 个</string>
     <string name="notification_uploading_one">正在上传文件</string>
+    <string name="notification_telegram_pause">Telegram 要求暂停（%1$d 秒）</string>
 </resources>

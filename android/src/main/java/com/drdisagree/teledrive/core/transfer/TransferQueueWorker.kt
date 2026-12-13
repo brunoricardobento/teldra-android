@@ -31,8 +31,60 @@ class TransferQueueWorker(
     private val settingsRepository: SettingsRepository,
     private val appNotifications: AppNotifications,
     private val transferDao: TransferDao,
-    private val telegramSession: TelegramSession
+    private val telegramSession: TelegramSession,
+    private val pacer: com.drdisagree.teledrive.core.telegram.TelegramPacer
 ) : CoroutineWorker(appContext, params) {
+
+    /**
+     * Teldra (pedido do Bruno, igual à bandeja do PC 1e69d43): velocidade de envio e receção
+     * como um cliente de torrent. Soma os bytes que o TDLib vai dando a cada transferência
+     * (só os que avançam), média dos últimos 4 s, atualizada a cada segundo.
+     */
+    private val lastBytes = HashMap<String, Long>()
+    private val samples = ArrayDeque<Triple<Long, Long, Long>>()   // (ms, ↑ bytes, ↓ bytes)
+
+    private fun speedLine(active: List<TransferEntity>): String? {
+        var up = 0L
+        var down = 0L
+        active.forEach { t ->
+            val before = lastBytes[t.id]
+            val now = t.transferredBytes
+            // Cifrar, juntar ou verificar no telemóvel não é rede: não conta.
+            if (before != null && now > before && t.stage == null && t.state == TransferState.RUNNING) {
+                if (t.type.isUpload) up += now - before else down += now - before
+            }
+            lastBytes[t.id] = now
+        }
+        val ids = active.mapTo(HashSet()) { it.id }
+        lastBytes.keys.retainAll(ids)
+        val nowMs = System.currentTimeMillis()
+        samples.addLast(Triple(nowMs, up, down))
+        while (samples.isNotEmpty() && nowMs - samples.first().first > SPEED_WINDOW_MS) samples.removeFirst()
+        val span = ((nowMs - (samples.firstOrNull()?.first ?: nowMs)).coerceAtLeast(PROGRESS_INTERVAL_MS)) / 1000.0
+        val upRate = (samples.sumOf { it.second } / span).toLong()
+        val downRate = (samples.sumOf { it.third } / span).toLong()
+
+        val wait = pacer.floodWaitSeconds
+        if (wait > 0) return applicationContext.getString(R.string.notification_telegram_pause, wait)
+        val uploading = active.any { it.type.isUpload }
+        val downloading = active.any { !it.type.isUpload }
+        val parts = buildList {
+            if (uploading || upRate > 0) add("↑ " + rate(upRate))
+            if (downloading || downRate > 0) add("↓ " + rate(downRate))
+        }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
+    /** «2,3 MB/s», «512 KB/s» (vírgula decimal conforme a língua do telemóvel). */
+    private fun rate(bytesPerSecond: Long): String {
+        val units = arrayOf("B/s", "KB/s", "MB/s", "GB/s")
+        var value = bytesPerSecond.toDouble()
+        var unit = 0
+        while (value >= 1024 && unit < units.lastIndex) { value /= 1024; unit++ }
+        val number = if (unit == 0 || value >= 100) String.format(java.util.Locale.getDefault(), "%.0f", value)
+            else String.format(java.util.Locale.getDefault(), "%.1f", value)
+        return "$number ${units[unit]}"
+    }
 
     override suspend fun doWork(): Result {
         if (!drainer.hasRunnableWork()) return Result.success()
@@ -75,12 +127,18 @@ class TransferQueueWorker(
             .build()
     )
 
-    private suspend fun showProgress() {
+    private suspend fun showProgress() = coroutineScope {
         val seen = mutableMapOf<String, TransferEntity>()
-        transferDao.observeActive(PROGRESS_ROW_LIMIT).conflate().collect { active ->
-            active.forEach { seen[it.id] = it }
-            progressNotification(active, seen.values)?.let { notification ->
-                runCatching { setForeground(foregroundInfo(notification)) }
+        // O estado vem da base de dados; a notificação refaz-se a cada segundo (também
+        // parada, para a velocidade descer e a pausa do Telegram aparecer).
+        var latest: List<TransferEntity>? = null
+        launch { transferDao.observeActive(PROGRESS_ROW_LIMIT).conflate().collect { latest = it } }
+        while (true) {
+            latest?.let { active ->
+                active.forEach { seen[it.id] = it }
+                progressNotification(active, seen.values)?.let { notification ->
+                    runCatching { setForeground(foregroundInfo(notification)) }
+                }
             }
             delay(PROGRESS_INTERVAL_MS.milliseconds)
         }
@@ -129,10 +187,12 @@ class TransferQueueWorker(
         val doneBytes = finished.sumOf { it.sizeBytes } +
                 running.sumOf { it.transferredBytes.coerceAtMost(it.sizeBytes) }
         val percent = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
+        val speed = speedLine(active)
 
         return baseNotification()
             .setContentTitle(title)
-            .setContentText(text)
+            .setContentText(speed ?: text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(speed, text).joinToString("\n")))
             .setSubText("$percent%")
             .setProgress(100, percent, false)
             .build()
@@ -168,5 +228,6 @@ class TransferQueueWorker(
         private const val QUEUE_REQUEST_CODE = 3
         private const val PROGRESS_ROW_LIMIT = 1000
         private const val PROGRESS_INTERVAL_MS = 1_000L
+        private const val SPEED_WINDOW_MS = 4_000L
     }
 }

@@ -68,4 +68,5 @@
     <string name="notification_channel_streaming_desc">Muncul saat video diputar di aplikasi lain</string>
     <string name="notification_uploading_many">Mengunggah %1$d dari %2$d file</string>
     <string name="notification_uploading_one">Mengunggah satu file</string>
+    <string name="notification_telegram_pause">Jeda diminta oleh Telegram (%1$d dtk)</string>
 </resources>

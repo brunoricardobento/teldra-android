@@ -68,4 +68,5 @@
     <string name="notification_channel_streaming_desc">Visibile mentre un video viene riprodotto in un\'altra app</string>
     <string name="notification_uploading_many">Caricamento di %1$d file su %2$d in corso</string>
     <string name="notification_uploading_one">Caricamento di un file in corso</string>
+    <string name="notification_telegram_pause">Pausa richiesta da Telegram (%1$d s)</string>
 </resources>

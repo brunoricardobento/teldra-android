@@ -68,4 +68,5 @@
     <string name="notification_channel_streaming_desc">Shows while a video plays in another app</string>
     <string name="notification_uploading_many">Uploading %1$d of %2$d files</string>
     <string name="notification_uploading_one">Uploading a file</string>
+    <string name="notification_telegram_pause">Telegram asked for a pause (%1$d s)</string>
 </resources>
