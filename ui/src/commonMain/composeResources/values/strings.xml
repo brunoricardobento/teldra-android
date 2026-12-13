@@ -913,13 +913,13 @@
     <string name="about_check_updates">Check for updates</string>
     <string name="about_check_updates_summary">Compares this build with the latest release</string>
     <string name="about_checking">Checking…</string>
-    <string name="about_donate">Buy me a coffee</string>
-    <string name="about_donate_summary">Support the work behind the app</string>
+    <string name="about_donate">Support the project</string>
+    <string name="about_donate_summary">Donate on Ko-fi (card or PayPal, no account needed)</string>
     <string name="about_no_update">You are on the latest version</string>
     <string name="about_section_project">Project</string>
     <string name="about_section_updates">Updates</string>
     <string name="about_source_code">Source code</string>
-    <string name="about_source_code_summary">Browse the project on GitHub</string>
+    <string name="about_source_code_summary">Browse Teldra on GitHub</string>
     <string name="about_tagline">Your own cloud drive, stored in a private Telegram channel.</string>
     <string name="about_telegram">Telegram channel</string>
     <string name="about_telegram_summary">Release announcements and discussion</string>

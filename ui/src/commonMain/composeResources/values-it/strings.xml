@@ -911,13 +911,13 @@
     <string name="about_check_updates">Controlla aggiornamenti</string>
     <string name="about_check_updates_summary">Confronta questa versione con l\'ultima disponibile</string>
     <string name="about_checking">Controllo in corso…</string>
-    <string name="about_donate">Offrimi un caffè</string>
-    <string name="about_donate_summary">Sostieni il lavoro dietro l\'app</string>
+    <string name="about_donate">Sostieni il progetto</string>
+    <string name="about_donate_summary">Donazione su Ko-fi (carta o PayPal, senza account)</string>
     <string name="about_no_update">Stai utilizzando l\'ultima versione</string>
     <string name="about_section_project">Progetto</string>
     <string name="about_section_updates">Aggiornamenti</string>
     <string name="about_source_code">Codice sorgente</string>
-    <string name="about_source_code_summary">Esplora il progetto su GitHub</string>
+    <string name="about_source_code_summary">Esplora Teldra su GitHub</string>
     <string name="about_tagline">Il tuo cloud personale, archiviato in un canale Telegram privato.</string>
     <string name="about_telegram">Canale Telegram</string>
     <string name="about_telegram_summary">Annunci sulle nuove versioni e discussioni</string>

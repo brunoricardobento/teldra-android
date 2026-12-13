@@ -12,7 +12,13 @@ import java.net.URL
  * page.
  */
 class UpdateChecker(
-    private val currentVersion: String
+    private val currentVersion: String,
+    /**
+     * Teldra: o instalador que este aparelho usa (ex.: «Teldra-Android.apk»). A versão nova só
+     * é anunciada se a release o tiver, e «Transferir» abre logo esse ficheiro. Sem nome, vale
+     * qualquer release e abre-se a página.
+     */
+    private val installerAsset: String? = null
 ) {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -31,10 +37,15 @@ class UpdateChecker(
         val latest = release.tag.removePrefix("v").trim()
         if (!isNewer(latest, currentVersion)) return@withContext null
 
+        val installer = installerAsset?.let { wanted ->
+            release.assets.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
+                ?: return@withContext null   // release só do PC: nada para este aparelho
+        }
+
         AppRelease(
             version = latest,
             notes = release.body.orEmpty().trim(),
-            pageUrl = release.pageUrl
+            pageUrl = installer?.downloadUrl ?: release.pageUrl
         )
     }
 

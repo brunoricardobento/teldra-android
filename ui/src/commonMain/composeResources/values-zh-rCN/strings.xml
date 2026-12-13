@@ -894,13 +894,13 @@
     <string name="about_check_updates">检查更新</string>
     <string name="about_check_updates_summary">将当前版本与最新版本对比</string>
     <string name="about_checking">正在检查…</string>
-    <string name="about_donate">请我喝杯咖啡</string>
-    <string name="about_donate_summary">支持这款应用背后的开发工作</string>
+    <string name="about_donate">支持本项目</string>
+    <string name="about_donate_summary">通过 Ko-fi 捐助（银行卡或 PayPal，无需账号）</string>
     <string name="about_no_update">你使用的已是最新版本</string>
     <string name="about_section_project">项目</string>
     <string name="about_section_updates">更新</string>
     <string name="about_source_code">源代码</string>
-    <string name="about_source_code_summary">在 GitHub 上浏览项目</string>
+    <string name="about_source_code_summary">在 GitHub 上查看 Teldra</string>
     <string name="about_tagline">属于你自己的云盘，存放在 Telegram 私密频道中。</string>
     <string name="about_telegram">Telegram 频道</string>
     <string name="about_telegram_summary">发布公告与讨论</string>

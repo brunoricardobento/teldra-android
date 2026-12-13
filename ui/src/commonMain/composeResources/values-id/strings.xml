@@ -906,13 +906,13 @@
     <string name="about_check_updates">Periksa Pembaruan</string>
     <string name="about_check_updates_summary">Mencari ketersediaan versi terbaru secara manual</string>
     <string name="about_checking">Memeriksa...</string>
-    <string name="about_donate">Traktir saya Kopi</string>
-    <string name="about_donate_summary">Dukung pengembangan aplikasi ini</string>
+    <string name="about_donate">Dukung proyek ini</string>
+    <string name="about_donate_summary">Donasi lewat Ko-fi (kartu atau PayPal, tanpa akun)</string>
     <string name="about_no_update">Aplikasi Anda sudah dalam versi terbaru</string>
     <string name="about_section_project">Proyek</string>
     <string name="about_section_updates">Pembaruan</string>
     <string name="about_source_code">Kode Sumber (Source Code)</string>
-    <string name="about_source_code_summary">Jelajahi proyek ini di repositori GitHub</string>
+    <string name="about_source_code_summary">Jelajahi Teldra di GitHub</string>
     <string name="about_tagline">Cloud drive pribadimu, tersimpan aman di channel private Telegram.</string>
     <string name="about_telegram">Channel Telegram</string>
     <string name="about_telegram_summary">Info perilisan versi baru dan diskusi</string>
