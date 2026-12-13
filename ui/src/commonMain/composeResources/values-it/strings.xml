@@ -1105,5 +1105,7 @@
         <item quantity="one">%d file trovato</item>
         <item quantity="other">%d file trovati</item>
     </plurals>
+    <string name="parts_incomplete_open">Caricamento incompleto: mancano parti su Telegram. Carica di nuovo il file.</string>
+    <string name="parts_incomplete_badge_hint">Caricamento incompleto: mancano parti su Telegram</string>
 </resources>
 	

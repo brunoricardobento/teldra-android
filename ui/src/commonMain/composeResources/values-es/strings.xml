@@ -1105,4 +1105,6 @@
         <item quantity="one">%d archivo encontrado</item>
         <item quantity="other">%d archivos encontrados</item>
     </plurals>
+    <string name="parts_incomplete_open">Envío incompleto: faltan partes en Telegram. Vuelve a subir el archivo.</string>
+    <string name="parts_incomplete_badge_hint">Envío incompleto: faltan partes en Telegram</string>
 </resources>

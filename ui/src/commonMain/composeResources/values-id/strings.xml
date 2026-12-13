@@ -1107,4 +1107,6 @@
     <plurals name="rebuild_index_count">
         <item quantity="other">%d file ditemukan</item>
     </plurals>
+    <string name="parts_incomplete_open">Unggahan tidak lengkap: ada bagian yang hilang di Telegram. Unggah ulang berkasnya.</string>
+    <string name="parts_incomplete_badge_hint">Unggahan tidak lengkap: ada bagian yang hilang di Telegram</string>
 </resources>

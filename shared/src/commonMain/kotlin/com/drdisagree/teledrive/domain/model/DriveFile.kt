@@ -24,6 +24,8 @@ data class DriveFile(
     val durationMs: Long?,
     val trashedAt: Long?,
     val iconFileId: String? = null,
+    /** Teldra: em quantas partes foi dividido no Telegram (0/1 = inteiro). */
+    val partCount: Int = 0,
     val createdAt: Long,
     val modifiedAt: Long,
     val addedAt: Long

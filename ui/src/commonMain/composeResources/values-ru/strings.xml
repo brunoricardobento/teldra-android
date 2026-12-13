@@ -1137,4 +1137,6 @@
         <item quantity="many">Найдено %d файлов</item>
         <item quantity="other">Найдено %d файла</item>
     </plurals>
+    <string name="parts_incomplete_open">Загрузка не завершена: в Telegram не хватает частей. Загрузите файл заново.</string>
+    <string name="parts_incomplete_badge_hint">Загрузка не завершена: в Telegram не хватает частей</string>
 </resources>

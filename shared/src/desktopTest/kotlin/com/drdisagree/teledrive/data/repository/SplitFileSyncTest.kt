@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.data.repository
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
 import com.drdisagree.teledrive.core.transfer.FileParts
 import com.drdisagree.teledrive.data.remote.telegram.RemoteFileManifest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -144,6 +145,28 @@ class SplitFileSyncTest {
         assertFalse(written.isPart)
         assertEquals(0, written.partCount)
         assertNull(written.iconFileId)
+    }
+
+    @Test
+    fun `a split file missing a part on Telegram is reported as incomplete`() = runBlocking {
+        telegram.documents = splitFile(damagedFirstPart = false).sortedBy { it.messageId }.dropLast(1)
+
+        sync.fullResync()
+
+        val incomplete = database.filePartDao().observeIncomplete().first()
+        assertEquals(
+            listOf(com.drdisagree.teledrive.data.local.dao.IncompleteParts(SPLIT_ID, 3, 2)),
+            incomplete
+        )
+    }
+
+    @Test
+    fun `a split file with every part is not reported as incomplete`() = runBlocking {
+        telegram.documents = splitFile(damagedFirstPart = false)
+
+        sync.fullResync()
+
+        assertTrue(database.filePartDao().observeIncomplete().first().isEmpty())
     }
 
     private fun splitFile(damagedFirstPart: Boolean): List<RemoteDocument> {

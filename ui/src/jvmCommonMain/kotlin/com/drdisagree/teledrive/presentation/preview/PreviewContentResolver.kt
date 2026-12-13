@@ -38,6 +38,7 @@ import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
 import com.drdisagree.teledrive.data.local.dao.CacheDao
 import com.drdisagree.teledrive.data.local.dao.FilePartDao
+import com.drdisagree.teledrive.resources.parts_incomplete_open
 import com.drdisagree.teledrive.data.local.entity.CacheEntryEntity
 import com.drdisagree.teledrive.data.local.entity.CacheEntryType
 import com.drdisagree.teledrive.domain.model.DriveFile
@@ -77,6 +78,15 @@ class PreviewContentResolver(
         val remoteFileId = file.remoteFileId
         if (!file.hasRemoteCopy || remoteFileId == null) {
             emit(PreviewContent.Failed(Res.string.preview_no_copy_available))
+            return@flow
+        }
+
+        // Teldra: envio interrompido noutro aparelho (faltam partes no Telegram): avisa em vez
+        // de tentar abrir com o tamanho completo.
+        if (file.partCount > 1 &&
+            filePartDao.partsOf(file.id).count { it.messageId != null } < file.partCount
+        ) {
+            emit(PreviewContent.Failed(Res.string.parts_incomplete_open))
             return@flow
         }
 

@@ -1105,4 +1105,6 @@
     <string name="settings_debug_log_empty">Ainda não há registo. Reproduza o problema e depois partilhe o registo.</string>
     <string name="settings_share_debug_log">Partilhar registo</string>
     <string name="settings_share_debug_log_subtitle">Enviar o registo de depuração para juntar a um relatório de erro</string>
+    <string name="parts_incomplete_open">Envio incompleto: faltam partes no Telegram. Volta a enviar o ficheiro.</string>
+    <string name="parts_incomplete_badge_hint">Envio incompleto: faltam partes no Telegram</string>
 </resources>

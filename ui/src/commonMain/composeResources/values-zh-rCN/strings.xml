@@ -1091,4 +1091,6 @@
     <string name="teldra_disks">磁盘</string>
     <string name="teldra_no_limit">无限制</string>
     <string name="teldra_type_documents">文档</string>
+    <string name="parts_incomplete_open">上传不完整：Telegram 上缺少部分分片。请重新上传该文件。</string>
+    <string name="parts_incomplete_badge_hint">上传不完整：Telegram 上缺少部分分片</string>
 </resources>

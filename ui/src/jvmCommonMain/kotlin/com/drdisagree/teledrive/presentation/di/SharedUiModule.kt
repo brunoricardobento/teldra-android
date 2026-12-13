@@ -25,6 +25,7 @@ import com.drdisagree.teledrive.presentation.common.UserNotices
 val sharedUiModule = module {
     singleOf(::PreviewContentResolver)
     singleOf(::FileClipboard)
+    singleOf(::com.drdisagree.teledrive.presentation.components.IncompletePartsTracker)
     single { UserNotices() }
     viewModelOf(::AppViewModel)
     viewModelOf(::PreviewViewModel)

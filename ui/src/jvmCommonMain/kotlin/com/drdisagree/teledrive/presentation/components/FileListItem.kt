@@ -101,6 +101,7 @@ fun FileListItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
+                IncompletePartsBadge(file.id, Modifier.padding(start = 6.dp))
             }
             if (!compact) {
                 Text(
