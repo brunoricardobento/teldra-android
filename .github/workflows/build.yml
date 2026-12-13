@@ -72,14 +72,17 @@ jobs:
           rm -f "$KEYSTORE_FILE"
           mkdir -p publico && cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" publico/Teldra-Android.apk
 
+      # Artefactos são extra (a release é que conta): quota cheia não pode travar a release.
       - uses: actions/upload-artifact@v7
         if: hashFiles('publico/Teldra-Android.apk') != ''
+        continue-on-error: true
         with:
           name: Teldra-Android-publico
           path: publico/Teldra-Android.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: Teldra-android
           path: android/build/outputs/apk/debug/*-debug.apk
