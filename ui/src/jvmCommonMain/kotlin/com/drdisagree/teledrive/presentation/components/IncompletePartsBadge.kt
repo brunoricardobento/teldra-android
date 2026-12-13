@@ -48,7 +48,7 @@ fun IncompletePartsBadge(fileId: String, modifier: Modifier = Modifier) {
     val all by tracker.incomplete.collectAsStateWithLifecycle()
     val parts = all[fileId] ?: return
     Text(
-        text = "⚠ ${parts.stored}/${parts.total}p",
+        text = "⚠ ${parts.storedParts}/${parts.total}p",
         color = Color.White,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
