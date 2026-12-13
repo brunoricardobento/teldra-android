@@ -58,6 +58,8 @@ jobs:
       # TELDRA_KEY_ALIAS). Sem os Secrets, este passo não corre.
       - name: Compilar o APK público (chave própria)
         if: env.TELDRA_KS != ''
+        # Um Secret errado (ex.: palavra-passe da chave) não pode impedir o APK de teste.
+        continue-on-error: true
         env:
           TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
           KEYSTORE_FILE: ${{ runner.temp }}/teldra-release.keystore
