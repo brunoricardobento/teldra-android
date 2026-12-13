@@ -56,7 +56,25 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
     val screens by store.videoCastScreens.collectAsStateWithLifecycle()
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() } ?: return
     var now by remember { mutableStateOf<CastNow?>(null) }
-    LaunchedEffect(castContext) {
+    // Bateria (13/12): só se pergunta à TV o que está a mostrar com uma ligação aberta.
+    var connected by remember { mutableStateOf(castContext.sessionManager.currentCastSession?.isConnected == true) }
+    androidx.compose.runtime.DisposableEffect(castContext) {
+        val listener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
+            override fun onSessionStarted(s: com.google.android.gms.cast.framework.CastSession, id: String) { connected = true }
+            override fun onSessionResumed(s: com.google.android.gms.cast.framework.CastSession, was: Boolean) { connected = true }
+            override fun onSessionEnded(s: com.google.android.gms.cast.framework.CastSession, error: Int) { connected = false; now = null }
+            override fun onSessionSuspended(s: com.google.android.gms.cast.framework.CastSession, reason: Int) {}
+            override fun onSessionStarting(s: com.google.android.gms.cast.framework.CastSession) {}
+            override fun onSessionStartFailed(s: com.google.android.gms.cast.framework.CastSession, error: Int) {}
+            override fun onSessionEnding(s: com.google.android.gms.cast.framework.CastSession) {}
+            override fun onSessionResuming(s: com.google.android.gms.cast.framework.CastSession, id: String) {}
+            override fun onSessionResumeFailed(s: com.google.android.gms.cast.framework.CastSession, error: Int) {}
+        }
+        castContext.sessionManager.addSessionManagerListener(listener, com.google.android.gms.cast.framework.CastSession::class.java)
+        onDispose { castContext.sessionManager.removeSessionManagerListener(listener, com.google.android.gms.cast.framework.CastSession::class.java) }
+    }
+    LaunchedEffect(castContext, connected) {
+        if (!connected) { now = null; return@LaunchedEffect }
         while (true) {
             val session = castContext.sessionManager.currentCastSession?.takeIf { it.isConnected }
             val client = session?.remoteMediaClient

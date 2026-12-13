@@ -89,7 +89,16 @@ class MusicStore(context: Context) {
 
     fun saveSession(session: SavedSession) = write("sessao.json", SavedSession.serializer(), session)
 
-    fun loadSession(): SavedSession? = read("sessao.json", SavedSession.serializer())
+    fun loadSession(): SavedSession? {
+        val saved = read("sessao.json", SavedSession.serializer()) ?: return null
+        // Bateria (13/12): de 10 em 10 s só se grava onde se vai (ficheiro pequeno); a lista
+        // inteira só quando muda. O sítio mais recente ganha, se for da mesma música.
+        val place = read("sessao-posicao.json", SavedPlace.serializer()) ?: return saved
+        val sameTrack = saved.tracks.getOrNull(place.index)?.id == place.trackId
+        return if (sameTrack) saved.copy(index = place.index, positionMs = place.positionMs) else saved
+    }
+
+    fun savePlace(place: SavedPlace) = write("sessao-posicao.json", SavedPlace.serializer(), place)
 
     fun recordPosition(track: MusicTrack, positionMs: Long, speed: Float) {
         val next = resume.record(track, positionMs, speed, System.currentTimeMillis())
@@ -120,6 +129,10 @@ class MusicStore(context: Context) {
 
 @Serializable
 data class TagCache(val tracks: Map<String, MusicTrack> = emptyMap())
+
+/** Só o sítio onde se vai (música e posição), gravado com frequência. */
+@Serializable
+data class SavedPlace(val trackId: String, val index: Int, val positionMs: Long)
 
 /** A lista que estava a tocar, para «retomar onde ficaste» depois de fechar a app. */
 @Serializable

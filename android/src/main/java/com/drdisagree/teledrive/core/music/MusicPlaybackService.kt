@@ -332,24 +332,48 @@ class MusicPlaybackService : MediaLibraryService() {
         return idx
     }
 
+    /**
+     * Bateria (13/12): antes acordava de 100 em 100 ms sempre (também em pausa). Agora 4×/s
+     * a tocar, 10×/s só durante uma transição suave (volume a subir/descer) e 1×/s parado.
+     */
     private suspend fun tickLoop() {
-        var ticks = 0
+        var lastSlow = 0L
+        var lastSave = 0L
         while (scope.isActive) {
-            delay(100)                                 // de 100 em 100 ms por causa das transições
+            val playing = session != null && sp.isPlaying
+            delay(
+                when {
+                    !playing -> 1_000L
+                    inTransition() -> 100L
+                    else -> 250L
+                }
+            )
             if (session == null) continue
             applyVolume()
-            if (++ticks % 5 != 0) continue
+            val now = System.currentTimeMillis()
+            if (now - lastSlow < 500) continue
+            lastSlow = now
             val timer = store.sleepTimer.value
             player.pauseAtEndOfMediaItems = timer == SleepTimer.EndOfTrack
-            if (timer is SleepTimer.At && timer.shouldStop(System.currentTimeMillis(), trackEnded = false)) {
+            if (timer is SleepTimer.At && timer.shouldStop(now, trackEnded = false)) {
                 sp.pause()
                 endSleepTimer()
             }
-            if (ticks % 100 == 0 && sp.isPlaying) {   // a cada 10 s
+            if (sp.isPlaying && now - lastSave >= 10_000) {   // a cada 10 s
+                lastSave = now
                 recordPosition()
                 saveSession()
             }
         }
+    }
+
+    /** Volume a subir no início ou a descer no fim de uma música (transição suave). */
+    private fun inTransition(): Boolean {
+        val crossfade = store.settings.value.crossfadeMs
+        if (crossfade <= 0) return false
+        if (fadeInMs > 0) return true
+        val duration = sp.duration
+        return duration != C.TIME_UNSET && duration - sp.currentPosition < crossfade
     }
 
     private fun endSleepTimer() {
@@ -432,8 +456,20 @@ class MusicPlaybackService : MediaLibraryService() {
         store.recordPosition(MusicItems.trackOf(item), sp.currentPosition, sp.playbackParameters.speed)
     }
 
+    /** Assinatura da lista gravada (músicas, ordem, fila, modos): igual = só grava o sítio. */
+    private var savedSignature: Int? = null
+
     private fun saveSession() {
         if (!::sp.isInitialized || session == null || sp.mediaItemCount == 0) return
+        val ids = items().map { it.mediaId }
+        val signature = listOf(ids, sp.shuffleModeEnabled, sp.repeatMode, store.queue.value).hashCode()
+        val index = sp.currentMediaItemIndex.coerceAtLeast(0)
+        if (signature == savedSignature) {
+            store.savePlace(SavedPlace(ids.getOrNull(index)?.let { MusicItems.trackOf(sp.getMediaItemAt(index)).id } ?: return, index, sp.currentPosition.coerceAtLeast(0)))
+            return
+        }
+        savedSignature = signature
+        store.savePlace(SavedPlace(MusicItems.trackOf(sp.getMediaItemAt(index)).id, index, sp.currentPosition.coerceAtLeast(0)))
         store.saveSession(
             SavedSession(
                 tracks = items().map { MusicItems.trackOf(it) },

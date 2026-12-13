@@ -81,9 +81,12 @@ class MusicController(
         scope.launch { store.sleepTimer.collect { refresh() } }
         scope.launch { store.queue.collect { refresh() } }
         scope.launch {
+            // Bateria (13/12): a posição só se atualiza com um ecrã a mostrá-la (o Compose
+            // deixa de recolher com a app em segundo plano ou o ecrã apagado).
             while (isActive) {
-                delay(250)
-                if (controller?.isPlaying == true) refreshPosition()
+                val watched = _state.subscriptionCount.value > 0
+                delay(if (watched) 250 else 2_000)
+                if (watched && controller?.isPlaying == true) refreshPosition()
             }
         }
     }
