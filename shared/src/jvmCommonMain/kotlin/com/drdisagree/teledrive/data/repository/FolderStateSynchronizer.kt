@@ -47,8 +47,11 @@ class FolderStateSynchronizer(
         private set
 
     /**
-     * A document unreadable without the content key is replaced, since waiting for that key would
-     * block every folder change.
+     * Teldra (13/12, pedido do Bruno): só publica quando leu com sucesso o documento que existe
+     * (ou viu que não há nenhum). Uma procura falhada (ex.: FloodWait), um download falhado ou
+     * um documento ilegível (ex.: cifrado com uma chave que este aparelho não tem) fazem
+     * desistir: a mudança fica pendente e o documento dos outros aparelhos nunca é apagado nem
+     * substituído por um só com as pastas daqui.
      */
     suspend fun push() = mutex.withLock { publish(pointIndexAt = null) }
 
@@ -56,12 +59,12 @@ class FolderStateSynchronizer(
 
     private suspend fun publish(pointIndexAt: Long?) {
         val chatId = storageChatId()
-        val existing = findStateDocuments(chatId)
+        val existing = findStateDocuments(chatId, strict = true)
         var remote: RemoteFolderState? = null
         for (document in existing) {
             when (val read = read(document)) {
                 is RemoteFolderRead.Ok -> remote = combined(remote, read.state)
-                RemoteFolderRead.Unreadable -> SafeLog.w(TAG, "Folder state unreadable, replacing it")
+                RemoteFolderRead.Unreadable -> error("Folder state unreadable, not replacing it")
                 RemoteFolderRead.Unavailable -> error("Folder state download failed")
             }
         }
@@ -282,7 +285,8 @@ class FolderStateSynchronizer(
         return depth
     }
 
-    private suspend fun findStateDocuments(chatId: Long): List<RemoteDocument> {
+    /** Com [strict], uma procura falhada lança o erro em vez de contar como «não há documento». */
+    private suspend fun findStateDocuments(chatId: Long, strict: Boolean = false): List<RemoteDocument> {
         val found = mutableListOf<RemoteDocument>()
         var fromMessageId = 0L
         var pages = 0
@@ -292,6 +296,7 @@ class FolderStateSynchronizer(
                 telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
             } catch (e: TelegramException) {
                 SafeLog.w(TAG, "Folder state lookup failed: ${e.code}")
+                if (strict) throw e
                 break
             }
             found += page.documents.filter {
