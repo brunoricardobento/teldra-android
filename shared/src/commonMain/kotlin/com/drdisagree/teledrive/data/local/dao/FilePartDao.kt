@@ -23,7 +23,7 @@ interface FilePartDao {
      * interrompido noutro aparelho). Igual ao PC (3e258a9): «⚠ N/Mp».
      */
     @Query(
-        "SELECT f.id AS fileId, f.partCount AS total, COUNT(p.partIndex) AS stored FROM files f " +
+        "SELECT f.id AS fileId, f.partCount AS total, COUNT(p.partIndex) AS storedParts FROM files f " +
             "LEFT JOIN file_parts p ON p.fileId = f.id AND p.messageId IS NOT NULL " +
             "WHERE f.partCount > 1 AND f.backupState = 'BACKED_UP' " +
             "GROUP BY f.id HAVING COUNT(p.partIndex) < f.partCount"
@@ -41,4 +41,4 @@ interface FilePartDao {
 }
 
 /** Um ficheiro dividido com [stored] de [total] partes no Telegram. */
-data class IncompleteParts(val fileId: String, val total: Int, val stored: Int)
+data class IncompleteParts(val fileId: String, val total: Int, val storedParts: Int)
