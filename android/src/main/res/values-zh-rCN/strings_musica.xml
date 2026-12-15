@@ -9,16 +9,16 @@
     <string name="music_previous">上一首</string>
     <string name="music_next">下一首</string>
     <string name="music_shuffle">随机播放</string>
-    <string name="music_repeat_off">重复：关</string>
-    <string name="music_repeat_all">重复：列表</string>
-    <string name="music_repeat_one">重复：单曲</string>
+    <string name="music_repeat_off">循环播放：关闭</string>
+    <string name="music_repeat_all">循环播放：列表循环</string>
+    <string name="music_repeat_one">循环播放：单曲循环</string>
     <string name="music_repeat">重复</string>
     <string name="music_queue">播放队列</string>
     <string name="music_lyrics">歌词</string>
-    <string name="music_sleep_timer">睡眠定时</string>
+    <string name="music_sleep_timer">睡眠定时器</string>
     <string name="music_speed">速度</string>
     <string name="music_track_of" formatted="true">第 %1$d 首，共 %2$d 首</string>
-    <string name="music_swipe_to_stop">左右滑动以停止</string>
+    <string name="music_swipe_to_stop">左右滑动即可停止</string>
     <string name="music_queue_title">播放队列</string>
     <string name="music_save_as_playlist">保存为播放列表</string>
     <string name="music_save_playlist_hint">以 .m3u8 格式保存在磁盘的 /Listas 文件夹中（电脑上也能打开）。</string>
@@ -28,7 +28,7 @@
     <string name="music_playlist_saved" formatted="true">播放列表“%1$s”已保存</string>
     <string name="music_playlist_failed">无法保存播放列表</string>
     <string name="music_up_next">接下来播放</string>
-    <string name="music_next_shuffled">接下来（随机）</string>
+    <string name="music_next_shuffled">下一首（随机播放）</string>
     <string name="music_next_from_list">列表中的下一首</string>
     <string name="music_move_up">上移</string>
     <string name="music_move_down">下移</string>
@@ -36,10 +36,10 @@
     <string name="music_more">更多</string>
     <string name="music_play_next">下一首播放</string>
     <string name="music_add_to_queue">添加到队列</string>
-    <string name="music_never_shuffle">随机播放时不再播放</string>
+    <string name="music_never_shuffle">随机播放时跳过此曲</string>
     <string name="music_back_in_shuffle">重新加入随机播放</string>
     <string name="music_nothing_next">接下来没有其他歌曲。</string>
-    <string name="music_sleep_title">睡眠定时</string>
+    <string name="music_sleep_title">睡眠定时器</string>
     <string name="music_sleep_end_of_track">在这首歌结束时停止。</string>
     <string name="music_sleep_in" formatted="true">%1$d 分钟后停止（结束前音量会逐渐减小）。</string>
     <string name="music_sleep_off">已关闭。</string>
@@ -50,48 +50,48 @@
     <string name="music_no_lyrics" formatted="true">没有歌词。\n要在这里显示歌词，请在同一文件夹中放入文件“%1$s.lrc”。</string>
     <string name="music_title">音乐</string>
     <string name="music_search">搜索</string>
-    <string name="music_search_hint">标题、艺术家或专辑</string>
+    <string name="music_search_hint">标题、歌手或专辑</string>
     <string name="music_play_all">全部播放</string>
     <string name="music_tab_songs">歌曲</string>
-    <string name="music_tab_artists">艺术家</string>
+    <string name="music_tab_artists">歌手</string>
     <string name="music_tab_albums">专辑</string>
     <string name="music_tab_folders">文件夹</string>
     <string name="music_tab_playlists">播放列表</string>
     <string name="music_tab_recent">最近</string>
     <string name="music_loading">正在读取索引…</string>
     <string name="music_empty">此磁盘上还没有音乐。\n上传音频文件（MP3、FLAC、M4A、OGG…）后会显示在这里。</string>
-    <string name="music_artists_note">艺术家和专辑会在歌曲播放时出现（Teldra 在打开每个文件时读取其标签）。</string>
+    <string name="music_artists_note">歌手和专辑会在歌曲播放时出现（Teldra 在打开每个文件时读取其标签）。</string>
     <string name="music_artist_summary" formatted="true">%1$d 张专辑 · %2$d 首歌曲</string>
     <string name="music_songs_count" formatted="true">%1$d 首歌曲</string>
     <string name="music_root">根目录</string>
     <string name="music_recently_played">最近播放</string>
     <string name="music_most_played">最常播放</string>
-    <string name="music_nothing_played">您还没有听过任何内容。</string>
+    <string name="music_nothing_played">你还没有听过任何内容。</string>
     <string name="music_playlists_note">播放列表（.m3u8）保存在磁盘上，与电脑版相同。要创建播放列表，请在“正在播放”界面打开播放队列，然后点击“保存为播放列表”。</string>
     <string name="music_back">返回</string>
     <string name="music_queue_all">添加到队列</string>
     <string name="music_playlist_missing">此播放列表中的歌曲都不在磁盘上。</string>
     <string name="music_unknown">未知</string>
-    <string name="video_casting_to" formatted="true">正在投放到 %1$s</string>
-    <string name="video_stop_casting">停止投放</string>
+    <string name="video_casting_to" formatted="true">正在投屏到 %1$s</string>
+    <string name="video_stop_casting">停止投屏</string>
     <string name="video_dock_close">关闭视频</string>
     <string name="video_dock_expand">全屏</string>
     <string name="video_open_vlc">在 Teldra 的 VLC 播放器中打开</string>
-    <string name="music_crossfade">歌曲之间的过渡</string>
+    <string name="music_crossfade">歌曲淡入淡出过渡</string>
     <string name="music_crossfade_hint">一首歌的结尾逐渐淡出，下一首逐渐淡入。默认关闭。</string>
     <string name="music_crossfade_off">关闭</string>
     <string name="music_seconds">%1$d 秒</string>
     <string name="music_gapless_albums">同一专辑内无间隙播放</string>
     <string name="music_widget_description">Teldra 音乐：歌曲、上一首、播放/暂停、下一首</string>
-    <string name="video_cast_no_network">投放：手机未连接到局域网（Wi-Fi）。请连接到与电视相同的 Wi-Fi。</string>
-    <string name="video_cast_failed">投放：电视拒绝了该视频（%1$s）。</string>
-    <string name="video_cast_unreachable">投放：电视无法连接到手机。请确认两者在同一个 Wi-Fi 上，并且路由器没有隔离设备（访客网络 / AP 隔离）。</string>
-    <string name="video_cast_need_permission">投放：Teldra 需要“附近的设备 / 本地网络”权限，电视才能获取视频。请在 设置 → 应用 → Teldra → 权限 中允许。</string>
-    <string name="video_vlc_cast">使用 VLC 投放（转码）</string>
+    <string name="video_cast_no_network">投屏：手机未连接到局域网（Wi-Fi）。请连接与电视相同的 Wi-Fi。</string>
+    <string name="video_cast_failed">投屏：电视拒绝了该视频（%1$s）。</string>
+    <string name="video_cast_unreachable">投屏：电视无法连接到手机。请确认两者在同一个 Wi-Fi 上，并且路由器没有隔离设备（访客网络 / AP 隔离）。</string>
+    <string name="video_cast_need_permission">投屏：Teldra 需要“附近的设备 / 本地网络”权限，电视才能获取视频。请在“设置 → 应用 → Teldra → 权限”中允许。</string>
+    <string name="video_vlc_cast">使用 VLC 投屏（转码）</string>
     <string name="video_vlc_cast_hint">VLC 会在手机上转码电视无法播放的内容（例如 .avi 中的 Xvid）。手机可能会发热。</string>
     <string name="video_vlc_searching">正在搜索网络上的设备…</string>
-    <string name="cast_keepalive_channel">正在投放到电视</string>
-    <string name="cast_keepalive_title">正在投放到 %1$s</string>
+    <string name="cast_keepalive_channel">正在投屏到电视</string>
+    <string name="cast_keepalive_title">正在投屏到 %1$s</string>
     <string name="cast_keepalive_text">锁屏时 Teldra 会继续发送视频。</string>
     <string name="video_end_of_video">这个视频结束时</string>
     <string name="video_of" formatted="true">第 %1$d 个视频，共 %2$d 个</string>
@@ -104,7 +104,7 @@
     <string name="video_subs_none_in_folder">此文件夹中没有其他字幕。</string>
     <string name="video_subs_from_phone">从手机中选择…</string>
     <string name="video_audio_track">音轨</string>
-    <string name="video_audio_via_vlc">要在电视上切换音轨，Teldra 会改用 VLC 投放（在手机上转码，手机可能会发热）。</string>
+    <string name="video_audio_via_vlc">要在电视上切换音轨，Teldra 会改用 VLC 投屏（在手机上转码，手机可能会发热）。</string>
     <string name="video_subs_size">大小</string>
     <string name="video_subs_small">小</string>
     <string name="video_subs_medium">中</string>
@@ -113,15 +113,15 @@
     <string name="video_subs_color">颜色</string>
     <string name="video_subs_background">背景</string>
     <string name="video_subs_bg_outline">描边</string>
-    <string name="video_subs_bg_box">方框</string>
+    <string name="video_subs_bg_box">背景框</string>
     <string name="video_subs_bg_dark">深色</string>
     <string name="video_stream_loading">正在加载… %1$d%%</string>
     <string name="video_stream_continue">立即继续</string>
     <string name="video_stream_warning">此视频需要约 %1$s MB/s，而上次测得的速度约为 %2$s MB/s：播放时可能会暂停加载。</string>
     <string name="video_stream_ok">确定</string>
-    <string name="video_stream_heavy_title">对您的网络来说视频太大</string>
+    <string name="video_stream_heavy_title">此视频对当前网络来说码率太高</string>
     <string name="video_stream_heavy_text">视频不得不暂停加载。在电脑版 Teldra 中右键单击该视频，选择“🐢 创建轻量版本”（约 5 Mbps，最高 1080p，文件名为“名称 (light).mp4”，原文件保留）；之后即可流畅播放。</string>
-    <string name="video_stream_codec">确切的编码：%1$s</string>
+    <string name="video_stream_codec">实际编码：%1$s</string>
     <string name="video_stream_estimate">轻量版本预计大小：≈ %1$s（原文件：%2$s）</string>
     <string name="video_stream_bigger_codec">MP4 会更大：原编码的压缩率高于 H.264，而 Chromecast 只能播放 H.264。在手机和电脑上，原文件就可以正常播放。</string>
     <string name="video_stream_bigger">MP4 会比原文件大：在相同画质下 H.264 需要更多空间。</string>
@@ -133,25 +133,25 @@
     <string name="video_subs_bg_black">黑色</string>
     <string name="video_subs_bg_soft">柔和</string>
     <string name="video_subs_bg_none">无背景</string>
-    <string name="video_subs_saved">您的选择会保留到下次。</string>
+    <string name="video_subs_saved">你的选择会保留到下次。</string>
     <string name="video_subs_reset_all">全部重置</string>
     <string name="video_subs_vlc_style">在 VLC 播放器中，大小、颜色和背景会在重新打开视频时生效。</string>
-    <string name="cast_pick_title">投放到</string>
+    <string name="cast_pick_title">投屏到</string>
     <string name="cast_searching">正在搜索网络上的设备…</string>
     <string name="cast_system_picker">没找到？打开系统选择器</string>
     <string name="video_unsupported_to_vlc">手机播放器不支持此格式：正在以兼容模式打开（VLC 解码器）</string>
     <string name="music_sort">排序</string>
     <string name="music_sort_title">标题</string>
-    <string name="music_sort_artist">艺术家</string>
+    <string name="music_sort_artist">歌手</string>
     <string name="music_sort_album">专辑</string>
     <string name="music_sort_duration">时长</string>
-    <string name="crash_title">Teldra 因错误而关闭</string>
-    <string name="crash_body">已保存一份错误报告。请发送它（分享或复制到聊天中），以便修复问题。</string>
+    <string name="crash_title">Teldra 因出错已关闭</string>
+    <string name="crash_body">已保存一份错误报告。请将其发送（分享或复制到聊天中），以便修复问题。</string>
     <string name="crash_share">分享</string>
     <string name="crash_copy">复制</string>
     <string name="crash_copied">报告已复制</string>
     <string name="video_vlc_mute">静音</string>
-    <string name="video_vlc_lock">锁定控件</string>
+    <string name="video_vlc_lock">锁定控制按钮</string>
     <string name="video_vlc_speed">播放速度</string>
-    <string name="video_vlc_more">更多控件</string>
+    <string name="video_vlc_more">更多控制按钮</string>
 </resources>
