@@ -189,7 +189,11 @@ private fun DriveBrowser(auth: GDriveAuth, onBack: () -> Unit) {
 
     val current = stack.last()
     LaunchedEffect(view, current.id, reload, if (searching) query else "") {
-        items = null; error = null
+        error = null
+        // Pasta já vista: mostra logo a última lista e atualiza por baixo (antes, cada pasta e cada
+        // «voltar atrás» esperava pela Internet com o ecrã vazio).
+        val plainFolder = !searching && !(view == DriveView.SHARED && stack.size == 1)
+        items = if (plainFolder) api.cachedList(current.id) else null
         val result = withContext(Dispatchers.IO) {
             runCatching {
                 when {
@@ -200,7 +204,7 @@ private fun DriveBrowser(auth: GDriveAuth, onBack: () -> Unit) {
                 }
             }
         }
-        result.onSuccess { items = it }.onFailure { error = it.message ?: it.toString() }
+        result.onSuccess { items = it }.onFailure { if (items == null) error = it.message ?: it.toString() }
     }
 
     BackHandler(enabled = searching || stack.size > 1) {

@@ -52,6 +52,14 @@ class GDriveApi(private val auth: GDriveAuth) {
 
     fun cached(id: String): GDriveItem? = cache[id]
 
+    /** Última lista vista de cada pasta: o ecrã mostra-a logo e atualiza por baixo. */
+    private val folderLists = ConcurrentHashMap<String, List<GDriveItem>>()
+
+    fun cachedList(folderId: String): List<GDriveItem>? = folderLists[folderId]
+
+    /** Algo mudou no Drive por esta app: a próxima lista de cada pasta vem da Internet. */
+    private fun forgetLists() = folderLists.clear()
+
     /** Espaço do Drive: (usado, limite) em bytes; limite -1 = sem limite. */
     fun quota(): Pair<Long, Long> {
         val text = getJson("$API/about?fields=storageQuota", auth.accessToken())
@@ -63,6 +71,7 @@ class GDriveApi(private val auth: GDriveAuth) {
 
     fun list(folderId: String): List<GDriveItem> =
         query("'${folderId.replace("'", "\\'")}' in parents and trashed = false")
+            .also { folderLists[folderId] = it }
 
     fun sharedWithMe(): List<GDriveItem> = query("sharedWithMe = true and trashed = false")
 
@@ -109,8 +118,16 @@ class GDriveApi(private val auth: GDriveAuth) {
         if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
     }
 
-    /** Envia [file]: substitui o conteúdo de [replaceId] ou cria um ficheiro novo em [parentId]. */
-    fun upload(file: File, name: String, parentId: String?, replaceId: String? = null, mime: String = "application/octet-stream"): GDriveItem {
+    /**
+     * Envia [file]: substitui o conteúdo de [replaceId] ou cria um ficheiro novo em [parentId].
+     * Sobe em blocos de 8 MB (como o Teldra PC): uma ligação que cai a meio retoma no último byte
+     * que a Google confirmou, em vez de recomeçar do zero. [onProgress] recebe (enviados, total).
+     */
+    fun upload(
+        file: File, name: String, parentId: String?, replaceId: String? = null,
+        mime: String = "application/octet-stream", onProgress: ((Long, Long) -> Unit)? = null,
+    ): GDriveItem {
+        val total = file.length()
         val meta = if (replaceId != null) "{}" else
             """{"name":${quote(name)}""" +
                 (parentId?.let { ""","parents":["$it"]""" } ?: "") + "}"
@@ -122,38 +139,94 @@ class GDriveApi(private val auth: GDriveAuth) {
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
         c.setRequestProperty("X-Upload-Content-Type", mime)
-        c.setRequestProperty("X-Upload-Content-Length", file.length().toString())
+        c.setRequestProperty("X-Upload-Content-Length", total.toString())
         c.outputStream.use { it.write(meta.toByteArray()) }
         if (c.responseCode !in 200..299) throw GDriveException(c.responseCode, c.errorStream?.bufferedReader()?.readText()?.take(300).orEmpty())
         val location = c.getHeaderField("Location") ?: throw GDriveException(500, "Sem endereço de envio")
-        val up = URL(location).openConnection() as HttpURLConnection
-        up.requestMethod = "PUT"
-        up.doOutput = true
-        up.connectTimeout = 30_000
-        up.readTimeout = 120_000
-        up.setFixedLengthStreamingMode(file.length())
-        up.setRequestProperty("Content-Type", mime)
-        file.inputStream().use { input -> up.outputStream.use { input.copyTo(it, 256 * 1024) } }
-        val code = up.responseCode
-        val text = (if (code in 200..299) up.inputStream else up.errorStream)?.bufferedReader()?.readText().orEmpty()
-        if (code !in 200..299) throw GDriveException(code, text.take(300))
-        return json.decodeFromString(GDriveItem.serializer(), text).also { cache[it.id] = it }
+
+        var offset = 0L
+        var failures = 0
+        val buf = ByteArray(UPLOAD_CHUNK)
+        java.io.RandomAccessFile(file, "r").use { raf ->
+            while (true) {
+                val len = minOf(UPLOAD_CHUNK.toLong(), total - offset).toInt()
+                val up = (URL(location).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PUT"
+                    doOutput = true
+                    connectTimeout = 30_000
+                    readTimeout = 120_000
+                    setFixedLengthStreamingMode(len.toLong())
+                    setRequestProperty("Content-Type", mime)
+                    if (total > 0) setRequestProperty("Content-Range", "bytes $offset-${offset + len - 1}/$total")
+                }
+                val code = try {
+                    raf.seek(offset)
+                    raf.readFully(buf, 0, len)
+                    up.outputStream.use { it.write(buf, 0, len) }
+                    up.responseCode
+                } catch (e: java.io.IOException) {
+                    // Ligação caiu: pergunta à Google até onde chegou e continua daí.
+                    if (++failures > UPLOAD_RETRIES) throw e
+                    Thread.sleep(1000L * failures)
+                    offset = confirmedBytes(location, total) ?: throw e
+                    onProgress?.invoke(offset, total)
+                    continue
+                }
+                when {
+                    code == 308 -> {
+                        offset = rangeEnd(up.getHeaderField("Range")) ?: (offset + len)
+                        failures = 0
+                        onProgress?.invoke(offset, total)
+                    }
+                    code in 200..299 -> {
+                        onProgress?.invoke(total, total)
+                        forgetLists()
+                        val text = up.inputStream.bufferedReader().readText()
+                        return json.decodeFromString(GDriveItem.serializer(), text).also { cache[it.id] = it }
+                    }
+                    code >= 500 && ++failures <= UPLOAD_RETRIES -> {
+                        Thread.sleep(1000L * failures)
+                        offset = confirmedBytes(location, total) ?: offset
+                    }
+                    else -> throw GDriveException(code, up.errorStream?.bufferedReader()?.readText()?.take(300).orEmpty())
+                }
+            }
+        }
     }
+
+    /** Bytes que a Google já guardou numa sessão de envio (null se não souber). */
+    private fun confirmedBytes(location: String, total: Long): Long? = runCatching {
+        val q = (URL(location).openConnection() as HttpURLConnection).apply {
+            requestMethod = "PUT"
+            doOutput = true
+            connectTimeout = 20_000
+            readTimeout = 60_000
+            setFixedLengthStreamingMode(0)
+            setRequestProperty("Content-Range", "bytes */$total")
+        }
+        q.outputStream.close()
+        if (q.responseCode == 308) rangeEnd(q.getHeaderField("Range")) ?: 0L else null
+    }.getOrNull()
+
+    /** "bytes=0-8388607" → 8388608 (o byte seguinte a enviar). */
+    private fun rangeEnd(range: String?): Long? =
+        range?.substringAfterLast('-')?.trim()?.toLongOrNull()?.plus(1)
 
     fun createFolder(parentId: String, name: String): GDriveItem {
         val body = """{"name":${quote(name)},"mimeType":"${GDriveItem.FOLDER}","parents":["$parentId"]}"""
         return json.decodeFromString(GDriveItem.serializer(), send("POST", "$API/files?supportsAllDrives=true&fields=$FIELDS", body))
-            .also { cache[it.id] = it }
+            .also { cache[it.id] = it; forgetLists() }
     }
 
     fun rename(id: String, name: String): GDriveItem =
         json.decodeFromString(GDriveItem.serializer(), send("PATCH", "$API/files/${enc(id)}?supportsAllDrives=true&fields=$FIELDS", """{"name":${quote(name)}}"""))
-            .also { cache[it.id] = it }
+            .also { cache[it.id] = it; forgetLists() }
 
     /** Para o Lixo do Drive (recuperável durante 30 dias). */
     fun trash(id: String) {
         send("PATCH", "$API/files/${enc(id)}?supportsAllDrives=true&fields=id", """{"trashed":true}""")
         cache.remove(id)
+        forgetLists()
     }
 
     private fun send(method: String, url: String, body: String): String {
@@ -183,6 +256,9 @@ class GDriveApi(private val auth: GDriveAuth) {
         private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3"
         private const val FIELDS = "id,name,mimeType,size,modifiedTime,parents,webViewLink,shortcutDetails"
         const val ID_PREFIX = "gd:"
+        /** Blocos de envio: múltiplo de 256 KB, como pede a Google (o PC usa o mesmo, UPLOAD_CHUNK em gdrive.js). */
+        private const val UPLOAD_CHUNK = 8 * 1024 * 1024
+        private const val UPLOAD_RETRIES = 5
 
         fun enc(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 

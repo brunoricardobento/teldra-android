@@ -71,7 +71,9 @@ class TelegramPacer {
 
     private companion object {
         const val TAG = "TelegramPacer"
-        const val PER_MINUTE = 20
+        // 1 por segundo com rajada de 5, como o Teldra PC (LIMITE_MENSAGENS em telegram.js): com 20 por
+        // minuto, um lote de fotos ou legendas ficava em ~3 s por ficheiro mesmo subindo num instante.
+        const val PER_MINUTE = 60
         const val BURST = 5
         const val TOKENS_PER_MS = PER_MINUTE / 60_000.0
         const val MIN_WAIT_MS = 50L
