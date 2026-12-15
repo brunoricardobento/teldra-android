@@ -1105,4 +1105,5 @@
     <plurals name="channels_backup_folders">
         <item quantity="other">%1$d 个同步文件夹</item>
     </plurals>
+    <string name="settings_cache_breakdown">Telegram %1$s · 预览 %2$s · 临时 %3$s</string>
 </resources>

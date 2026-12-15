@@ -84,9 +84,26 @@ class CacheRepositoryImpl(
             runCatching { telegramClient.trimDownloadedFiles(tdlibRoom, keepRecentSeconds = 3600) }
                 .onFailure { SafeLog.w(TAG, "Trimming Telegram's downloads failed", it) }
             refreshStats()
+            // Ainda por cima: a proteção de 1 h segurava quase tudo (o Bruno vê vídeos longos).
+            // Segunda passagem só guarda os últimos 5 minutos (o que pode estar a tocar).
+            if (stats.value.tdlibBytes > tdlibRoom) {
+                runCatching { telegramClient.trimDownloadedFiles(tdlibRoom, keepRecentSeconds = 300) }
+                    .onFailure { SafeLog.w(TAG, "Trimming Telegram's downloads failed", it) }
+                refreshStats()
+            }
             total = stats.value.totalBytes
             if (total <= maxBytes) return
         }
+
+        // Restos de envios que acabaram mal (ficheiros cifrados e partes): ninguém os usa ao
+        // fim de 6 h, mas contavam para a cache e nunca saíam.
+        val oldCut = System.currentTimeMillis() - 6 * 3600_000L
+        for (dir in listOf(stagingDir(), partsDir(), assemblyDir())) {
+            dir.walkBottomUp().filter { it.isFile && it.lastModified() < oldCut }.forEach { it.delete() }
+        }
+        refreshStats()
+        total = stats.value.totalBytes
+        if (total <= maxBytes) return
 
         while (total > maxBytes) {
             val victims = cacheDao.leastRecentlyUsed(32)

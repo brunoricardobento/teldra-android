@@ -123,6 +123,7 @@ import com.drdisagree.teledrive.resources.settings_backup_results
 import com.drdisagree.teledrive.resources.settings_block_screenshots
 import com.drdisagree.teledrive.resources.settings_block_screenshots_app_lock
 import com.drdisagree.teledrive.resources.settings_cache_current_size
+import com.drdisagree.teledrive.resources.settings_cache_breakdown
 import com.drdisagree.teledrive.resources.settings_cache_limit
 import com.drdisagree.teledrive.resources.settings_cached_previews_thumbnails_temporary
 import com.drdisagree.teledrive.resources.settings_change_passphrase
@@ -797,9 +798,12 @@ private fun StorageSection(
                 subtitle = stringResource(
                     Res.string.settings_cache_current_size,
                     Formatters.bytes(state.cacheStats.totalBytes)
-                ) + if (state.cacheStats.tdlibBytes > 0) {
-                    " · Telegram " + Formatters.bytes(state.cacheStats.tdlibBytes)
-                } else "",
+                ) + "\n" + stringResource(
+                    Res.string.settings_cache_breakdown,
+                    Formatters.bytes(state.cacheStats.tdlibBytes),
+                    Formatters.bytes(state.cacheStats.previewBytes + state.cacheStats.streamBytes),
+                    Formatters.bytes(state.cacheStats.tempBytes)
+                ),
                 onClick = onClearCache
             )
         }

@@ -1166,7 +1166,8 @@ class TdLibTelegramClient(
 
     override suspend fun trimDownloadedFiles(maxBytes: Long, keepRecentSeconds: Int) {
         if (client == null) return
-        send(TdApi.OptimizeStorage(maxBytes, 365 * 24 * 3600, 1_000_000, keepRecentSeconds, null, null, null, false, 0))
+        val stats = send(TdApi.OptimizeStorage(maxBytes, 365 * 24 * 3600, 1_000_000, keepRecentSeconds, null, null, null, true, 0))
+        SafeLog.w(TAG, "Cache do Telegram: limite ${maxBytes / 1_048_576} MB, apagados ${stats.size / 1_048_576} MB em ${stats.count} ficheiros")
     }
 
     override suspend fun clearDownloadedFiles() {

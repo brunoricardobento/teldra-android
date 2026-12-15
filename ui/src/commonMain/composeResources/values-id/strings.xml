@@ -1121,4 +1121,5 @@
     <plurals name="channels_backup_folders">
         <item quantity="other">%1$d folder tersinkron</item>
     </plurals>
+    <string name="settings_cache_breakdown">Telegram %1$s · pratinjau %2$s · sementara %3$s</string>
 </resources>

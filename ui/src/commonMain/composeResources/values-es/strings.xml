@@ -1120,4 +1120,5 @@
         <item quantity="one">%1$d carpeta sincronizada</item>
         <item quantity="other">%1$d carpetas sincronizadas</item>
     </plurals>
+    <string name="settings_cache_breakdown">Telegram %1$s · vistas previas %2$s · temporales %3$s</string>
 </resources>
