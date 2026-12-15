@@ -18,6 +18,8 @@ object KeyRing {
     const val EXTRA = "keyring"
     private const val DISK: Byte = 1
     private const val OLD: Byte = 2
+    /** Chave própria de um disco do TeleDrive 1.8 (cópia «#drivekey»): o disco passa a escrever «tdk1:». */
+    private const val TDK: Byte = 3
     private const val RECORD = 1 + 8 + 32
 
     @Volatile var repository: WrappedKeyRepository? = null
@@ -59,6 +61,7 @@ object KeyRing {
         add(content())
         val e = entries()
         e.filter { it.type == DISK }.forEach { add(it.key) }
+        e.filter { it.type == TDK }.forEach { add(it.key) }
         e.filter { it.type == OLD }.forEach { add(it.key) }
         return out
     }
@@ -70,6 +73,32 @@ object KeyRing {
     fun primary(): ByteArray? = content() ?: all().firstOrNull()
 
     fun diskKey(chatId: Long): ByteArray? = entries().firstOrNull { it.type == DISK && it.chatId == chatId }?.key
+
+    /** A chave do TeleDrive 1.8 própria deste disco, se foi restaurada de uma cópia «#drivekey». */
+    fun teleDriveDiskKey(chatId: Long?): ByteArray? =
+        chatId?.let { c -> entries().firstOrNull { it.type == TDK && it.chatId == c }?.key }
+
+    /**
+     * Guarda a chave de disco do TeleDrive 1.8 para [chatId] (como o PC, cifra.json «tdk»).
+     * Se o disco já tiver uma diferente, esta fica só para ler.
+     */
+    @Synchronized
+    fun setTeleDriveDiskKey(chatId: Long, key: ByteArray) {
+        require(key.size == 32)
+        val list = entries().toMutableList()
+        val current = list.firstOrNull { it.type == TDK && it.chatId == chatId }
+        if (current != null) {
+            if (!current.key.contentEquals(key)) addOld(key)
+            return
+        }
+        list.removeAll { it.type == OLD && it.key.contentEquals(key) }
+        list += Entry(TDK, chatId, key)
+        save(list)
+        bySalt.clear()
+    }
+
+    /** A chave com que os corpos de um disco são cifrados: a do TeleDrive 1.8 do disco, senão a TeleDrive. */
+    fun bodyKeyFor(chatId: Long?, fallback: () -> ByteArray): ByteArray = teleDriveDiskKey(chatId) ?: fallback()
 
     /** Discos com Chave Teldra neste aparelho. */
     fun disksWithKey(): Set<Long> = entries().filter { it.type == DISK }.map { it.chatId }.toSet()

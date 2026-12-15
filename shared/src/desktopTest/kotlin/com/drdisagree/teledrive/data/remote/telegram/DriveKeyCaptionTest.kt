@@ -55,8 +55,22 @@ class DriveKeyCaptionTest {
     }
 
     @Test
-    fun `new captions are never tdk1`() {
+    fun `old keys never make captions tdk1`() {
         KeyRing.addOld(driveKey)
-        assertTrue(codec.encode(manifest, encrypt = true).startsWith("tde1:"))
+        assertTrue(codec.encode(manifest, encrypt = true, chatId = 7).startsWith("tde1:"))
+    }
+
+    @Test
+    fun `a disk restored from a drivekey copy writes tdk1 with that key`() {
+        KeyRing.setTeleDriveDiskKey(7, driveKey)
+        val caption = codec.encode(manifest, encrypt = true, chatId = 7)
+        assertTrue(caption.startsWith("tdk1:"))
+        val sealed = Base64.decode(caption.removePrefix("tdk1:"))
+        StreamCrypto().decryptBytes(driveKey, sealed) // abre com a chave do disco
+        assertEquals("a.mp4", codec.decode(caption)?.name)
+        assertTrue(codec.encode(manifest, encrypt = true, chatId = 8).startsWith("tde1:"))
+        assertTrue(codec.encode(manifest, encrypt = false, chatId = 7).startsWith("td1:"))
+        assertTrue(KeyRing.bodyKeyFor(7) { shared }.contentEquals(driveKey))
+        assertTrue(KeyRing.bodyKeyFor(8) { shared }.contentEquals(shared))
     }
 }

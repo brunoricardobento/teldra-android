@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.core.transfer
 
+import com.drdisagree.teledrive.core.crypto.KeyRing
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
@@ -37,7 +38,7 @@ class ApkIconUploader(
         var stagingIconFile: File? = null
 
         if (encrypt) {
-            val key = runCatching { wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT) }.getOrNull()
+            val key = runCatching { KeyRing.bodyKeyFor(chatId) { wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT) } }.getOrNull()
                 ?: return null
             val rawIconBytes = runCatching { File(rawIconPath).readBytes() }.getOrNull()
                 ?: return null

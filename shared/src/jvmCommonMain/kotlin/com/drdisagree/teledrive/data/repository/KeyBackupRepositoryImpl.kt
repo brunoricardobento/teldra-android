@@ -87,9 +87,9 @@ class KeyBackupRepositoryImpl(
                 val key = keyBackupCodec.decode(blob, phrase) ?: continue
                 val teldra = doc.fileName.equals(TELDRA_FILE, ignoreCase = true) || doc.caption.startsWith(TELDRA_MARKER)
                 if (isTeleDriveDriveKey(doc, blob)) {
-                    // Chave própria de um disco do TeleDrive 1.8: serve só para ler (nunca
-                    // passa a ser a chave partilhada nem a chave com que este disco cifra).
-                    KeyRing.addOld(key)
+                    // Chave própria de um disco do TeleDrive 1.8: nunca passa a ser a chave
+                    // partilhada; este disco passa a escrever «tdk1:» com ela, como o PC.
+                    KeyRing.setTeleDriveDiskKey(chat, key)
                 } else {
                     KeyRing.learn(key, teleDrive = !teldra, chatId = chat)
                 }

@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.core.transfer
 
+import com.drdisagree.teledrive.core.crypto.KeyRing
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
@@ -68,7 +69,7 @@ class PartUploader(
             try {
                 if (encrypt) emit(PartUploadEvent.Sealing(index))
                 withContext(dispatchers.io) {
-                    writePart(source, plainOffset, plainSize, scratch, encrypt, hasher)
+                    writePart(source, plainOffset, plainSize, scratch, encrypt, hasher, chatId)
                 }
                 if (encrypt) emit(PartUploadEvent.PartDone(index, partCount))
 
@@ -97,7 +98,7 @@ class PartUploader(
                     localPath = scratch.absolutePath,
                     fileName = partName,
                     mimeType = if (encrypt) OCTET_STREAM else entity.mimeType,
-                    caption = manifestCodec.encode(partManifest, encrypt),
+                    caption = manifestCodec.encode(partManifest, encrypt, chatId),
                     thumbnailPath = if (index == 0) thumbnailPath else null
                 ).collect { event ->
                     when (event) {
@@ -158,7 +159,8 @@ class PartUploader(
         plainSize: Long,
         target: File,
         encrypt: Boolean,
-        hasher: HashAccumulator?
+        hasher: HashAccumulator?,
+        chatId: Long
     ) {
         target.parentFile?.mkdirs()
         source.inputStream().use { input ->
@@ -167,7 +169,7 @@ class PartUploader(
             val hashed = hasher?.wrap(ranged) ?: ranged
             target.outputStream().buffered().use { output ->
                 if (encrypt) {
-                    val key = wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT)
+                    val key = KeyRing.bodyKeyFor(chatId) { wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT) }
                     streamCrypto.encryptStream(key, hashed, output)
                 } else {
                     hashed.copyTo(output)

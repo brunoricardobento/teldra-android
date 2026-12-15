@@ -23,13 +23,22 @@ class ManifestCodec(
         encodeDefaults = false
     }
 
-    fun encode(manifest: RemoteFileManifest, encrypt: Boolean): String {
+    /**
+     * [chatId]: o disco onde a legenda fica. Num disco com chave do TeleDrive 1.8 (restaurada de
+     * «#drivekey») a legenda sai em «tdk1:» com essa chave, como no PC e no TeleDrive 1.8.
+     */
+    fun encode(manifest: RemoteFileManifest, encrypt: Boolean, chatId: Long? = null): String {
         val fields = json.encodeToJsonElement(RemoteFileManifest.serializer(), manifest).jsonObject
         val payload = json.encodeToString(
             JsonObject.serializer(),
             ExtraFields.appendTo(fields, manifest.extra)
         )
-        return if (encrypt) {
+        val driveKey = if (encrypt) KeyRing.teleDriveDiskKey(chatId) else null
+        return if (driveKey != null) {
+            PREFIX_DRIVE_KEY + Base64.encode(
+                streamCrypto.encryptBytes(driveKey, payload.toByteArray(Charsets.UTF_8))
+            )
+        } else if (encrypt) {
             val key = wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT)
             PREFIX_ENCRYPTED + Base64.encode(
                 streamCrypto.encryptBytes(key, payload.toByteArray(Charsets.UTF_8))
@@ -73,7 +82,7 @@ class ManifestCodec(
     companion object {
         private const val PREFIX_PLAIN = "td1:"
         private const val PREFIX_ENCRYPTED = "tde1:"
-        /** TeleDrive 1.8: legenda selada com a chave própria do disco (só se lê, nunca se escreve). */
+        /** TeleDrive 1.8: legenda selada com a chave própria do disco. */
         private const val PREFIX_DRIVE_KEY = "tdk1:"
     }
 }

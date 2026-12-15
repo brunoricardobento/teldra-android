@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.core.transfer
 
+import com.drdisagree.teledrive.core.crypto.KeyRing
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
 import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
@@ -172,7 +173,7 @@ class TransferExecutor(
             durationMs = entity.durationMs,
             iconFileId = iconFileId
         )
-        val caption = manifestCodec.encode(manifest, encrypt)
+        val caption = manifestCodec.encode(manifest, encrypt, chatId)
 
         fileDao.setBackupState(entity.id, BackupState.UPLOADING)
 
@@ -194,7 +195,7 @@ class TransferExecutor(
         var stagingFile: File? = null
         val (uploadPath, uploadName) = if (encrypt) {
             val staging = File(stagingDir(), "${entity.id}.tde")
-            val key = wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT)
+            val key = KeyRing.bodyKeyFor(chatId) { wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT) }
             sourceFile.inputStream().use { input ->
                 staging.outputStream().buffered().use { output ->
                     streamCrypto.encryptStream(key, input, output)
