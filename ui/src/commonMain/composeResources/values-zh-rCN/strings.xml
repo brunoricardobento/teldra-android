@@ -909,6 +909,11 @@
     <string name="about_update_later">稍后</string>
     <string name="about_update_ready">版本 %1$s 可供下载</string>
     <string name="about_update_title">更新到 %1$s</string>
+    <string name="update_whats_new">新功能</string>
+    <string name="update_install_now">立即更新</string>
+    <string name="update_skip_version">跳过此版本</string>
+    <string name="update_downloading">正在下载… %1$d%</string>
+    <string name="update_failed">无法下载更新。正在打开版本页面。</string>
     <string name="about_version">版本 %1$s</string>
 
     <!-- Snackbar messages -->

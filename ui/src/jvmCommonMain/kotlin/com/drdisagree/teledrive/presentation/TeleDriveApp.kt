@@ -239,7 +239,8 @@ fun TeleDriveApp(
                         viewModel.dismissUpdate()
                         urlOpener.open(release.pageUrl)
                     },
-                    onDismiss = viewModel::dismissUpdate
+                    onDismiss = viewModel::dismissUpdate,
+                    onSkip = viewModel::skipUpdate
                 )
             }
         }

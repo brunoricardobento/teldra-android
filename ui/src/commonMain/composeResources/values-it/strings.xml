@@ -926,6 +926,11 @@
     <string name="about_update_later">Più tardi</string>
     <string name="about_update_ready">La versione %1$s è pronta per il download</string>
     <string name="about_update_title">Aggiorna alla versione %1$s</string>
+    <string name="update_whats_new">Novità</string>
+    <string name="update_install_now">Aggiorna ora</string>
+    <string name="update_skip_version">Ignora questa versione</string>
+    <string name="update_downloading">Download in corso… %1$d%</string>
+    <string name="update_failed">Impossibile scaricare l\'aggiornamento. Apro la pagina della versione.</string>
     <string name="about_version">Versione %1$s</string>
 
     <!-- Snackbar messages -->

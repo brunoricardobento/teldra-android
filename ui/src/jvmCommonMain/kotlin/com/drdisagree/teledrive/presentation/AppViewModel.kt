@@ -170,15 +170,13 @@ class AppViewModel(
     }
 
     /**
-     * Runs at most once a day whatever the notification setting says;
-     * [force] is for the notification tap, which asks for the answer now.
+     * Teldra: pergunta em cada arranque da app, como o Teldra PC (uma vez por arranque, sem
+     * limite diário); [force] é o toque na notificação, que também mostra uma versão ignorada.
      */
     fun checkForUpdate(force: Boolean = false) {
         viewModelScope.launch {
             val prefs = settingsRepository.preferences.first()
             if (!prefs.onboardingComplete) return@launch
-            val elapsed = System.currentTimeMillis() - prefs.lastUpdateCheckAt
-            if (!force && elapsed < UPDATE_CHECK_INTERVAL_MS) return@launch
 
             settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
             val release = updateChecker.newerRelease()
@@ -210,11 +208,15 @@ class AppViewModel(
         _pendingUpdate.value = null
     }
 
+    /** «Ignorar esta versão»: não volta a perguntar por ela (uma versão mais nova pergunta). */
+    fun skipUpdate() {
+        val version = _pendingUpdate.value?.version ?: return
+        _pendingUpdate.value = null
+        viewModelScope.launch { settingsRepository.update { it.copy(skippedUpdateVersion = version) } }
+    }
+
     fun dismissDamagedUploads() = damagedUploads.dismiss()
 
     fun unlock() = appLockManager.unlock()
 
-    private companion object {
-        const val UPDATE_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
-    }
 }

@@ -928,6 +928,11 @@
     <string name="about_update_later">Later</string>
     <string name="about_update_ready">Version %1$s is ready to download</string>
     <string name="about_update_title">Update to %1$s</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_install_now">Update now</string>
+    <string name="update_skip_version">Skip this version</string>
+    <string name="update_downloading">Downloading… %1$d%</string>
+    <string name="update_failed">Could not download the update. Opening the release page.</string>
     <string name="about_version">Version %1$s</string>
 
     <!-- Snackbar messages -->

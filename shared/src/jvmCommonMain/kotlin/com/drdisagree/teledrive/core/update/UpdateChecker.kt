@@ -39,13 +39,17 @@ class UpdateChecker(
 
         val installer = installerAsset?.let { wanted ->
             release.assets.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
+                ?: release.assets.firstOrNull { ANDROID_APK.matches(it.name) }
                 ?: return@withContext null   // release só do PC: nada para este aparelho
         }
 
         AppRelease(
             version = latest,
             notes = release.body.orEmpty().trim(),
-            pageUrl = installer?.downloadUrl ?: release.pageUrl
+            pageUrl = installer?.downloadUrl ?: release.pageUrl,
+            apkUrl = installer?.downloadUrl,
+            apkSize = installer?.size ?: 0,
+            apkSha256 = installer?.digest?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase()
         )
     }
 
@@ -89,5 +93,7 @@ class UpdateChecker(
             "https://api.github.com/repos/brunoricardobento/Teldra/releases/latest"
         const val USER_AGENT = "Teldra"
         const val TIMEOUT_MS = 15_000
+        /** Também aceita o nome com a versão, ex.: «Teldra-3.11.0-arm64-v8a.apk». */
+        val ANDROID_APK = Regex("""Teldra-[0-9][0-9.]*-arm64-v8a\.apk""", RegexOption.IGNORE_CASE)
     }
 }

@@ -16,5 +16,8 @@ internal data class GitHubRelease(
 @Serializable
 internal data class GitHubAsset(
     val name: String,
-    @SerialName("browser_download_url") val downloadUrl: String
+    @SerialName("browser_download_url") val downloadUrl: String,
+    val size: Long = 0,
+    /** «sha256:<hex>», que o GitHub calcula para cada anexo. */
+    val digest: String? = null
 )

@@ -925,6 +925,11 @@
     <string name="about_update_later">Depois</string>
     <string name="about_update_ready">A versão %1$s está pronta para transferência</string>
     <string name="about_update_title">Atualizar para %1$s</string>
+    <string name="update_whats_new">Novidades</string>
+    <string name="update_install_now">Atualizar agora</string>
+    <string name="update_skip_version">Ignorar esta versão</string>
+    <string name="update_downloading">A transferir… %1$d%</string>
+    <string name="update_failed">Não consegui transferir a atualização. Vou abrir a página da versão.</string>
     <string name="about_version">Versão %1$s</string>
 
     <!-- Snackbar messages -->

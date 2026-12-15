@@ -951,6 +951,11 @@
     <string name="about_update_later">Позже</string>
     <string name="about_update_ready">Версия %1$s готова к скачиванию</string>
     <string name="about_update_title">Обновление до %1$s</string>
+    <string name="update_whats_new">Что нового</string>
+    <string name="update_install_now">Обновить сейчас</string>
+    <string name="update_skip_version">Пропустить эту версию</string>
+    <string name="update_downloading">Загрузка… %1$d%</string>
+    <string name="update_failed">Не удалось загрузить обновление. Открываю страницу выпуска.</string>
     <string name="about_version">Версия %1$s</string>
 
     <!-- Snackbar messages -->

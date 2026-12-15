@@ -921,6 +921,11 @@
     <string name="about_update_later">Nanti saja</string>
     <string name="about_update_ready">Versi %1$s siap diunduh</string>
     <string name="about_update_title">Perbarui ke %1$s</string>
+    <string name="update_whats_new">Yang baru</string>
+    <string name="update_install_now">Perbarui sekarang</string>
+    <string name="update_skip_version">Lewati versi ini</string>
+    <string name="update_downloading">Mengunduh… %1$d%</string>
+    <string name="update_failed">Gagal mengunduh pembaruan. Membuka halaman rilis.</string>
     <string name="about_version">Versi %1$s</string>
 
     <!-- Snackbar messages -->
