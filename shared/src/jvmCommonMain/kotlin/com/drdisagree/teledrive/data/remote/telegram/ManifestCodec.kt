@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.data.remote.telegram
 
+import com.drdisagree.teledrive.core.crypto.KeyRing
 import kotlin.io.encoding.Base64
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
@@ -42,12 +43,12 @@ class ManifestCodec(
         when {
             caption.startsWith(PREFIX_PLAIN) -> parse(caption.removePrefix(PREFIX_PLAIN))
 
-            caption.startsWith(PREFIX_ENCRYPTED) -> {
-                val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary() ?: return null
-                val plaintext = streamCrypto.decryptBytes(
-                    key,
-                    Base64.decode(caption.removePrefix(PREFIX_ENCRYPTED))
-                )
+            caption.startsWith(PREFIX_ENCRYPTED) || caption.startsWith(PREFIX_DRIVE_KEY) -> {
+                // «tdk1:» (TeleDrive 1.8) é o mesmo selo com a chave própria do disco:
+                // experimenta-se a TeleDrive primeiro e depois as outras chaves do chaveiro.
+                val sealed = Base64.decode(caption.substringAfter(':'))
+                val first = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: KeyRing.primary() ?: return null
+                val plaintext = KeyRing.withKeys(first, null) { streamCrypto.decryptBytes(it, sealed) }
                 parse(String(plaintext, Charsets.UTF_8))
             }
 
@@ -62,7 +63,8 @@ class ManifestCodec(
         )
     }
 
-    fun isEncryptedManifest(caption: String): Boolean = caption.startsWith(PREFIX_ENCRYPTED)
+    fun isEncryptedManifest(caption: String): Boolean =
+        caption.startsWith(PREFIX_ENCRYPTED) || caption.startsWith(PREFIX_DRIVE_KEY)
 
     /** Cifrada e nenhuma chave deste aparelho a abre (TeleDrive, Teldra do disco, antigas). */
     fun isLocked(caption: String): Boolean =
@@ -71,5 +73,7 @@ class ManifestCodec(
     companion object {
         private const val PREFIX_PLAIN = "td1:"
         private const val PREFIX_ENCRYPTED = "tde1:"
+        /** TeleDrive 1.8: legenda selada com a chave própria do disco (só se lê, nunca se escreve). */
+        private const val PREFIX_DRIVE_KEY = "tdk1:"
     }
 }

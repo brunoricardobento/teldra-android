@@ -1,0 +1,62 @@
+package com.drdisagree.teledrive.data.remote.telegram
+
+import com.drdisagree.teledrive.core.crypto.CryptoKeys
+import com.drdisagree.teledrive.core.crypto.KeyRing
+import com.drdisagree.teledrive.core.crypto.StreamCrypto
+import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
+import kotlin.io.encoding.Base64
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Legendas «tdk1:» do TeleDrive 1.8 (chave própria do disco): ler, nunca escrever. */
+class DriveKeyCaptionTest {
+
+    private val shared = ByteArray(32) { 1 }
+    private val driveKey = ByteArray(32) { 9 }
+    private val store = HashMap<String, ByteArray>().apply { put(CryptoKeys.CONTENT, shared) }
+    private val keys = object : WrappedKeyRepository {
+        override fun getOrCreate(name: String, sizeBytes: Int) = store.getOrPut(name) { ByteArray(sizeBytes) }
+        override fun wasRecreated(name: String) = false
+        override fun get(name: String) = store[name]
+        override fun exists(name: String) = name in store
+        override fun store(name: String, key: ByteArray) { store[name] = key }
+    }
+    private val codec = ManifestCodec(StreamCrypto(), keys).also { KeyRing.repository = keys }
+
+    @After fun tearDown() { KeyRing.repository = null }
+
+    private val manifest = RemoteFileManifest(
+        fileId = "f1", name = "a.mp4", folderPath = "/", mimeType = "video/mp4",
+        sizeBytes = 10, encrypted = true, createdAt = 1, modifiedAt = 2
+    )
+
+    private fun tdk1(key: ByteArray): String {
+        val plain = codec.encode(manifest, encrypt = false).removePrefix("td1:")
+        return "tdk1:" + Base64.encode(StreamCrypto().encryptBytes(key, plain.toByteArray()))
+    }
+
+    @Test
+    fun `tdk1 opens once the drive key is in the key ring`() {
+        val caption = tdk1(driveKey)
+        assertTrue(codec.isEncryptedManifest(caption))
+        assertTrue(codec.isLocked(caption))
+        KeyRing.addOld(driveKey)
+        assertEquals("a.mp4", codec.decode(caption)?.name)
+        assertFalse(codec.isLocked(caption))
+    }
+
+    @Test
+    fun `tdk1 with an unknown key stays locked`() {
+        assertNull(codec.decode(tdk1(ByteArray(32) { 5 })))
+    }
+
+    @Test
+    fun `new captions are never tdk1`() {
+        KeyRing.addOld(driveKey)
+        assertTrue(codec.encode(manifest, encrypt = true).startsWith("tde1:"))
+    }
+}

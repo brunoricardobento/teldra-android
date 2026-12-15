@@ -86,7 +86,13 @@ class KeyBackupRepositoryImpl(
             for ((chat, doc, blob) in blobs.sortedByDescending { it.second.messageId }) {
                 val key = keyBackupCodec.decode(blob, phrase) ?: continue
                 val teldra = doc.fileName.equals(TELDRA_FILE, ignoreCase = true) || doc.caption.startsWith(TELDRA_MARKER)
-                KeyRing.learn(key, teleDrive = !teldra, chatId = chat)
+                if (isTeleDriveDriveKey(doc, blob)) {
+                    // Chave própria de um disco do TeleDrive 1.8: serve só para ler (nunca
+                    // passa a ser a chave partilhada nem a chave com que este disco cifra).
+                    KeyRing.addOld(key)
+                } else {
+                    KeyRing.learn(key, teleDrive = !teldra, chatId = chat)
+                }
                 opened++
             }
             if (opened > 0 || index >= MAX_VARIANTS) break
@@ -162,8 +168,8 @@ class KeyBackupRepositoryImpl(
         while (pages++ < MAX_PAGES) {
             val page = telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
             page.documents.firstOrNull {
-                it.fileName == KeyBackupCodec.BACKUP_FILE_NAME ||
-                        it.caption.startsWith(BACKUP_MARKER)
+                (it.fileName == KeyBackupCodec.BACKUP_FILE_NAME ||
+                        it.caption.startsWith(BACKUP_MARKER)) && !it.caption.contains(DRIVE_KEY_MARKER)
             }?.let { return it }
             if (page.nextFromMessageId == 0L) return null
             fromMessageId = page.nextFromMessageId
@@ -191,7 +197,12 @@ class KeyBackupRepositoryImpl(
         AppResult.Failure(AppError.KeyUnreadable)
     }
 
+    /** Cópia «#drivekey» do TeleDrive 1.8 (legenda) ou TDKB v2 com âmbito de disco. */
+    private fun isTeleDriveDriveKey(doc: RemoteDocument, blob: ByteArray): Boolean =
+        doc.caption.contains(DRIVE_KEY_MARKER) || keyBackupCodec.isDriveKey(blob)
+
     companion object {
+        private const val DRIVE_KEY_MARKER = "#drivekey"
         private const val BACKUP_MARKER = "#teledrive-keybackup"
         private const val TELDRA_MARKER = "#teldra-keybackup"
         private const val TELDRA_FILE = "teldra.keybackup"

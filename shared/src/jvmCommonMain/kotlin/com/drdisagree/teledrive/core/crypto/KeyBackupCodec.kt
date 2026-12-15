@@ -5,7 +5,8 @@ import java.nio.charset.StandardCharsets
 
 /**
  * Layout: MAGIC(4) VERSION(1) iterations(4) salt(16) hintLength(2) hint(utf-8), then the AES-GCM
- * blob. The hint is plaintext, so the UI must warn against putting the passphrase in it.
+ * blob. Version 2 (TeleDrive 1.8) adds a scope byte after VERSION: 0 = shared key, 1 = a
+ * drive's own key. Both versions are read; this app still writes version 1. The hint is plaintext, so the UI must warn against putting the passphrase in it.
  */
 class KeyBackupCodec(
     private val passphraseKdf: PassphraseKdf,
@@ -35,7 +36,8 @@ class KeyBackupCodec(
         val hintLength = buffer.short.toInt()
         val hintBytes = ByteArray(hintLength).also(buffer::get)
         KeyBackupInfo(
-            hint = String(hintBytes, StandardCharsets.UTF_8).takeIf { it.isNotEmpty() }
+            hint = String(hintBytes, StandardCharsets.UTF_8).takeIf { it.isNotEmpty() },
+            driveKey = isDriveKey(blob)
         )
     }.getOrNull()
 
@@ -44,7 +46,7 @@ class KeyBackupCodec(
         val buffer = ByteBuffer.wrap(blob)
         val magic = ByteArray(MAGIC.size).also(buffer::get)
         require(magic.contentEquals(MAGIC)) { "Not a key backup" }
-        require(buffer.get() == VERSION) { "Unsupported version" }
+        readScope(buffer)
         val iterations = buffer.int
         require(iterations in 10_000..10_000_000) { "Implausible iteration count" }
         val salt = ByteArray(SALT_LENGTH).also(buffer::get)
@@ -60,13 +62,30 @@ class KeyBackupCodec(
         val buffer = ByteBuffer.wrap(blob)
         val magic = ByteArray(MAGIC.size).also(buffer::get)
         require(magic.contentEquals(MAGIC)) { "Not a key backup" }
-        require(buffer.get() == VERSION) { "Unsupported version" }
+        readScope(buffer)
         buffer.int
         buffer.position(buffer.position() + SALT_LENGTH)
         return buffer
     }
 
+    /** Cópia da chave própria de um disco (TDKB v2 com âmbito 1), não da chave partilhada. */
+    fun isDriveKey(blob: ByteArray): Boolean = runCatching {
+        val buffer = ByteBuffer.wrap(blob)
+        val magic = ByteArray(MAGIC.size).also(buffer::get)
+        magic.contentEquals(MAGIC) && readScope(buffer) == SCOPE_DRIVE
+    }.getOrDefault(false)
+
+    /** Lê a versão (e, na 2, o âmbito); devolve o âmbito. */
+    private fun readScope(buffer: ByteBuffer): Byte = when (buffer.get()) {
+        VERSION -> SCOPE_SHARED
+        VERSION_SCOPED -> buffer.get().also { require(it == SCOPE_SHARED || it == SCOPE_DRIVE) { "Unknown scope" } }
+        else -> throw IllegalArgumentException("Unsupported version")
+    }
+
     companion object {
+        private const val VERSION_SCOPED: Byte = 2
+        private const val SCOPE_SHARED: Byte = 0
+        private const val SCOPE_DRIVE: Byte = 1
         private val MAGIC = byteArrayOf(0x54, 0x44, 0x4B, 0x42) // "TDKB"
         private const val VERSION: Byte = 1
         private const val SALT_LENGTH = 16
