@@ -1100,8 +1100,8 @@
     <string name="rebuild_index_title">Reconstruindo o índice…</string>
     <string name="rebuild_index_subtitle">Todos os arquivos estão no Telegram. As listas vão sendo preenchidas durante a leitura.</string>
     <plurals name="rebuild_index_count">
-        <item quantity="one">%d arquivo encontrado</item>
-        <item quantity="other">%d arquivos encontrados</item>
+        <item quantity="one">%1$d arquivo encontrado</item>
+        <item quantity="other">%1$d arquivos encontrados</item>
     </plurals>
     <plurals name="locked_files_title">
         <item quantity="one">%1$d arquivo com outra chave</item>
@@ -1115,4 +1115,9 @@
     <string name="settings_share_debug_log_subtitle">Enviar o registro de depuração para anexar a um relato de erro</string>
     <string name="parts_incomplete_open">Envio incompleto: faltam partes no Telegram. Envie o arquivo de novo.</string>
     <string name="parts_incomplete_badge_hint">Envio incompleto: faltam partes no Telegram</string>
+    <string name="channels_opens_first_use">abre no primeiro uso</string>
+    <plurals name="channels_backup_folders">
+        <item quantity="one">%1$d pasta sincronizada</item>
+        <item quantity="other">%1$d pastas sincronizadas</item>
+    </plurals>
 </resources>

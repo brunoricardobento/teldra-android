@@ -1140,11 +1140,18 @@
         <item quantity="other">%1$d файла с другим ключом</item>
     </plurals>
     <plurals name="rebuild_index_count">
-        <item quantity="one">Найден %d файл</item>
-        <item quantity="few">Найдено %d файла</item>
-        <item quantity="many">Найдено %d файлов</item>
-        <item quantity="other">Найдено %d файла</item>
+        <item quantity="one">Найден %1$d файл</item>
+        <item quantity="few">Найдено %1$d файла</item>
+        <item quantity="many">Найдено %1$d файлов</item>
+        <item quantity="other">Найдено %1$d файла</item>
     </plurals>
     <string name="parts_incomplete_open">Загрузка не завершена: в Telegram не хватает частей. Загрузите файл заново.</string>
     <string name="parts_incomplete_badge_hint">Загрузка не завершена: в Telegram не хватает частей</string>
+    <string name="channels_opens_first_use">откроется при первом использовании</string>
+    <plurals name="channels_backup_folders">
+        <item quantity="one">%1$d синхронизируемая папка</item>
+        <item quantity="few">%1$d синхронизируемые папки</item>
+        <item quantity="many">%1$d синхронизируемых папок</item>
+        <item quantity="other">%1$d синхронизируемой папки</item>
+    </plurals>
 </resources>

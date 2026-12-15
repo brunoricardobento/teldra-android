@@ -1070,8 +1070,8 @@
     <string name="rebuild_index_title">正在重建索引…</string>
     <string name="rebuild_index_subtitle">所有文件都安全保存在 Telegram 中。列表会随读取进度逐步显示。</string>
     <plurals name="rebuild_index_count">
-        <item quantity="one">已找到 %d 个文件</item>
-        <item quantity="other">已找到 %d 个文件</item>
+        <item quantity="one">已找到 %1$d 个文件</item>
+        <item quantity="other">已找到 %1$d 个文件</item>
     </plurals>
     <plurals name="locked_files_title">
         <item quantity="one">%1$d 个文件使用其他密钥</item>
@@ -1101,4 +1101,8 @@
     <string name="teldra_type_documents">文档</string>
     <string name="parts_incomplete_open">上传不完整：Telegram 上缺少部分分片。请重新上传该文件。</string>
     <string name="parts_incomplete_badge_hint">上传不完整：Telegram 上缺少部分分片</string>
+    <string name="channels_opens_first_use">首次使用时打开</string>
+    <plurals name="channels_backup_folders">
+        <item quantity="other">%1$d 个同步文件夹</item>
+    </plurals>
 </resources>

@@ -107,6 +107,9 @@ import com.drdisagree.teledrive.resources.channels_drive_name
 import com.drdisagree.teledrive.resources.channels_encrypted_files
 import com.drdisagree.teledrive.resources.channels_look_drives
 import com.drdisagree.teledrive.resources.channels_new_drive
+import com.drdisagree.teledrive.resources.channels_opens_first_use
+import com.drdisagree.teledrive.resources.channels_backup_folders
+import com.drdisagree.teledrive.resources.file_count
 import com.drdisagree.teledrive.resources.channels_no_drives_yet
 import com.drdisagree.teledrive.resources.channels_open_drive
 import com.drdisagree.teledrive.resources.channels_rename_drive
@@ -245,6 +248,9 @@ fun ChannelsScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showCreate = true },
+                modifier = Modifier.padding(
+                    bottom = com.drdisagree.teledrive.presentation.components.rebuildBarInset()
+                ),
                 icon = {
                     Icon(
                         Icons.Filled.Add,
@@ -424,29 +430,39 @@ private fun ChannelRow(
     }
 }
 
-private fun channelSubtitle(channel: DriveChannel, encrypted: String?): String = buildString {
+@Composable
+private fun channelSubtitle(channel: DriveChannel, encrypted: String?): String {
     val count = if (channel.isIndexed) channel.fileCount else channel.remoteFileCount
+    val filesText = pluralStringResource(Res.plurals.file_count, count, count)
+    val opensText = stringResource(Res.string.channels_opens_first_use)
+    val activeFolders = channel.activeBackupFolders.size
+    val foldersText = pluralStringResource(Res.plurals.channels_backup_folders, activeFolders, activeFolders)
+    return channelSubtitleText(channel, encrypted, filesText, opensText, activeFolders, foldersText)
+}
+
+private fun channelSubtitleText(
+    channel: DriveChannel,
+    encrypted: String?,
+    filesText: String,
+    opensText: String,
+    activeFolders: Int,
+    foldersText: String,
+): String = buildString {
     if (encrypted != null) {
         append(encrypted)
     } else {
-        append(if (count == 1) "1 file" else "$count files")
+        append(filesText)
         if (channel.isIndexed) {
             append(" · ")
             append(Formatters.bytes(channel.storedBytes))
         } else {
-            append(" · opens on first use")
+            append(" · ")
+            append(opensText)
         }
     }
-    val activeFolders = channel.activeBackupFolders.size
     if (activeFolders > 0) {
         append(" · ")
-        append(
-            if (activeFolders == 1) {
-                "1 backup folder"
-            } else {
-                "$activeFolders backup folders"
-            }
-        )
+        append(foldersText)
     }
 }
 

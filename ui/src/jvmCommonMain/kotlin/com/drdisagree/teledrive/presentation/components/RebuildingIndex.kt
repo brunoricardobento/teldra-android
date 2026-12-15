@@ -45,6 +45,17 @@ fun rememberRebuildingIndex(): Pair<Boolean, Int> {
 }
 
 /**
+ * Altura a deixar livre por baixo dos botões flutuantes enquanto a barra «A reconstruir o
+ * índice…» está no fundo (o botão «Novo disco» ficava tapado).
+ */
+@Composable
+fun rebuildBarInset(): androidx.compose.ui.unit.Dp {
+    val (syncing, _) = rememberRebuildingIndex()
+    val inset by androidx.compose.animation.core.animateDpAsState(if (syncing) 72.dp else 0.dp)
+    return inset
+}
+
+/**
  * Pedido do Bruno: a reconstrução do índice (depois de restaurar a chave, de limpar os
  * dados ou de ligar um disco) era silenciosa e parecia que os ficheiros se tinham
  * perdido. Este cartão diz o que se passa, com barra e quantos ficheiros já entraram.

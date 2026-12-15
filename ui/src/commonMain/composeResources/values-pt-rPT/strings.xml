@@ -176,7 +176,7 @@
     <string name="onboarding_api_hash_short">O hash da API parece muito curto</string>
     <string name="onboarding_api_id">ID da API</string>
     <string name="onboarding_api_id_number">O ID da API deve ser um número</string>
-    <string name="onboarding_choose_api_dev_tools">Escolha &quot;API development tools&quot; e crie um app. Qualquer nome serve.</string>
+    <string name="onboarding_choose_api_dev_tools">Escolha &quot;API development tools&quot; e crie uma app. Qualquer nome serve.</string>
     <string name="onboarding_copy_api_keys">Copie o api_id e o api_hash no Teldra.</string>
     <string name="onboarding_get_api_keys">Obtenha as suas chaves de API</string>
     <string name="onboarding_my_telegram_org">my.telegram.org</string>
@@ -230,7 +230,7 @@
     <string name="onboarding_qr_scan_instead">Escanear de outro dispositivo</string>
     <string name="onboarding_qr_sign_in">Entrar com código QR</string>
     <string name="onboarding_qr_step_1">Abra o Telegram no seu outro dispositivo</string>
-    <string name="onboarding_qr_step_2">Acesse Definições e depois Dispositivos</string>
+    <string name="onboarding_qr_step_2">Aceda às Definições e depois Dispositivos</string>
     <string name="onboarding_qr_step_3">Toque em Ligar Dispositivo Desktop e escaneie este código</string>
     <string name="onboarding_qr_title">Escanear para entrar</string>
     <string name="onboarding_qr_use_phone">Usar número de telefone</string>
@@ -258,7 +258,7 @@
     <string name="onboarding_section_behavior">Comportamento</string>
     <string name="onboarding_section_folders">Pastas</string>
     <string name="onboarding_toggle_auto_backup">Backup automático</string>
-    <string name="onboarding_toggle_camera">Câmera (DCIM)</string>
+    <string name="onboarding_toggle_camera">Câmara (DCIM)</string>
     <string name="onboarding_toggle_movies">Filmes</string>
     <string name="onboarding_toggle_pictures">Imagens</string>
     <string name="onboarding_toggle_wifi_only">Apenas por Wi-Fi</string>
@@ -505,9 +505,9 @@
     <string name="player_track_unsupported">Não suportado neste dispositivo</string>
     <string name="player_codec_unsupported">Este dispositivo não consegue decodificar este vídeo. Baixe-o e reproduza-o noutra app.</string>
     <string name="preview_play_in_another_app">Reproduzir noutra app</string>
-    <string name="preview_no_player_app">Nenhum app neste dispositivo consegue reproduzir isto</string>
+    <string name="preview_no_player_app">Nenhuma app neste dispositivo consegue reproduzir isto</string>
     <string name="preview_stream_failed">Não foi possível iniciar a transmissão</string>
-    <string name="player_exit_full_screen">Sair da ecrã cheia</string>
+    <string name="player_exit_full_screen">Sair do ecrã inteiro</string>
     <string name="player_fewer_controls">Menos controlos</string>
     <string name="player_full_screen">Ecrã cheia</string>
     <string name="player_hide_subtitles">Ocultar legendas</string>
@@ -523,7 +523,7 @@
     <string name="player_scaling">Escala</string>
     <string name="player_skip_back">Voltar 10 segundos</string>
     <string name="player_skip_forward">Avançar 10 segundos</string>
-    <string name="player_show_subtitles">Exibir legendas</string>
+    <string name="player_show_subtitles">Mostrar legendas</string>
     <string name="player_unmute">Ativar som</string>
 
     <!-- Collections -->
@@ -624,7 +624,7 @@
     <string name="settings_section_account_title">Conta</string>
     <string name="settings_section_advanced_subtitle">Transferências, repetições, proxy, registos</string>
     <string name="settings_section_advanced_title">Avançado</string>
-    <string name="settings_section_appearance_subtitle">Tema, grade, layout</string>
+    <string name="settings_section_appearance_subtitle">Idioma, vista</string>
     <string name="settings_section_appearance_title">Aparência</string>
     <string name="settings_section_backup_subtitle">Pastas, agendamento, rede</string>
     <string name="settings_section_backup_title">Backup</string>
@@ -634,7 +634,7 @@
     <string name="settings_section_permissions_title">Permissões</string>
     <string name="settings_section_playback_subtitle">Streaming, áudio em segundo plano</string>
     <string name="settings_section_playback_title">Reprodução</string>
-    <string name="settings_section_security_subtitle">Bloqueio do app, encriptação</string>
+    <string name="settings_section_security_subtitle">Bloqueio da app, encriptação</string>
     <string name="settings_section_security_title">Segurança</string>
     <string name="settings_section_storage_subtitle">Cache, limpeza automática da reciclagem</string>
     <string name="settings_section_storage_title">Armazenamento</string>
@@ -675,7 +675,7 @@
     <string name="settings_group_debugging">Depuração</string>
     <string name="settings_backup_interval">Intervalo de backup</string>
     <string name="settings_folder_unreadable">Essa pasta não pode ser lida diretamente</string>
-    <string name="settings_no_folders_selected">Nenhuma pasta selecionada, portanto o backup de pastas não fará nada. Os envios manuais pela ecrã Ficheiros não são afetados.</string>
+    <string name="settings_no_folders_selected">Nenhuma pasta selecionada, por isso o backup de pastas não fará nada. Os envios manuais pelo ecrã Ficheiros não são afetados.</string>
     <string name="settings_only_charging">Apenas durante o carregamento</string>
     <string name="settings_remove_backup_folder">Remover pasta de backup?</string>
     <string name="settings_skip_files_larger_than">Ignorar ficheiros maiores que</string>
@@ -707,11 +707,11 @@
     <string name="settings_local_copies_files_already">As cópias locais dos ficheiros que já estão guardados em backup no Telegram serão eliminadas deste dispositivo. Elas permanecem no seu canal do Telegram e podem ser transferidas de novo.</string>
 
     <!-- Settings: security -->
-    <string name="settings_app_lock">Bloqueio do app</string>
+    <string name="settings_app_lock">Bloqueio da app</string>
     <string name="settings_auto_lock">Bloquear automaticamente após</string>
     <string name="settings_back_encryption_key">Fazer backup da chave de encriptação</string>
     <string name="settings_block_screenshots">Bloquear capturas de ecrã</string>
-    <string name="settings_block_screenshots_app_lock">Sempre ativo enquanto o Bloqueio do app estiver ativo</string>
+    <string name="settings_block_screenshots_app_lock">Sempre ativo enquanto o Bloqueio da app estiver ativo</string>
     <string name="settings_change_passphrase">Alterar frase de recuperação</string>
     <string name="settings_confirm_removing_lock">Confirme a sua identidade antes de remover o bloqueio</string>
     <string name="settings_encrypt_thumbnails">Encriptar miniaturas</string>
@@ -719,8 +719,8 @@
     <string name="settings_encryption_stays_off">A encriptação fica desativada até que uma frase de recuperação seja definida</string>
     <string name="settings_enter_passphrase_used_backing">Insira a frase de recuperação usada ao fazer o backup da chave.</string>
     <string name="settings_files_sealed_leaving_device">Os ficheiros são lacrados antes de saírem deste dispositivo. Requer uma frase de recuperação.</string>
-    <string name="settings_forgot_show_hint">Esqueceu? Exibir dica</string>
-    <string name="settings_hides_app_screenshots_screen">Oculta o app em capturas e gravações de ecrã e na ecrã de apps recentes</string>
+    <string name="settings_forgot_show_hint">Esqueceu-se? Mostrar dica</string>
+    <string name="settings_hides_app_screenshots_screen">Oculta a app em capturas e gravações de ecrã e no ecrã de apps recentes</string>
     <string name="settings_hint_optional">Dica (opcional)</string>
     <string name="settings_key_backup_stored">O backup da chave fica armazenado no seu canal do Telegram</string>
     <string name="settings_no_key_backup_found">Nenhum backup de chave foi encontrado no seu canal de armazenamento.</string>
@@ -739,7 +739,7 @@
     <string name="settings_set">Definir</string>
     <string name="settings_set_passphrase">Definir frase de recuperação</string>
     <string name="settings_stored_unencrypted_never_put">Armazenado sem encriptação. Nunca insira a frase de recuperação aqui.</string>
-    <string name="settings_turn_off_app_lock">Desativar bloqueio do app</string>
+    <string name="settings_turn_off_app_lock">Desativar bloqueio da app</string>
     <string name="settings_unlock_files_encrypted_earlier">Desbloqueie ficheiros encriptados com uma frase de recuperação anterior, neste ou noutro dispositivo</string>
     <string name="settings_uploads_stay_unencrypted_set">Os envios continuam sem encriptação até definir uma frase de recuperação. Ficheiros já encriptados neste dispositivo ainda podem ser acessados.</string>
     <string name="settings_nothing_to_remove">Nada para remover</string>
@@ -751,24 +751,24 @@
     <string name="settings_liquid_glass_summary">Efeito de vidro na barra de navegação e nas barras superiores.</string>
     <string name="settings_liquid_glass_battery_saver">Desativar na economia de bateria</string>
     <string name="settings_liquid_glass_battery_saver_summary">Usa barras sólidas enquanto a economia de bateria estiver ativa.</string>
-    <string name="settings_gallery_grid_columns">Colunas da grade na galeria</string>
-    <string name="settings_gallery_grid_view">Visualização em grade na galeria</string>
-    <string name="settings_grid_columns">Colunas da grade nos ficheiros</string>
-    <string name="settings_grid_view">Visualização em grade nos ficheiros</string>
+    <string name="settings_gallery_grid_columns">Colunas da grelha na galeria</string>
+    <string name="settings_gallery_grid_view">Visualização em grelha na galeria</string>
+    <string name="settings_grid_columns">Colunas da grelha nos ficheiros</string>
+    <string name="settings_grid_view">Visualização em grelha nos ficheiros</string>
     <string name="settings_hidden_shortcut">Atalho para Ocultos</string>
     <string name="settings_recent_files">Ficheiros recentes</string>
-    <string name="settings_recent_files_subtitle">Exibe os ficheiros adicionados recentemente na ecrã inicial</string>
-    <string name="settings_shows_archived_collection_home">Exibe a coleção de Arquivados na ecrã inicial</string>
-    <string name="settings_shows_hidden_collection_home">Exibe a coleção de Ocultos na ecrã inicial</string>
+    <string name="settings_recent_files_subtitle">Mostra os ficheiros adicionados recentemente no ecrã inicial</string>
+    <string name="settings_shows_archived_collection_home">Mostra a coleção de Arquivados no ecrã inicial</string>
+    <string name="settings_shows_hidden_collection_home">Mostra a coleção de Ocultos no ecrã inicial</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_language">Idioma</string>
-    <string name="settings_app_icon">Ícone do app</string>
+    <string name="settings_app_icon">Ícone da app</string>
     <string name="settings_theme_color">Cor do tema</string>
     <string name="settings_color_style">Estilo de cor</string>
     <string name="settings_color_style_system">Segue as cores do sistema</string>
-    <string name="settings_app_icon_note_android">Alguns launchers removem o atalho da ecrã inicial quando o ícone muda.</string>
+    <string name="settings_app_icon_note_android">Alguns launchers removem o atalho do ecrã inicial quando o ícone muda.</string>
     <string name="settings_app_icon_note_desktop">Muda o ícone da janela e da barra de tarefas enquanto o Teldra está em execução.</string>
-    <string name="language_system">Padrão do sistema</string>
+    <string name="language_system">Predefinição do sistema</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
     <string name="language_portuguese_br">Português (Brasil)</string>
@@ -797,7 +797,7 @@
     <string name="settings_link_previews_subtitle">O Telegram busca o título e a imagem dos links guardados</string>
     <string name="settings_parallel_transfers">Transferências simultâneas</string>
     <string name="settings_proxy">Proxy</string>
-    <string name="settings_proxy_subtitle">Acesse o Telegram onde ele estiver bloqueado</string>
+    <string name="settings_proxy_subtitle">Aceda ao Telegram onde ele estiver bloqueado</string>
     <string name="settings_retry_attempts">Tentativas</string>
     <string name="settings_transfers_wi_fi_only">Transferir apenas por Wi-Fi</string>
     <string name="settings_transfers_wi_fi_only_summary">Aplica-se a envios e transferências iniciados por si</string>
@@ -822,7 +822,7 @@
     <string name="settings_exclusion_remove_message">&quot;%1$s&quot; será incluído nos backups de novo.</string>
     <string name="settings_exclusions">Exclusões</string>
     <string name="settings_files_folders_skipped_backup">Ficheiros e pastas ignorados pelo backup</string>
-    <string name="settings_item_lives_app_cloud">Esse item reside num app ou provedor na nuvem sem caminho de dispositivo. Adicione uma regra de Padrão.</string>
+    <string name="settings_item_lives_app_cloud">Este item está numa app ou provedor na nuvem sem caminho de dispositivo. Adicione uma regra de Padrão.</string>
     <string name="settings_no_exclusions">Nenhuma eliminação</string>
     <string name="settings_remove">Remover</string>
     <string name="settings_remove_exclusion">Remover eliminação?</string>
@@ -867,7 +867,7 @@
 
     <!-- Backup folders -->
     <string name="backup">Backup</string>
-    <string name="backup_folder_camera">Câmera (DCIM)</string>
+    <string name="backup_folder_camera">Câmara (DCIM)</string>
     <string name="backup_folder_documents">Documentos</string>
     <string name="backup_folder_downloads">Transferências</string>
     <string name="backup_folder_movies">Filmes</string>
@@ -884,7 +884,7 @@
     <string name="permission_battery_title">Uso de bateria sem restrições</string>
     <string name="permission_missing_message">O Teldra não pode ler %1$s sem permissão.</string>
     <string name="permission_not_allowed">Não permitido \u00b7 %1$s</string>
-    <string name="permission_notifications_rationale">Exibe o progresso de transferências e backups</string>
+    <string name="permission_notifications_rationale">Mostra o progresso de transferências e backups</string>
     <string name="permission_notifications_title">Notificações</string>
     <string name="permission_photos_rationale">Necessário para fazer backup de fotos</string>
     <string name="permission_photos_title">Fotos</string>
@@ -1100,8 +1100,8 @@
     <string name="rebuild_index_title">A reconstruir o índice…</string>
     <string name="rebuild_index_subtitle">Os ficheiros estão todos no Telegram. As listas vão enchendo à medida que lê.</string>
     <plurals name="rebuild_index_count">
-        <item quantity="one">%d ficheiro encontrado</item>
-        <item quantity="other">%d ficheiros encontrados</item>
+        <item quantity="one">%1$d ficheiro encontrado</item>
+        <item quantity="other">%1$d ficheiros encontrados</item>
     </plurals>
     <plurals name="locked_files_title">
         <item quantity="one">%1$d ficheiro com outra chave</item>
@@ -1115,4 +1115,9 @@
     <string name="settings_share_debug_log_subtitle">Enviar o registo de depuração para juntar a um relatório de erro</string>
     <string name="parts_incomplete_open">Envio incompleto: faltam partes no Telegram. Volta a enviar o ficheiro.</string>
     <string name="parts_incomplete_badge_hint">Envio incompleto: faltam partes no Telegram</string>
+    <string name="channels_opens_first_use">abre na primeira utilização</string>
+    <plurals name="channels_backup_folders">
+        <item quantity="one">%1$d pasta sincronizada</item>
+        <item quantity="other">%1$d pastas sincronizadas</item>
+    </plurals>
 </resources>

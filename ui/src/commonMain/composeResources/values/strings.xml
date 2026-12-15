@@ -1103,8 +1103,8 @@
     <string name="rebuild_index_title">Rebuilding the index…</string>
     <string name="rebuild_index_subtitle">Every file is safe in Telegram. Lists fill up as it reads.</string>
     <plurals name="rebuild_index_count">
-        <item quantity="one">%d file found</item>
-        <item quantity="other">%d files found</item>
+        <item quantity="one">%1$d file found</item>
+        <item quantity="other">%1$d files found</item>
     </plurals>
     <plurals name="locked_files_title">
         <item quantity="one">%1$d file with another key</item>
@@ -1115,4 +1115,9 @@
     <string name="gallery_by_folders">By folders</string>
     <string name="parts_incomplete_open">Upload incomplete: parts are missing on Telegram. Upload the file again.</string>
     <string name="parts_incomplete_badge_hint">Upload incomplete: parts missing on Telegram</string>
+    <string name="channels_opens_first_use">opens on first use</string>
+    <plurals name="channels_backup_folders">
+        <item quantity="one">%1$d synced folder</item>
+        <item quantity="other">%1$d synced folders</item>
+    </plurals>
 </resources>

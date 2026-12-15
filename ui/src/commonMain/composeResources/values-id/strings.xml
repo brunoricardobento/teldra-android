@@ -1113,8 +1113,12 @@
         <item quantity="other">%1$d file dengan kunci lain</item>
     </plurals>
     <plurals name="rebuild_index_count">
-        <item quantity="other">%d file ditemukan</item>
+        <item quantity="other">%1$d file ditemukan</item>
     </plurals>
     <string name="parts_incomplete_open">Unggahan tidak lengkap: ada bagian yang hilang di Telegram. Unggah ulang berkasnya.</string>
     <string name="parts_incomplete_badge_hint">Unggahan tidak lengkap: ada bagian yang hilang di Telegram</string>
+    <string name="channels_opens_first_use">dibuka saat pertama dipakai</string>
+    <plurals name="channels_backup_folders">
+        <item quantity="other">%1$d folder tersinkron</item>
+    </plurals>
 </resources>

@@ -1110,9 +1110,14 @@
         <item quantity="other">%1$d archivos con otra clave</item>
     </plurals>
     <plurals name="rebuild_index_count">
-        <item quantity="one">%d archivo encontrado</item>
-        <item quantity="other">%d archivos encontrados</item>
+        <item quantity="one">%1$d archivo encontrado</item>
+        <item quantity="other">%1$d archivos encontrados</item>
     </plurals>
     <string name="parts_incomplete_open">Envío incompleto: faltan partes en Telegram. Vuelve a subir el archivo.</string>
     <string name="parts_incomplete_badge_hint">Envío incompleto: faltan partes en Telegram</string>
+    <string name="channels_opens_first_use">se abre al usarlo por primera vez</string>
+    <plurals name="channels_backup_folders">
+        <item quantity="one">%1$d carpeta sincronizada</item>
+        <item quantity="other">%1$d carpetas sincronizadas</item>
+    </plurals>
 </resources>
