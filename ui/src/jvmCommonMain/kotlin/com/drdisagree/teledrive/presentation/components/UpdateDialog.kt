@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -32,7 +38,9 @@ import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.about_update_from
 import com.drdisagree.teledrive.resources.about_update_later
 import com.drdisagree.teledrive.resources.about_update_title
+import com.drdisagree.teledrive.resources.update_auto_download
 import com.drdisagree.teledrive.resources.update_downloading
+import com.drdisagree.teledrive.resources.update_ready
 import com.drdisagree.teledrive.resources.update_failed
 import com.drdisagree.teledrive.resources.update_install_now
 import com.drdisagree.teledrive.resources.update_skip_version
@@ -54,14 +62,29 @@ fun UpdateDialog(
     onOpenUrl: (String) -> Unit,
     onDownload: () -> Unit,
     onDismiss: () -> Unit,
-    onSkip: (() -> Unit)? = null
+    onSkip: (() -> Unit)? = null,
+    /** Teldra: caixa «Descarregar atualizações automaticamente» (null = sem caixa). */
+    autoDownload: Boolean? = null,
+    onAutoDownloadChange: (Boolean) -> Unit = {}
 ) {
     val koin = getKoin()
     val installer = remember { koin.getOrNull<UpdateInstaller>() }
     val scope = rememberCoroutineScope()
     var progress by remember { mutableStateOf<Float?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var ready by remember(release.version) { mutableStateOf(installer?.isReady(release) == true) }
     val busy = progress != null
+    val canInstall = installer != null && release.apkUrl != null
+
+    // Descarregar automaticamente: começa logo (ao arrancar a app) e fica à espera do «Atualizar
+    // agora». Nunca instala sozinho.
+    LaunchedEffect(release.version, autoDownload) {
+        if (autoDownload == true && canInstall && !ready && progress == null) {
+            progress = 0f
+            ready = installer!!.download(release) { progress = it }
+            progress = null
+        }
+    }
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -89,6 +112,14 @@ fun UpdateDialog(
                             Spacer(Modifier.height(6.dp))
                             LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                         }
+                        if (ready && !busy) {
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                stringResource(Res.string.update_ready),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         if (failed) {
                             Spacer(Modifier.height(12.dp))
                             Text(
@@ -96,6 +127,24 @@ fun UpdateDialog(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error
                             )
+                        }
+                        if (autoDownload != null && canInstall) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().toggleable(
+                                    value = autoDownload,
+                                    role = Role.Checkbox,
+                                    onValueChange = onAutoDownloadChange
+                                )
+                            ) {
+                                Checkbox(checked = autoDownload, onCheckedChange = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(Res.string.update_auto_download),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
                         }
                         if (release.notes.isNotBlank()) {
                             Spacer(Modifier.height(16.dp))
@@ -119,7 +168,8 @@ fun UpdateDialog(
                 Button(
                     enabled = !busy,
                     onClick = {
-                        if (installer == null || release.apkUrl == null) {
+                        // canInstall garante installer e apkUrl
+                        if (!canInstall || installer == null) {
                             onDownload()
                         } else {
                             failed = false
@@ -127,6 +177,7 @@ fun UpdateDialog(
                             scope.launch {
                                 val ok = installer.install(release) { progress = it }
                                 progress = null
+                                ready = installer.isReady(release)
                                 if (ok) onDismiss() else { failed = true; onDownload() }
                             }
                         }

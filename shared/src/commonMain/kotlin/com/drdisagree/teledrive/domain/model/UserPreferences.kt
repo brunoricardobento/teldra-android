@@ -75,6 +75,8 @@ data class UserPreferences(
     val lastUpdateCheckAt: Long = 0L,
     val notifiedUpdateVersion: String = "",
     val skippedUpdateVersion: String = "",
+    /** Teldra: descarregar e verificar a versão nova ao arrancar (nunca instala sem perguntar). */
+    val autoDownloadUpdates: Boolean = false,
 
     val proxyEnabled: Boolean = false,
     val activeProxyId: String = ""

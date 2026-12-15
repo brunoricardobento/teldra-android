@@ -928,6 +928,9 @@
     <string name="about_update_later">Later</string>
     <string name="about_update_ready">Version %1$s is ready to download</string>
     <string name="about_update_title">Update to %1$s</string>
+    <string name="update_auto_download">Download updates automatically</string>
+    <string name="update_auto_download_summary">When Teldra opens, the new version is downloaded and verified in the background. Installing always asks first.</string>
+    <string name="update_ready">Downloaded and verified. Ready to install.</string>
     <string name="update_whats_new">What\'s new</string>
     <string name="update_install_now">Update now</string>
     <string name="update_skip_version">Skip this version</string>

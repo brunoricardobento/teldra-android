@@ -67,6 +67,15 @@ class AppViewModel(
     private val _pendingUpdate = MutableStateFlow<AppRelease?>(null)
     val pendingUpdate: StateFlow<AppRelease?> = _pendingUpdate.asStateFlow()
 
+    /** Teldra: «Descarregar atualizações automaticamente» (caixa da janela e Definições > Sobre). */
+    val autoDownloadUpdates: StateFlow<Boolean> = settingsRepository.preferences
+        .map { it.autoDownloadUpdates }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setAutoDownloadUpdates(value: Boolean) {
+        viewModelScope.launch { settingsRepository.update { it.copy(autoDownloadUpdates = value) } }
+    }
+
     @Volatile
     private var driveReady = false
     private var following: Job? = null

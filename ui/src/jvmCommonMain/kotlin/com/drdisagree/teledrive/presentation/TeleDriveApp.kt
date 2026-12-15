@@ -155,6 +155,7 @@ fun TeleDriveApp(
     }
 
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
+    val autoDownloadUpdates by viewModel.autoDownloadUpdates.collectAsStateWithLifecycle()
     val sessionBroken by viewModel.sessionBroken.collectAsStateWithLifecycle()
     val sessionRevoked by viewModel.sessionRevoked.collectAsStateWithLifecycle()
     val damagedUploadNames by viewModel.damagedUploadNames.collectAsStateWithLifecycle()
@@ -240,7 +241,9 @@ fun TeleDriveApp(
                         urlOpener.open(release.pageUrl)
                     },
                     onDismiss = viewModel::dismissUpdate,
-                    onSkip = viewModel::skipUpdate
+                    onSkip = viewModel::skipUpdate,
+                    autoDownload = autoDownloadUpdates,
+                    onAutoDownloadChange = viewModel::setAutoDownloadUpdates
                 )
             }
         }

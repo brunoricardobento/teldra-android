@@ -921,6 +921,9 @@
     <string name="about_update_later">Nanti saja</string>
     <string name="about_update_ready">Versi %1$s siap diunduh</string>
     <string name="about_update_title">Perbarui ke %1$s</string>
+    <string name="update_auto_download">Unduh pembaruan secara otomatis</string>
+    <string name="update_auto_download_summary">Saat Teldra dibuka, versi baru diunduh dan diverifikasi di latar belakang. Pemasangan selalu meminta konfirmasi.</string>
+    <string name="update_ready">Sudah diunduh dan diverifikasi. Siap dipasang.</string>
     <string name="update_whats_new">Yang baru</string>
     <string name="update_install_now">Perbarui sekarang</string>
     <string name="update_skip_version">Lewati versi ini</string>

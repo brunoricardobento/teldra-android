@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.about_auto_check
+import com.drdisagree.teledrive.resources.update_auto_download
+import com.drdisagree.teledrive.resources.update_auto_download_summary
 import com.drdisagree.teledrive.resources.about_auto_check_summary
 import com.drdisagree.teledrive.resources.about_check_updates
 import com.drdisagree.teledrive.resources.about_check_updates_summary
@@ -117,6 +119,18 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 }
             )
         }
+        add {
+            // Teldra: a mesma caixa da janela de atualização, para a poder desligar aqui.
+            SettingsSwitchRow(
+                title = stringResource(Res.string.update_auto_download),
+                icon = Icons.Filled.Autorenew,
+                subtitle = stringResource(Res.string.update_auto_download_summary),
+                checked = state.preferences.autoDownloadUpdates,
+                onChange = { value ->
+                    viewModel.update { it.copy(autoDownloadUpdates = value) }
+                }
+            )
+        }
     }
 
     SettingsSectionTitle(stringResource(Res.string.about_section_project))
@@ -148,7 +162,9 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 viewModel.dismissUpdate()
                 urlOpener.open(available.release.pageUrl)
             },
-            onDismiss = viewModel::dismissUpdate
+            onDismiss = viewModel::dismissUpdate,
+            autoDownload = state.preferences.autoDownloadUpdates,
+            onAutoDownloadChange = { value -> viewModel.update { it.copy(autoDownloadUpdates = value) } }
         )
     }
 }

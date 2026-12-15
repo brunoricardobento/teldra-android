@@ -6,6 +6,8 @@ import androidx.core.content.FileProvider
 import com.drdisagree.teledrive.core.common.SafeLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
@@ -14,36 +16,52 @@ import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 
 /**
- * Teldra: «Atualizar agora» no Android, como o Teldra PC: descarrega o APK da release para a
- * cache (updates/), confere o tamanho e o SHA-256 do GitHub e abre o instalador do Android.
- * As descargas antigas são apagadas. O Android pede, na primeira vez, para autorizar o Teldra
- * a instalar apps.
+ * Teldra: atualizações no Android, como o Teldra PC: descarrega o APK da release para a cache
+ * (updates/), confere o tamanho e o SHA-256 do GitHub e, só quando o utilizador carrega em
+ * «Atualizar agora», abre o instalador do Android. As descargas de outras versões são apagadas.
+ * O Android pede, na primeira vez, para autorizar o Teldra a instalar apps.
  */
 class AndroidUpdateInstaller(private val context: Context) : UpdateInstaller {
 
-    override suspend fun install(release: AppRelease, onProgress: (Float) -> Unit): Boolean =
+    private val lock = Mutex()
+    private val dir get() = File(context.cacheDir, "updates")
+    private fun apkOf(release: AppRelease) = File(dir, "Teldra-${release.version}.apk")
+    private fun okMarkOf(release: AppRelease) = File(dir, "Teldra-${release.version}.ok")
+
+    override fun isReady(release: AppRelease): Boolean =
+        apkOf(release).isFile && okMarkOf(release).isFile &&
+            (release.apkSize <= 0 || apkOf(release).length() == release.apkSize)
+
+    override suspend fun download(release: AppRelease, onProgress: (Float) -> Unit): Boolean =
         withContext(Dispatchers.IO) {
-            val url = release.apkUrl ?: return@withContext false
-            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-            dir.listFiles()?.forEach { it.delete() }
-            val apk = File(dir, "Teldra-${release.version}.apk")
-            val ok = runCatching { download(url, apk, release, onProgress) }
-                .onFailure { SafeLog.w(TAG, "Update download failed", it) }
-                .getOrDefault(false)
-            if (!ok) {
-                apk.delete()
-                return@withContext false
-            }
-            withContext(Dispatchers.Main) {
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk)
-                val intent = Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(intent) }.isSuccess
+            lock.withLock {
+                if (isReady(release)) return@withLock true
+                val url = release.apkUrl ?: return@withLock false
+                dir.mkdirs()
+                dir.listFiles()?.forEach { it.delete() }
+                val apk = apkOf(release)
+                val ok = runCatching { fetch(url, apk, release, onProgress) }
+                    .onFailure { SafeLog.w(TAG, "Update download failed", it) }
+                    .getOrDefault(false)
+                if (ok) okMarkOf(release).writeText(release.apkSha256.orEmpty()) else apk.delete()
+                ok
             }
         }
 
-    private suspend fun download(url: String, target: File, release: AppRelease, onProgress: (Float) -> Unit): Boolean {
+    override suspend fun openInstaller(release: AppRelease): Boolean {
+        if (!isReady(release)) return false
+        return withContext(Dispatchers.Main) {
+            runCatching {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkOf(release))
+                val intent = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+            }.isSuccess
+        }
+    }
+
+    private suspend fun fetch(url: String, target: File, release: AppRelease, onProgress: (Float) -> Unit): Boolean {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 60_000

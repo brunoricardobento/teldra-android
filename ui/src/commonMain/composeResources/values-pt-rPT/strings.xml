@@ -925,6 +925,9 @@
     <string name="about_update_later">Depois</string>
     <string name="about_update_ready">A versão %1$s está pronta para transferência</string>
     <string name="about_update_title">Atualizar para %1$s</string>
+    <string name="update_auto_download">Descarregar atualizações automaticamente</string>
+    <string name="update_auto_download_summary">Ao abrir o Teldra, a versão nova é descarregada e verificada em segundo plano. A instalação pede sempre confirmação.</string>
+    <string name="update_ready">Descarregada e verificada. Pronta a instalar.</string>
     <string name="update_whats_new">Novidades</string>
     <string name="update_install_now">Atualizar agora</string>
     <string name="update_skip_version">Ignorar esta versão</string>
