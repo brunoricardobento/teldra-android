@@ -2,7 +2,7 @@
     <!-- App-wide -->
     <string name="app_name">Teldra</string>
     <string name="app_backed_up">已备份</string>
-    <string name="app_drive_recreated">你的云端硬盘在 Telegram 中已被删除，因此创建了一个新的空硬盘</string>
+    <string name="app_drive_recreated">你的云端硬盘在 Telegram 中已被删除，因此已新建一个空的云端硬盘</string>
     <string name="app_no_results">无结果</string>
     <string name="app_not_backed_up">未备份</string>
     <string name="app_nothing_matches_search">没有符合你搜索条件的内容。</string>
@@ -34,7 +34,7 @@
         <item quantity="other">跳过 %1$d 个加密文件。恢复密钥备份后即可为其建立索引。</item>
     </plurals>
     <plurals name="home_encrypted_message">
-        <item quantity="other">此存储空间中有 %1$d 个加密文件。恢复加密密钥后即可查看。</item>
+        <item quantity="other">这个云端硬盘中有 %1$d 个加密文件。恢复加密密钥后即可查看。</item>
     </plurals>
     <plurals name="channels_encrypted_files">
         <item quantity="other">%1$d 个加密文件</item>
@@ -93,7 +93,7 @@
     <string name="common_create">创建</string>
     <string name="common_delete_forever">永久删除</string>
     <string name="common_deselect_all">取消全选</string>
-    <string name="common_dismiss">忽略</string>
+    <string name="common_dismiss">关闭</string>
     <string name="common_download">下载</string>
     <string name="common_drive_root">云端硬盘根目录</string>
     <string name="common_empty">空</string>
@@ -111,7 +111,7 @@
     <string name="common_rename">重命名</string>
     <string name="common_rename_file">重命名文件</string>
     <string name="common_restore">恢复</string>
-    <string name="common_restore_trash_emptied">在回收站被清空之前，你都可以将它们恢复。</string>
+    <string name="common_restore_trash_emptied">清空回收站之前，你都可以恢复它们。</string>
     <string name="common_resume">继续</string>
     <string name="common_retry">重试</string>
     <string name="common_save">保存</string>
@@ -136,16 +136,16 @@
     <string name="lock_too_many_attempts">尝试次数过多，请稍后再试。</string>
     <string name="lock_unlock">解锁</string>
     <string name="session_broken_action">重新登录</string>
-    <string name="session_broken_message">此设备已无法读取保存的 Telegram 会话。通常在把备份恢复到其他设备或更改了屏幕锁之后会出现这种情况。你的文件在频道中是安全的，重新登录即可访问。</string>
-    <string name="session_broken_title">会话无法读取</string>
-    <string name="session_revoked_message">Telegram 已结束此会话，例如在其他 Telegram 应用的“设备”中结束。你的文件仍安全保存在频道中。重新登录即可访问。</string>
+    <string name="session_broken_message">此设备已无法读取保存的 Telegram 登录会话。通常在把备份恢复到其他设备或更改了屏幕锁之后会出现这种情况。你的文件在频道中是安全的，重新登录即可访问。</string>
+    <string name="session_broken_title">登录会话无法读取</string>
+    <string name="session_revoked_message">Telegram 已结束此登录会话，例如你在其他 Telegram 应用的“设备”中将其结束。你的文件仍安全保存在频道中。重新登录即可访问。</string>
     <string name="session_revoked_title">已退出 Telegram</string>
 
     <!-- Onboarding flow -->
     <string name="onboarding_action_continue">继续</string>
     <string name="onboarding_continue">继续</string>
     <string name="onboarding_continue_without">暂不设置</string>
-    <string name="onboarding_files_live_own_private">你的文件存放在你自己的 Telegram 私密频道中。你的账号、你的存储空间，由你掌控。</string>
+    <string name="onboarding_files_live_own_private">你的文件存放在你自己的 Telegram 私有频道中。你的账号、你的存储空间，由你掌控。</string>
     <string name="onboarding_get_started">开始使用</string>
     <string name="onboarding_got">知道了</string>
     <string name="onboarding_opening">正在打开</string>
@@ -155,30 +155,30 @@
     <string name="onboarding_verify">验证</string>
 
     <!-- Onboarding: API credentials -->
-    <string name="onboarding_api_access">API 权限</string>
+    <string name="onboarding_api_access">API 访问</string>
     <string name="onboarding_api_hash">API hash</string>
     <string name="onboarding_api_hash_short">API hash 看起来太短</string>
     <string name="onboarding_api_id">API ID</string>
     <string name="onboarding_api_id_number">API ID 必须是数字</string>
-    <string name="onboarding_choose_api_dev_tools">选择 &quot;API development tools&quot; 并创建一个应用，名称随意。</string>
+    <string name="onboarding_choose_api_dev_tools">选择“API development tools”并创建一个应用，名称随意。</string>
     <string name="onboarding_copy_api_keys">把 api_id 和 api_hash 复制到 Teldra。</string>
     <string name="onboarding_get_api_keys">获取你的 API 密钥</string>
     <string name="onboarding_my_telegram_org">my.telegram.org</string>
     <string name="onboarding_one_time_setup_keys">一次性设置。你的密钥留在本机，并已加密。</string>
     <string name="onboarding_open_dev_page">打开 Telegram 开发者页面并登录</string>
     <string name="onboarding_set_up_proxy">设置代理</string>
-    <string name="onboarding_telegram_blocked">此网络无法访问 Telegram？</string>
+    <string name="onboarding_telegram_blocked">当前网络无法访问 Telegram？</string>
     <string name="onboarding_where_i_get_these">从哪里获取这些？</string>
 
     <!-- Onboarding: phone and code -->
     <string name="onboarding_choose_country">选择国家/地区</string>
     <string name="onboarding_code">验证码</string>
     <string name="onboarding_code_sent">验证码已发送。</string>
-    <string name="onboarding_code_via_call">你将接到拨往 %1$s 的电话，语音播报验证码。</string>
+    <string name="onboarding_code_via_call">你会接到打到 %1$s 的电话，电话里会语音播报验证码。</string>
     <string name="onboarding_code_via_email">验证码已发送至 %1$s。</string>
-    <string name="onboarding_code_via_flash_call">Telegram 正在呼叫 %1$s 并将挂断，验证码就是来电号码。</string>
-    <string name="onboarding_code_via_fragment">你的验证码正在 Fragment 上等待 %1$s，打开 fragment.com 即可查看。</string>
-    <string name="onboarding_code_via_missed_call">Telegram 正在呼叫 %1$s 并将挂断，验证码是来电号码的最后几位。</string>
+    <string name="onboarding_code_via_flash_call">Telegram 正在拨打 %1$s，随后会挂断，验证码就是来电号码。</string>
+    <string name="onboarding_code_via_fragment">%1$s 的验证码已发到 Fragment，打开 fragment.com 即可查看。</string>
+    <string name="onboarding_code_via_missed_call">Telegram 正在拨打 %1$s，随后会挂断，验证码是来电号码的最后几位。</string>
     <string name="onboarding_code_via_sms">验证码已通过短信发送至 %1$s。</string>
     <string name="onboarding_code_via_sms_phrase">Telegram 已通过短信向 %1$s 发送一个短语，请输入该短语。</string>
     <string name="onboarding_code_via_sms_word">Telegram 已通过短信向 %1$s 发送一个词，请输入该词。</string>
@@ -192,13 +192,13 @@
     <string name="onboarding_enter_code">输入验证码</string>
     <string name="onboarding_enter_password">输入你的 Telegram 密码。</string>
     <string name="onboarding_enter_phone">输入你的手机号</string>
-    <string name="onboarding_include_country_code_like">需包含国家/地区代码，例如 +1 或 +49</string>
+    <string name="onboarding_include_country_code_like">需包含国家/地区区号，例如 +1 或 +49</string>
     <string name="onboarding_no_account">该号码没有 Telegram 账号，请先在官方 Telegram 应用中注册。</string>
     <string name="onboarding_no_country_match">没有匹配的国家/地区。</string>
     <string name="onboarding_number">你的号码</string>
     <string name="onboarding_password">密码</string>
     <string name="onboarding_phone_number">手机号</string>
-    <string name="onboarding_phone_number_telegram_account">你的 Telegram 账号手机号，需包含国家/地区代码。</string>
+    <string name="onboarding_phone_number_telegram_account">你的 Telegram 账号手机号，需包含国家/地区区号。</string>
     <string name="onboarding_resend_code">重新发送验证码</string>
     <string name="onboarding_search_country">搜索国家/地区</string>
     <string name="onboarding_send_code">发送验证码</string>
@@ -223,23 +223,23 @@
     <!-- Onboarding: permissions -->
     <string name="onboarding_allow_all_files">允许访问所有文件</string>
     <string name="onboarding_allow_media">允许访问媒体文件</string>
-    <string name="onboarding_files_access_covers_documents">所有文件访问权限涵盖文档、下载和 SD 卡文件夹，没有它这些文件夹就无法备份。</string>
+    <string name="onboarding_files_access_covers_documents">所有文件访问权限涵盖文档、下载和 SD 卡中的文件夹。若不授权，这些文件夹就无法备份。</string>
     <string name="onboarding_storage_access">存储访问权限</string>
-    <string name="onboarding_teledrive_needs_media_files">Teldra 需要你的媒体和文件权限才能备份它们，还需要通知权限以显示传输进度。</string>
+    <string name="onboarding_teledrive_needs_media_files">Teldra 需要访问你的媒体和文件才能备份，还需要通知权限来显示传输进度。</string>
 
     <!-- Onboarding: drive setup -->
     <string name="onboarding_channel_files_in_channel">此频道中有 %1$d 个文件</string>
-    <string name="onboarding_choose_drive">选择一个云端硬盘</string>
-    <string name="onboarding_drive_created_desc">已在你的账号上创建一个私密频道。你备份的所有内容都存放在那里，且只有你能读取。</string>
+    <string name="onboarding_choose_drive">选择你的云端硬盘</string>
+    <string name="onboarding_drive_created_desc">已在你的账号下创建了一个私有频道。你备份的所有内容都存放在那里，且只有你能查看。</string>
     <string name="onboarding_drive_ready">你的云端硬盘已就绪</string>
     <string name="onboarding_looking_for_drives">正在查找你的云端硬盘</string>
     <string name="onboarding_no_drive_yet">无法创建云端硬盘</string>
-    <string name="onboarding_pick_drive_desc">你的账号中已有 TeleDrive 频道，请选择要在此设备上打开的那个；你可以在设置中切换或添加更多。</string>
-    <string name="onboarding_single_drive_desc">文件将备份到你账号上的这个私密频道，之后可以在设置中添加更多云端硬盘。</string>
+    <string name="onboarding_pick_drive_desc">你的账号中已有 Teldra（或 TeleDrive）的 Telegram 云端硬盘。请选择要在此设备上打开的云端硬盘，可以多选。之后可以在设置中切换或添加更多。</string>
+    <string name="onboarding_single_drive_desc">文件将备份到你账号上的这个私有频道，之后可以在设置中添加更多云端硬盘。</string>
 
     <!-- Onboarding: backup setup -->
     <string name="onboarding_choose_what_back_change">选择要备份的内容，你可以随时在设置中更改。</string>
-    <string name="onboarding_section_behavior">行为</string>
+    <string name="onboarding_section_behavior">备份选项</string>
     <string name="onboarding_section_folders">文件夹</string>
     <string name="onboarding_toggle_auto_backup">自动备份</string>
     <string name="onboarding_toggle_camera">相机（DCIM）</string>
@@ -250,28 +250,28 @@
     <!-- Home -->
     <string name="home_active_transfers">%1$d 个进行中的传输</string>
     <string name="home_backing_up">正在备份…</string>
-    <string name="home_backup_waiting_charger">等待充电</string>
+    <string name="home_backup_waiting_charger">等待接通充电器</string>
     <string name="home_backup_waiting_wifi">等待 Wi-Fi</string>
     <string name="home_backing_up_new_files">正在备份新文件</string>
     <string name="home_backup_all_in_telegram">所有文件都已存入 Telegram</string>
     <string name="home_backup_at">上次备份 %1$s</string>
     <string name="home_backup_auto_off">自动备份已关闭</string>
-    <string name="home_backup_just_now">刚刚备份</string>
+    <string name="home_backup_just_now">上次备份：刚刚</string>
     <string name="home_backup_never">尚未备份</string>
     <string name="home_backup_nothing_to_back_up">没有可备份的内容</string>
     <string name="home_backup_paused">备份已暂停</string>
     <string name="home_cancel_backup_action">取消备份</string>
     <string name="home_cancel_backup_title">取消备份？</string>
     <string name="home_choose_folders">选择文件夹</string>
-    <string name="home_deleted_files_kept_removal">已删除的文件会保留到被清除为止</string>
+    <string name="home_deleted_files_kept_removal">已删除文件会保留一段时间再清除</string>
     <string name="home_failed_count">%1$d 个失败</string>
     <string name="home_lock_app">锁定应用</string>
     <string name="home_not_backed_up_count">%1$d 个未备份</string>
     <string name="home_nothing_new_to_back_up">没有新内容需要备份</string>
     <string name="home_open_drives">切换云端硬盘</string>
-    <string name="home_queued_uploads_discarded_files">排队中的上传将被丢弃。已上传的文件仍留在 Telegram，你可以稍后重新开始备份。</string>
+    <string name="home_queued_uploads_discarded_files">排队中的上传将被取消。已上传的文件仍留在 Telegram，你可以稍后重新开始备份。</string>
     <string name="home_saving_changes">正在将更改保存到 Telegram</string>
-    <string name="home_saving_folder_changes">文件夹更改待保存</string>
+    <string name="home_saving_folder_changes">文件夹的更改等待保存</string>
     <string name="home_scan_now">立即扫描</string>
     <string name="home_scanning">正在扫描…</string>
     <string name="home_sync_now">立即同步</string>
@@ -324,7 +324,7 @@
     <string name="files_files_exist_message">替换会把现有文件移到回收站。保留两者会上传名称带编号的新文件。</string>
     <string name="files_file_replace">替换</string>
     <string name="files_file_keep_both">保留两者</string>
-    <string name="upload_damaged_title">上传已损坏</string>
+    <string name="upload_damaged_title">上传的文件已损坏</string>
     <string name="upload_damaged_message_one">“%1$s”未正确上传，已删除损坏的副本。此设备上的文件已保留。请在“传输”中重试。</string>
     <string name="upload_damaged_message_many">这些文件未正确上传，已删除损坏的副本。此设备上的文件已保留。请在“传输”中重试。</string>
     <string name="files_import_preparing">正在准备上传文件…</string>
@@ -396,7 +396,7 @@
     <string name="info_yes">是</string>
 
     <!-- Notes -->
-    <string name="note_body_hint">文本、链接或两者兼有</string>
+    <string name="note_body_hint">文字、链接，或两者都有</string>
     <string name="note_bold">加粗</string>
     <string name="note_bullet">项目符号列表</string>
     <string name="note_code">代码</string>
@@ -417,7 +417,7 @@
 
     <!-- Gallery -->
     <string name="album_not_in_folder">不在文件夹中</string>
-    <string name="gallery_albums_appear_organise_media">当你把媒体文件整理到文件夹中时，相册就会出现。</string>
+    <string name="gallery_albums_appear_organise_media">把媒体文件整理到文件夹中后，就会生成相册。</string>
     <string name="gallery_no_albums">没有相册</string>
     <string name="gallery_no_media">没有媒体文件</string>
     <string name="gallery_photos_videos_appear_here">导入或备份后，照片和视频会显示在这里。</string>
@@ -433,8 +433,8 @@
     <string name="preview_archive">归档</string>
     <string name="preview_archive_failed">无法打开压缩包</string>
     <string name="preview_archive_format_title">%1$s 压缩包</string>
-    <string name="preview_archive_packed_summary">%1$s，由 %2$s 压缩而来</string>
-    <string name="preview_archive_packed_summary_saved">%1$s，由 %2$s 压缩而来，减小 %3$d%</string>
+    <string name="preview_archive_packed_summary">%1$s，由 %2$s 压缩而成</string>
+    <string name="preview_archive_packed_summary_saved">%1$s，由 %2$s 压缩而成，体积减小 %3$d%</string>
     <string name="preview_archived">已归档</string>
     <string name="preview_back_10_seconds">后退 10 秒</string>
     <string name="preview_chevron">箭头</string>
@@ -449,7 +449,7 @@
     <string name="preview_local_copy_removed">本地副本已移除</string>
     <string name="preview_move_to_trash">移入回收站？</string>
     <string name="preview_next">下一个文件</string>
-    <string name="preview_no_copy_available">没有可用的本地或远程副本</string>
+    <string name="preview_no_copy_available">没有可用的本地或云端副本</string>
     <string name="preview_no_preview">无预览</string>
     <string name="preview_no_preview_for_type">此文件类型无预览</string>
     <string name="preview_nothing_to_remove">没有可移除的内容</string>
@@ -468,7 +468,7 @@
     <string name="preview_slide">幻灯片 %1$d</string>
     <string name="preview_remove_favorites">从收藏中移除</string>
     <string name="preview_removed_favorites">已从收藏中移除</string>
-    <string name="preview_requires_download">此文件大小为 %1$s，且尚未下载到本设备。</string>
+    <string name="preview_requires_download">这个文件有 %1$s，尚未下载到本设备。</string>
     <string name="preview_share_chooser_title">分享</string>
     <string name="preview_share_copy">分享副本</string>
     <string name="preview_truncated_download_view">\n预览已截断，下载后查看完整文件。</string>
@@ -490,7 +490,7 @@
     <string name="player_codec_unsupported">此设备无法解码该视频，请下载后用其他应用播放。</string>
     <string name="preview_play_in_another_app">在其他应用中播放</string>
     <string name="preview_no_player_app">此设备上没有可播放此文件的应用</string>
-    <string name="preview_stream_failed">无法开始串流</string>
+    <string name="preview_stream_failed">无法开始在线播放</string>
     <string name="player_exit_full_screen">退出全屏</string>
     <string name="player_fewer_controls">收起控制栏</string>
     <string name="player_full_screen">全屏</string>
@@ -511,20 +511,20 @@
     <string name="player_unmute">取消静音</string>
 
     <!-- Collections -->
-    <string name="collection_archived_empty">已归档的文件不会干扰浏览，同时保留其备份。</string>
-    <string name="collection_archived_subtitle">在主浏览器中隐藏</string>
+    <string name="collection_archived_empty">已归档的文件不会出现在主列表中，但仍会保留备份。</string>
+    <string name="collection_archived_subtitle">在主文件列表中隐藏</string>
     <string name="collection_archived_title">已归档</string>
     <string name="collection_empty_title">%1$s 中没有内容</string>
-    <string name="collection_favorites_empty">为文件加星标即可保留在这里。</string>
-    <string name="collection_favorites_subtitle">你加星标的文件</string>
+    <string name="collection_favorites_empty">把文件加入收藏，就会显示在这里。</string>
+    <string name="collection_favorites_subtitle">你收藏的文件</string>
     <string name="collection_favorites_title">收藏</string>
-    <string name="collection_hidden_empty">隐藏的文件不会出现在文件浏览和图库中。</string>
+    <string name="collection_hidden_empty">已隐藏的文件不会出现在文件浏览和图库中。</string>
     <string name="collection_hidden_subtitle">只在此处可见</string>
     <string name="collection_hidden_title">已隐藏</string>
     <string name="collection_offline_title">离线文件</string>
     <string name="collection_offline_subtitle">无需联网即可打开</string>
     <string name="collection_offline_empty">将文件或文件夹设为离线可用后，无需联网即可打开。</string>
-    <string name="collection_offline_on_device">本设备上 %1$s</string>
+    <string name="collection_offline_on_device">本机占用 %1$s</string>
     <string name="collection_offline_downloading">正在下载</string>
     <string name="collection_offline_not_downloaded">尚未下载</string>
     <string name="collection_offline_download_missing">下载缺失的文件</string>
@@ -535,13 +535,13 @@
     <string name="trash_auto_clear_after_days">项目将在 %1$d 天后永久删除。</string>
     <string name="trash_delete_permanently">永久删除？</string>
     <string name="trash_delete_selected_message">%1$d 项（包括所选文件夹内的全部内容）将从本设备和 Telegram 中永久删除。</string>
-    <string name="trash_empty">回收站是空的</string>
+    <string name="trash_empty">回收站为空</string>
     <string name="trash_empty_trash_action">清空回收站</string>
     <string name="trash_empty_trash_title">清空回收站？</string>
     <string name="trash_items_permanently_deleted_device">所有项目都将从本设备和 Telegram 中永久删除，此操作无法撤销。</string>
-    <string name="trash_kept_until_removed">已删除的项目会一直保留在这里，直到你将其移除。</string>
+    <string name="trash_kept_until_removed">已删除的项目会一直保留在这里，直到你手动删除。</string>
     <string name="trash_restores_with_folder">随文件夹一起恢复</string>
-    <string name="trash_trashed_at">于 %1$s 移入回收站</string>
+    <string name="trash_trashed_at">%1$s 移入回收站</string>
     <string name="trash_delete_partial">有 %1$d / %2$d 项无法删除</string>
     <string name="trash_deleted_permanently">已永久删除 %1$d 项</string>
     <string name="trash_emptying">正在清空回收站…</string>
@@ -561,13 +561,13 @@
     <string name="transfers">传输</string>
     <string name="transfers_cancel">全部取消</string>
     <string name="transfers_cancel_transfers">取消所有传输？</string>
-    <string name="transfers_clear_finished">清除已完成</string>
+    <string name="transfers_clear_finished">清除已完成记录</string>
     <string name="transfers_clear_finished_transfers">清除已完成的传输？</string>
     <string name="transfers_completed_canceled_entries_removed">已完成和已取消的记录会从列表中移除，你的文件不受影响。</string>
     <string name="transfers_failed">失败</string>
-    <string name="transfers_failed_downloads">失败的下载</string>
-    <string name="transfers_failed_transfers">失败的传输</string>
-    <string name="transfers_failed_uploads">失败的上传</string>
+    <string name="transfers_failed_downloads">下载失败</string>
+    <string name="transfers_failed_transfers">传输失败</string>
+    <string name="transfers_failed_uploads">上传失败</string>
     <string name="transfers_no_transfers">没有传输任务</string>
     <string name="transfers_pause">全部暂停</string>
     <string name="transfers_queued_running_paused_failed">排队中、进行中、已暂停和失败的传输都将被取消，已上传的文件仍留在 Telegram。</string>
@@ -579,10 +579,10 @@
 
     <!-- Drives and channels -->
     <string name="channels_channel_container">channel-container</string>
-    <string name="channels_create_one_teledrive_store">创建一个频道，Teldra 就会把你的文件存放在那个私密频道中。</string>
-    <string name="channels_creates_private_channel_account">在你的账号上创建一个私密频道，名称用于区分不同的云端硬盘。</string>
+    <string name="channels_create_one_teledrive_store">创建一个频道，Teldra 就会把你的文件存放在该私有频道中。</string>
+    <string name="channels_creates_private_channel_account">在你的账号下创建一个私有频道，名称用于区分不同的云端硬盘。</string>
     <string name="channels_creating_drive">正在创建云端硬盘</string>
-    <string name="channels_delete_confirm_hint">输入 %1$s 以确认</string>
+    <string name="channels_delete_confirm_hint">输入 %1$s 进行确认</string>
     <string name="channels_delete_message">该频道及其中全部 %1$d 个文件（%2$s）将从 Telegram 中永久删除，此操作无法撤销。</string>
     <string name="channels_delete_telegram">从 Telegram 删除</string>
     <string name="channels_delete_title">删除 %1$s？</string>
@@ -595,7 +595,7 @@
     <string name="channels_no_drives_yet">还没有云端硬盘</string>
     <string name="channels_open_drive">打开云端硬盘</string>
     <string name="channels_opening_drive">正在打开云端硬盘</string>
-    <string name="channels_removed_missing">已移除 %1$d 个频道不存在的云端硬盘</string>
+    <string name="channels_removed_missing">已移除 %1$d 个频道已不存在的云端硬盘</string>
     <string name="channels_rename_drive">重命名云端硬盘</string>
     <string name="channels_renames_channel_telegram_well">同时会在 Telegram 中重命名该频道。</string>
     <string name="channels_renaming">正在重命名</string>
@@ -604,19 +604,19 @@
     <string name="settings">设置</string>
     <string name="settings_section_about_subtitle">版本、链接与更新</string>
     <string name="settings_section_about_title">关于</string>
-    <string name="settings_section_account_subtitle">Telegram 会话、同步、退出登录</string>
+    <string name="settings_section_account_subtitle">Telegram 登录会话、同步、退出登录</string>
     <string name="settings_section_account_title">账号</string>
     <string name="settings_section_advanced_subtitle">传输、重试、代理、日志</string>
     <string name="settings_section_advanced_title">高级</string>
     <string name="settings_section_appearance_subtitle">主题、网格、布局</string>
     <string name="settings_section_appearance_title">外观</string>
-    <string name="settings_section_backup_subtitle">文件夹、计划、网络</string>
+    <string name="settings_section_backup_subtitle">文件夹、备份计划、网络</string>
     <string name="settings_section_backup_title">备份</string>
-    <string name="settings_section_notifications_subtitle">进度与失败提醒</string>
+    <string name="settings_section_notifications_subtitle">进度与失败通知</string>
     <string name="settings_section_notifications_title">通知</string>
-    <string name="settings_section_permissions_subtitle">媒体访问、通知</string>
+    <string name="settings_section_permissions_subtitle">媒体文件访问、通知</string>
     <string name="settings_section_permissions_title">权限</string>
-    <string name="settings_section_playback_subtitle">串流、后台播放</string>
+    <string name="settings_section_playback_subtitle">在线播放、后台播放</string>
     <string name="settings_section_playback_title">播放</string>
     <string name="settings_section_security_subtitle">应用锁、加密</string>
     <string name="settings_section_security_title">安全</string>
@@ -624,19 +624,19 @@
     <string name="settings_section_storage_title">存储</string>
 
     <!-- Settings: account -->
-    <string name="settings_files_stay_telegram_channel">你的文件仍留在 Telegram 频道中。此设备会清除索引、缩略图和缓存，并在你重新登录时重建。</string>
+    <string name="settings_files_stay_telegram_channel">你的文件仍留在 Telegram 频道中。此设备会删除本机的索引、缩略图和缓存，并在你重新登录时重建。</string>
     <string name="settings_log">退出登录</string>
     <string name="settings_log_telegram">退出 Telegram 登录？</string>
     <string name="settings_reading_channel">正在读取你的存储频道</string>
     <string name="settings_rebuild_index_telegram">从 Telegram 重建索引</string>
-    <string name="settings_removes_session_stored_api">移除会话和已保存的 API 凭据</string>
+    <string name="settings_removes_session_stored_api">清除登录会话和已保存的 API 凭据</string>
     <string name="settings_restores_file_list">从你的存储频道恢复文件列表</string>
     <string name="settings_shown_channels_private_owned">显示的频道都是私密频道，由你创建，且名为 TeleDrive。</string>
     <string name="settings_state_connected">已连接</string>
     <string name="settings_state_connecting">正在连接</string>
     <string name="settings_state_syncing">正在同步</string>
     <string name="settings_state_waiting_network">等待网络</string>
-    <string name="settings_switch_drives_create_another">切换云端硬盘、创建新的或删除</string>
+    <string name="settings_switch_drives_create_another">切换云盘、创建新的或删除一个</string>
     <string name="settings_telegram_account">Telegram 账号</string>
 
     <!-- Settings: backup -->
@@ -665,7 +665,7 @@
     <string name="settings_skip_files_larger_than">跳过大于以下大小的文件</string>
     <string name="settings_uploads_photos_videos_soon">照片和视频一出现就上传</string>
     <string name="settings_wi_fi_only">仅在 Wi-Fi 下备份</string>
-    <string name="settings_wi_fi_only_summary">自动备份会等待不计量网络</string>
+    <string name="settings_wi_fi_only_summary">自动备份会等到连接不限流量网络时再进行</string>
 
     <!-- Settings: storage -->
     <string name="settings_auto_clear_trash">自动清理回收站</string>
@@ -677,7 +677,7 @@
     <string name="settings_download_location">下载位置</string>
     <string name="settings_download_location_default">Downloads/TeleDrive</string>
     <string name="settings_download_location_reset">重置下载位置</string>
-    <string name="settings_free_up_subtitle">本机存储了 %1$s 已备份的文件</string>
+    <string name="settings_free_up_subtitle">本地已备份文件占用 %1$s</string>
     <string name="settings_free_up_none">没有已备份的文件占用本机空间</string>
     <string name="settings_clear_thumbnails_action">清除缩略图</string>
     <string name="settings_clear_thumbnails_title">清除缩略图？</string>
@@ -702,7 +702,7 @@
     <string name="settings_encrypt_uploads">加密上传</string>
     <string name="settings_encryption_stays_off">在设置口令前，加密保持关闭</string>
     <string name="settings_enter_passphrase_used_backing">请输入你在备份密钥时使用的口令。</string>
-    <string name="settings_files_sealed_leaving_device">文件在离开本设备前已封装，需要设置恢复口令。</string>
+    <string name="settings_files_sealed_leaving_device">文件在离开本设备前会先加密，需要设置恢复口令。</string>
     <string name="settings_forgot_show_hint">忘记了？显示提示</string>
     <string name="settings_hides_app_screenshots_screen">在截屏、录屏和最近应用预览中隐藏本应用内容</string>
     <string name="settings_hint_optional">提示（可选）</string>
@@ -725,14 +725,14 @@
     <string name="settings_stored_unencrypted_never_put">以未加密方式存储，切勿在此处填写口令。</string>
     <string name="settings_turn_off_app_lock">关闭应用锁</string>
     <string name="settings_unlock_files_encrypted_earlier">解锁本设备或其他设备上使用旧口令加密的文件</string>
-    <string name="settings_uploads_stay_unencrypted_set">在你设置口令前，上传内容保持未加密。本设备上已加密的文件仍可覆盖。</string>
+    <string name="settings_uploads_stay_unencrypted_set">在你设置口令前，上传内容保持未加密。本设备上已加密的文件仍受保护。</string>
     <string name="settings_nothing_to_remove">没有可移除的内容</string>
 
     <!-- Settings: appearance -->
     <string name="settings_archived_shortcut">已归档快捷入口</string>
     <string name="settings_compact_layout">紧凑布局</string>
     <string name="settings_liquid_glass">液态玻璃</string>
-    <string name="settings_liquid_glass_summary">导航栏和顶部栏使用玻璃效果。</string>
+    <string name="settings_liquid_glass_summary">导航栏和工具栏使用玻璃效果。</string>
     <string name="settings_liquid_glass_battery_saver">省电模式下关闭</string>
     <string name="settings_liquid_glass_battery_saver_summary">开启省电模式时使用纯色栏。</string>
     <string name="settings_gallery_grid_columns">图库网格列数</string>
@@ -769,7 +769,7 @@
     <!-- Settings: playback -->
     <string name="settings_background_playback">后台播放</string>
     <string name="settings_play_videos_load_instead">边加载边播放视频，而不是先下载</string>
-    <string name="settings_stream_downloading">先串流再下载</string>
+    <string name="settings_stream_downloading">下载前先流式播放</string>
 
     <!-- Settings: notifications -->
     <string name="settings_backup_results">备份结果</string>
@@ -781,7 +781,7 @@
     <string name="settings_link_previews_subtitle">Telegram 会获取已保存链接的标题和图片</string>
     <string name="settings_parallel_transfers">并行传输</string>
     <string name="settings_proxy">代理</string>
-    <string name="settings_proxy_subtitle">在 Telegram 被封锁的网络中使用</string>
+    <string name="settings_proxy_subtitle">在 Telegram 被封锁时也能连接</string>
     <string name="settings_retry_attempts">重试次数</string>
     <string name="settings_transfers_wi_fi_only">仅在 Wi-Fi 下传输</string>
     <string name="settings_transfers_wi_fi_only_summary">适用于你手动发起的上传和下载</string>
@@ -806,11 +806,11 @@
     <string name="settings_exclusion_remove_message">“%1$s”将重新纳入备份。</string>
     <string name="settings_exclusions">排除项</string>
     <string name="settings_files_folders_skipped_backup">备份时跳过的文件和文件夹</string>
-    <string name="settings_item_lives_app_cloud">该项目位于应用或云服务商中，没有设备路径，请改用“匹配模式”规则。</string>
+    <string name="settings_item_lives_app_cloud">该项目位于应用或云存储服务中，没有设备路径，请改用“匹配模式”规则。</string>
     <string name="settings_no_exclusions">没有排除项</string>
     <string name="settings_remove">移除</string>
     <string name="settings_remove_exclusion">移除排除项？</string>
-    <string name="settings_skips_every_file_folder">跳过名称以点开头的所有文件和文件夹，例如 .thumbnails 或 .trashed 文件。</string>
+    <string name="settings_skips_every_file_folder">跳过名称以英文句点（.）开头的所有文件和文件夹，例如 .thumbnails 或 .trashed 文件。</string>
 
     <!-- Proxy -->
     <string name="proxy_add">添加代理</string>
@@ -830,10 +830,10 @@
     <string name="proxy_none_saved_summary">添加一个，或粘贴他人分享给你的链接</string>
     <string name="proxy_password_optional">密码（可选）</string>
     <string name="proxy_paste_link">粘贴链接</string>
-    <string name="proxy_paste_link_summary">代理通常以 tg:// 或 t.me 链接的形式分享，粘贴到这里即可自动填写。</string>
+    <string name="proxy_paste_link_summary">代理通常以 tg:// 或 t.me 链接的形式分享，粘贴到这里即可自动填好详情。</string>
     <string name="proxy_port">端口</string>
     <string name="proxy_reachable">Telegram 已响应</string>
-    <string name="proxy_route_needs_one">请先保存一个服务器再开启</string>
+    <string name="proxy_route_needs_one">请先在下方保存一个服务器，再开启此功能</string>
     <string name="proxy_route_off_summary">直接连接 Telegram</string>
     <string name="proxy_route_on_summary">通过所选服务器连接 Telegram</string>
     <string name="proxy_route_through">通过代理连接</string>
@@ -846,7 +846,7 @@
     <string name="proxy_type_http">HTTP</string>
     <string name="proxy_type_mtproto">MTProto</string>
     <string name="proxy_type_socks5">SOCKS5</string>
-    <string name="proxy_unreachable">通过此服务器没有响应</string>
+    <string name="proxy_unreachable">此服务器无响应</string>
     <string name="proxy_username_optional">用户名（可选）</string>
 
     <!-- Backup folders -->
@@ -854,7 +854,7 @@
     <string name="backup_folder_camera">相机（DCIM）</string>
     <string name="backup_folder_documents">文档</string>
     <string name="backup_folder_downloads">下载</string>
-    <string name="backup_folder_movies">影视</string>
+    <string name="backup_folder_movies">视频</string>
     <string name="backup_folder_pictures">图片</string>
     <string name="backup_folder_remove_message">%1$s 将不再备份，已上传的文件仍留在 Telegram。</string>
     <string name="backup_folder_subtitle">%1$s \u00b7 点击移除</string>
@@ -866,7 +866,7 @@
     <string name="permission_all_files_title">所有文件访问权限</string>
     <string name="permission_battery_rationale">关闭 Teldra 后仍可继续上传和同步</string>
     <string name="permission_battery_title">不限制电池使用</string>
-    <string name="permission_missing_message">未经授权，Teldra 无法读取你的%1$s。</string>
+    <string name="permission_missing_message">未经授权，Teldra 无法读取你的 %1$s。</string>
     <string name="permission_not_allowed">未授权 \u00b7 %1$s</string>
     <string name="permission_notifications_rationale">显示传输和备份进度</string>
     <string name="permission_notifications_title">通知</string>
@@ -882,11 +882,11 @@
     <!-- Folder Picker -->
     <string name="picker_folder_create_failed">创建文件夹失败</string>
     <string name="picker_folder_unreadable">无法读取文件夹内容</string>
-    <string name="picker_folder_unreadable_hint">请在设置中授予所有文件访问权限，或使用下方的系统 SAF 选择器。</string>
+    <string name="picker_folder_unreadable_hint">请在设置中授予所有文件访问权限，或使用下方的系统文件选择器。</string>
     <string name="picker_internal_storage">内部存储</string>
     <string name="picker_select_this_folder">选择此文件夹</string>
     <string name="picker_title_select_folder">选择文件夹</string>
-    <string name="picker_use_saf">使用系统 SAF 选择器</string>
+    <string name="picker_use_saf">使用系统文件选择器</string>
 
     <!-- About -->
     <string name="about_auto_check">自动检查</string>
@@ -903,7 +903,7 @@
     <string name="about_source_code_summary">在 GitHub 上查看 Teldra</string>
     <string name="about_tagline">属于你自己的云盘，存放在 Telegram 私密频道中。</string>
     <string name="about_telegram">Telegram 频道</string>
-    <string name="about_telegram_summary">发布公告与讨论</string>
+    <string name="about_telegram_summary">版本发布与讨论</string>
     <string name="about_update_download">下载</string>
     <string name="about_update_from">已安装 %1$s，可更新到 %2$s</string>
     <string name="about_update_later">稍后</string>
@@ -953,8 +953,8 @@
     <string name="error_insufficient_storage">空间不足。需要 %1$s，可用 %2$s</string>
     <string name="error_invalid_api">API ID 或 API hash 无效</string>
     <string name="error_invalid_phone">手机号无效</string>
-    <string name="error_key_unreadable">此设备无法读取其加密密钥，请先使用密钥备份的口令恢复密钥。</string>
-    <string name="error_last_drive">这是你唯一的云端硬盘，请先创建另一个再删除它。</string>
+    <string name="error_key_unreadable">此设备无法读取其加密密钥，请先用口令恢复密钥备份。</string>
+    <string name="error_last_drive">这是你唯一的云盘，请先创建另一个再删除它。</string>
     <string name="error_no_internet">无网络连接</string>
     <string name="error_no_local_copy">文件没有本地副本</string>
     <string name="error_no_remote_copy">文件没有远程副本</string>
@@ -1020,9 +1020,9 @@
         <item>Italiano</item>
     </string-array>
     <string name="settings_back_new_files_instantly">立即备份新文件</string>
-    <string name="settings_uploads_new_files_soon">新文件或改动的文件出现后立即上传</string>
+    <string name="settings_uploads_new_files_soon">新文件或已修改的文件出现后立即上传</string>
     <string name="settings_start_with_computer">开机时启动</string>
-    <string name="settings_start_with_computer_summary">在托盘中启动，备份持续运行</string>
+    <string name="settings_start_with_computer_summary">启动后驻留系统托盘，备份持续运行</string>
     <string name="channels_change_picture">更换图片</string>
     <string name="channels_choose_from_device">从设备中选择</string>
     <string name="channels_remove_picture">移除图片</string>
@@ -1068,7 +1068,7 @@
         <item>水果沙拉</item>
     </string-array>
     <string name="rebuild_index_title">正在重建索引…</string>
-    <string name="rebuild_index_subtitle">所有文件都安全保存在 Telegram 中。列表会随着读取逐步填充。</string>
+    <string name="rebuild_index_subtitle">所有文件都安全保存在 Telegram 中。列表会随读取进度逐步显示。</string>
     <plurals name="rebuild_index_count">
         <item quantity="one">已找到 %d 个文件</item>
         <item quantity="other">已找到 %d 个文件</item>
@@ -1077,25 +1077,25 @@
         <item quantity="one">%1$d 个文件使用其他密钥</item>
         <item quantity="other">%1$d 个文件使用其他密钥</item>
     </plurals>
-    <string name="locked_files_subtitle">使用此磁盘的 Teldra 密钥或旧密钥加密。输入密码短语以从磁盘获取密钥副本。</string>
-    <string name="locked_files_action">输入密码短语</string>
+    <string name="locked_files_subtitle">使用此磁盘的 Teldra 密钥或旧密钥加密。输入口令，从磁盘获取密钥副本。</string>
+    <string name="locked_files_action">输入口令</string>
     <string name="gallery_by_folders">按文件夹</string>
     <string name="files_play_here">在此设备上播放</string>
     <string name="files_tab_everywhere">%1$s（全部）</string>
     <string name="files_tab_folder">全部（文件夹）</string>
     <string name="files_tab_folders">文件夹</string>
     <string name="home_google_drive">Google Drive</string>
-    <string name="home_google_drive_subtitle">浏览、播放和编辑您的 Drive 文件</string>
+    <string name="home_google_drive_subtitle">浏览、播放和编辑你的 Drive 文件</string>
     <string name="settings_debug_log_empty">尚无日志。请重现问题，然后分享日志。</string>
     <string name="settings_share_debug_log">分享日志</string>
     <string name="settings_share_debug_log_subtitle">发送调试日志，附在错误报告中</string>
-    <string name="teldra_by_type">按类型，在已启用的磁盘上</string>
+    <string name="teldra_by_type">在已启用的磁盘中按类型浏览</string>
     <string name="teldra_disk_active">已启用</string>
     <string name="teldra_disk_drive">Google Drive</string>
     <string name="teldra_disk_not_connected">未连接</string>
     <string name="teldra_disk_off">已关闭</string>
     <string name="teldra_disk_telegram">Telegram</string>
-    <string name="teldra_disk_telegram_off">T: 磁盘已关闭。在上方开启它，即可在这里看到其中的文件。</string>
+    <string name="teldra_disk_telegram_off">T: 磁盘已关闭。请在上方将其开启，即可在这里看到其中的文件。</string>
     <string name="teldra_disks">磁盘</string>
     <string name="teldra_no_limit">无限制</string>
     <string name="teldra_type_documents">文档</string>

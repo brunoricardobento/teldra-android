@@ -59,7 +59,7 @@
 
     <!-- Transfer errors -->
     <string name="transfer_error_key_missing">缺少加密密钥，请在设置中恢复。</string>
-    <string name="transfer_error_no_file_reference">传输没有关联的文件</string>
+    <string name="transfer_error_no_file_reference">找不到要传输的文件</string>
     <string name="transfer_error_file_record_missing">文件记录缺失</string>
     <string name="transfer_error_no_local_copy">没有可上传的本地副本</string>
     <string name="transfer_error_local_file_gone">本地文件已不存在</string>
@@ -75,7 +75,7 @@
     <string name="transfer_error_verify_failed">下载的文件与原文件不一致，请重新下载。</string>
     <string name="transfer_error_unexpected">传输因意外错误中断，请重试。</string>
     <string name="transfer_error_destination_full">下载保存位置的可用空间不足，还需要 %1$s。</string>
-    <string name="transfer_error_cache_full">TeleDrive 临时文件的可用空间不足，需要 %1$s。</string>
+    <string name="transfer_error_cache_full">存放 TeleDrive 临时文件的空间不足，需要 %1$s。</string>
     <string name="tray_open">打开 TeleDrive</string>
     <string name="tray_back_up_now">立即备份</string>
     <string name="tray_quit">退出</string>
