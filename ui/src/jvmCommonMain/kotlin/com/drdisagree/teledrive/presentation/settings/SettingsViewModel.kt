@@ -114,12 +114,24 @@ class SettingsViewModel(
 
     init {
         viewModelScope.launch {
-            cacheRepository.refreshStats()
+            // Teldra: ao abrir as Definições a cache é logo posta dentro do limite (antes só
+            // acontecia 2 min depois de abrir a app e de 30 em 30 min; mostrava 4,1 GB com 1 GB).
+            enforceCacheLimit()
             when (val result = telegramAuthRepository.getCurrentUser()) {
                 is AppResult.Success -> user.value = result.value
                 is AppResult.Failure -> Unit
             }
         }
+    }
+
+    private var cacheTrim: kotlinx.coroutines.Job? = null
+
+    private suspend fun enforceCacheLimit() {
+        runCatching {
+            val max = settingsRepository.preferences.first().maxCacheSizeMb.toLong() * 1024 * 1024
+            cacheRepository.enforceLimit(max)
+        }
+        cacheRepository.refreshStats()
     }
 
     fun update(transform: (UserPreferences) -> UserPreferences) {
@@ -129,6 +141,13 @@ class SettingsViewModel(
             val current = settingsRepository.preferences.first()
             if (current.linkPreviews != previous.linkPreviews) {
                 cacheRepository.clearLinkThumbnails()
+            }
+            if (current.maxCacheSizeMb < previous.maxCacheSizeMb) {
+                cacheTrim?.cancel()
+                cacheTrim = viewModelScope.launch {
+                    kotlinx.coroutines.delay(800) // espera que o dedo largue a barra
+                    enforceCacheLimit()
+                }
             }
             if (current.allowMeteredTransfers != previous.allowMeteredTransfers ||
                 current.backupChargingOnly != previous.backupChargingOnly ||

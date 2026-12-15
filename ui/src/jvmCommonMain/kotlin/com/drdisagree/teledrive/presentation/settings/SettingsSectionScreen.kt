@@ -792,10 +792,14 @@ private fun StorageSection(
         add {
             SettingsClickRow(
                 title = stringResource(Res.string.settings_clear_cache_action),
+                // Teldra: diz quanto é do Telegram (o que se leu para ouvir/ver), para se perceber
+                // onde está o espaço quando passa do limite.
                 subtitle = stringResource(
                     Res.string.settings_cache_current_size,
                     Formatters.bytes(state.cacheStats.totalBytes)
-                ),
+                ) + if (state.cacheStats.tdlibBytes > 0) {
+                    " · Telegram " + Formatters.bytes(state.cacheStats.tdlibBytes)
+                } else "",
                 onClick = onClearCache
             )
         }
