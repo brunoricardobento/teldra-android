@@ -1,7 +1,7 @@
 <resources>
     <!-- App-wide -->
     <string name="app_name">Teldra</string>
-    <string name="app_backed_up">Backed up</string>
+    <string name="app_backed_up">Synced</string>
     <string name="app_drive_recreated">Your drive was deleted in Telegram, so a new empty one was created</string>
     <string name="app_no_results">No results</string>
     <string name="app_not_backed_up">Not backed up</string>
@@ -136,7 +136,7 @@
     <string name="common_select">Select</string>
     <string name="common_selection_count">%1$d selected</string>
     <string name="common_share">Share</string>
-    <string name="common_storage_channels">Storage channels</string>
+    <string name="common_storage_channels">Telegram drives</string>
     <string name="common_try_again">Try again</string>
     <string name="common_upload">Upload</string>
 
@@ -257,7 +257,7 @@
     <string name="onboarding_choose_what_back_change">Choose what to back up. You can change this anytime in Settings.</string>
     <string name="onboarding_section_behavior">Behavior</string>
     <string name="onboarding_section_folders">Folders</string>
-    <string name="onboarding_toggle_auto_backup">Automatic backup</string>
+    <string name="onboarding_toggle_auto_backup">Automatic sync</string>
     <string name="onboarding_toggle_camera">Camera (DCIM)</string>
     <string name="onboarding_toggle_movies">Movies</string>
     <string name="onboarding_toggle_pictures">Pictures</string>
@@ -275,7 +275,7 @@
     <string name="home_backup_just_now">Last backup just now</string>
     <string name="home_backup_never">No backup yet</string>
     <string name="home_backup_nothing_to_back_up">Nothing to back up</string>
-    <string name="home_backup_paused">Backup paused</string>
+    <string name="home_backup_paused">Sync paused</string>
     <string name="home_cancel_backup_action">Cancel backup</string>
     <string name="home_cancel_backup_title">Cancel backup?</string>
     <string name="home_choose_folders">Choose folders</string>
@@ -624,10 +624,10 @@
     <string name="settings_section_account_title">Account</string>
     <string name="settings_section_advanced_subtitle">Transfers, retries, proxy, logging</string>
     <string name="settings_section_advanced_title">Advanced</string>
-    <string name="settings_section_appearance_subtitle">Theme, grid, layout</string>
+    <string name="settings_section_appearance_subtitle">Language, view</string>
     <string name="settings_section_appearance_title">Appearance</string>
-    <string name="settings_section_backup_subtitle">Folders, schedule, network</string>
-    <string name="settings_section_backup_title">Backup</string>
+    <string name="settings_section_backup_subtitle">Phone folders to Telegram</string>
+    <string name="settings_section_backup_title">Sync</string>
     <string name="settings_section_notifications_subtitle">Progress and failure alerts</string>
     <string name="settings_section_notifications_title">Notifications</string>
     <string name="settings_section_permissions_subtitle">Media access, notifications</string>
@@ -658,9 +658,9 @@
     <!-- Settings: backup -->
     <string name="settings_add">Add</string>
     <string name="settings_add_another_folder">Add another folder</string>
-    <string name="settings_automatic_backup">Automatic backup</string>
-    <string name="settings_back_new_media_instantly">Back up new media instantly</string>
-    <string name="settings_backup_folders_title">Backup folders</string>
+    <string name="settings_automatic_backup">Automatic sync</string>
+    <string name="settings_back_new_media_instantly">Send new photos and videos right away</string>
+    <string name="settings_backup_folders_title">Folders to sync</string>
     <string name="settings_group_style">Style</string>
     <string name="settings_group_layout">Layout</string>
     <string name="settings_group_content">Content</string>
@@ -671,17 +671,17 @@
     <string name="settings_group_schedule">Schedule</string>
     <string name="settings_group_rules">Rules</string>
     <string name="settings_group_network">Network</string>
-    <string name="settings_group_transfers">Transfers</string>
+    <string name="settings_group_transfers">Rate limits</string>
     <string name="settings_group_debugging">Debugging</string>
-    <string name="settings_backup_interval">Backup interval</string>
+    <string name="settings_backup_interval">Sync interval</string>
     <string name="settings_folder_unreadable">That folder cannot be read directly</string>
-    <string name="settings_no_folders_selected">No folders selected, so folder backup does nothing. Manual uploads from Files are unaffected.</string>
+    <string name="settings_no_folders_selected">No folder chosen, so sync sends nothing. Files you upload by hand in Files are not affected.</string>
     <string name="settings_only_charging">Only while charging</string>
     <string name="settings_remove_backup_folder">Remove backup folder?</string>
     <string name="settings_skip_files_larger_than">Skip files larger than</string>
     <string name="settings_uploads_photos_videos_soon">Uploads photos and videos as soon as they appear</string>
-    <string name="settings_wi_fi_only">Back up on Wi-Fi only</string>
-    <string name="settings_wi_fi_only_summary">Automatic backups wait for an unmetered network</string>
+    <string name="settings_wi_fi_only">Sync on Wi-Fi only</string>
+    <string name="settings_wi_fi_only_summary">Automatic sync waits for an unmetered network</string>
 
     <!-- Settings: storage -->
     <string name="settings_auto_clear_trash">Auto-clear trash</string>
@@ -693,15 +693,15 @@
     <string name="settings_download_location">Download location</string>
     <string name="settings_download_location_default">Downloads/TeleDrive</string>
     <string name="settings_download_location_reset">Reset download location</string>
-    <string name="settings_free_up_subtitle">%1$s of backed-up files stored locally</string>
-    <string name="settings_free_up_none">No backed-up files are taking local space</string>
+    <string name="settings_free_up_subtitle">%1$s of files already in Telegram using space on the phone</string>
+    <string name="settings_free_up_none">No file already in Telegram is using space on the phone</string>
     <string name="settings_clear_thumbnails_action">Clear thumbnails</string>
     <string name="settings_clear_thumbnails_title">Clear thumbnails?</string>
     <string name="settings_free_up_space_started">Freeing up space in the background</string>
     <string name="settings_free_up_space_title">Free up %1$s?</string>
     <string name="settings_keep_folder_structure">Keep folder structure</string>
     <string name="settings_keep_folder_structure_summary">Recreates your TeleDrive folders when downloading. When off, files are saved directly in the TeleDrive folder.</string>
-    <string name="settings_delete_after_upload">Delete local copy after backup</string>
+    <string name="settings_delete_after_upload">Delete the phone copy after sending</string>
     <string name="settings_delete_after_upload_summary">Removes the file from this device once it is stored in the channel and its hash still matches. Files available offline are never removed.</string>
     <string name="settings_gallery_previews_regenerated_browse">Gallery previews will be regenerated as you browse. Your files are not affected.</string>
     <string name="settings_local_copies_files_already">Local copies of files already backed up to Telegram will be deleted from this device. They stay in your Telegram channel and can be downloaded again.</string>
@@ -709,7 +709,7 @@
     <!-- Settings: security -->
     <string name="settings_app_lock">App lock</string>
     <string name="settings_auto_lock">Auto-lock after</string>
-    <string name="settings_back_encryption_key">Back up encryption key</string>
+    <string name="settings_back_encryption_key">Create a copy of the key</string>
     <string name="settings_block_screenshots">Block screenshots</string>
     <string name="settings_block_screenshots_app_lock">Always on while App lock is on</string>
     <string name="settings_change_passphrase">Change recovery passphrase</string>
@@ -717,12 +717,12 @@
     <string name="settings_encrypt_thumbnails">Encrypt thumbnails</string>
     <string name="settings_encrypt_uploads">Encrypt uploads</string>
     <string name="settings_encryption_stays_off">Encryption stays off until a passphrase is set</string>
-    <string name="settings_enter_passphrase_used_backing">Enter the passphrase you used when backing up the key.</string>
-    <string name="settings_files_sealed_leaving_device">Files are sealed before leaving this device. Needs a recovery passphrase.</string>
+    <string name="settings_enter_passphrase_used_backing">Type the passphrase you used when you created the key copy.</string>
+    <string name="settings_files_sealed_leaving_device">Files are encrypted with the TeleDrive Key before they leave the phone. Needs a recovery passphrase.</string>
     <string name="settings_forgot_show_hint">Forgot it? Show hint</string>
     <string name="settings_hides_app_screenshots_screen">Hides the app from screenshots, screen recording and the recent apps preview</string>
     <string name="settings_hint_optional">Hint (optional)</string>
-    <string name="settings_key_backup_stored">Key backup is stored in your Telegram channel</string>
+    <string name="settings_key_backup_stored">The key copy is kept in your Telegram drive</string>
     <string name="settings_no_key_backup_found">No key backup was found in your storage channel.</string>
     <string name="settings_no_recovery_passphrase">No recovery passphrase</string>
     <string name="settings_passphrase">Passphrase</string>
@@ -733,9 +733,9 @@
     <string name="settings_repeat_passphrase">Repeat passphrase</string>
     <string name="settings_require_fingerprint_screen_lock">Require fingerprint or screen lock</string>
     <string name="settings_required_before_encrypt">Required before uploads can be encrypted</string>
-    <string name="settings_required_encryption_key_wrapped">Required for encryption. Your key is wrapped with this passphrase and stored in your Telegram channel, so you can recover files on a new device. Telegram never sees the passphrase.</string>
+    <string name="settings_required_encryption_key_wrapped">Needed for encryption. The TeleDrive Key is protected with this passphrase and kept as a copy in your Telegram drive, so you can open your files on another device. Telegram never sees the passphrase.</string>
     <string name="settings_restore_encryption_key">Restore encryption key</string>
-    <string name="settings_save_backup">Save backup</string>
+    <string name="settings_save_backup">Save copy</string>
     <string name="settings_set">Set</string>
     <string name="settings_set_passphrase">Set recovery passphrase</string>
     <string name="settings_stored_unencrypted_never_put">Stored unencrypted. Never put the passphrase here.</string>
@@ -784,11 +784,11 @@
 
     <!-- Settings: playback -->
     <string name="settings_background_playback">Background playback</string>
-    <string name="settings_play_videos_load_instead">Play videos while they load instead of downloading first</string>
-    <string name="settings_stream_downloading">Stream before downloading</string>
+    <string name="settings_play_videos_load_instead">Videos start right away, without waiting for the download to finish</string>
+    <string name="settings_stream_downloading">Watch while it downloads</string>
 
     <!-- Settings: notifications -->
-    <string name="settings_backup_results">Backup results</string>
+    <string name="settings_backup_results">Sync results</string>
     <string name="settings_failures">Failures</string>
 
     <!-- Settings: advanced -->
@@ -824,7 +824,7 @@
     <string name="settings_excluded_files_folders_skipped">Excluded files and folders are skipped by automatic backup.</string>
     <string name="settings_exclusion_remove_message">\"%1$s\" will be included in backups again.</string>
     <string name="settings_exclusions">Exclusions</string>
-    <string name="settings_files_folders_skipped_backup">Files and folders skipped by backup</string>
+    <string name="settings_files_folders_skipped_backup">Files and folders that sync skips</string>
     <string name="settings_item_lives_app_cloud">That item lives in an app or cloud provider with no device path. Add a Pattern rule instead.</string>
     <string name="settings_no_exclusions">No exclusions</string>
     <string name="settings_remove">Remove</string>
@@ -878,10 +878,10 @@
     <string name="backup_folder_remove_message">%1$s will no longer be backed up. Files already uploaded stay in Telegram.</string>
     <string name="backup_folder_subtitle">%1$s \u00b7 Tap to remove</string>
     <string name="backup_interval_with_sweep">%1$s \u00b7 catch-up sweep</string>
-    <string name="backup_paused">Backup is paused</string>
+    <string name="backup_paused">Sync is paused</string>
 
     <!-- Permissions -->
-    <string name="permission_all_files_rationale">Needed to back up documents, downloads and SD card folders</string>
+    <string name="permission_all_files_rationale">Needed to sync documents, downloads and SD card folders</string>
     <string name="permission_all_files_title">All files access</string>
     <string name="permission_battery_rationale">Keeps uploads and syncing going after you close Teldra</string>
     <string name="permission_battery_title">Unrestricted battery use</string>
@@ -889,10 +889,10 @@
     <string name="permission_not_allowed">Not allowed \u00b7 %1$s</string>
     <string name="permission_notifications_rationale">Shows transfer and backup progress</string>
     <string name="permission_notifications_title">Notifications</string>
-    <string name="permission_photos_rationale">Needed to back up photos</string>
+    <string name="permission_photos_rationale">Needed to sync photos</string>
     <string name="permission_photos_title">Photos</string>
     <string name="permission_separator"> and </string>
-    <string name="permission_videos_rationale">Needed to back up videos</string>
+    <string name="permission_videos_rationale">Needed to sync videos</string>
     <string name="permission_videos_title">Videos</string>
     <string name="permissions_allowed">Allowed</string>
     <string name="permissions_not_allowed">Not allowed</string>
@@ -943,7 +943,7 @@
     <string name="message_cache_cleared">Cache cleared</string>
     <string name="message_created_drive">Created %1$s</string>
     <string name="message_download_queued">Download queued</string>
-    <string name="message_key_backup_saved">Key backup saved to Telegram</string>
+    <string name="message_key_backup_saved">Key copy saved in Telegram</string>
     <string name="message_key_restored">Encryption key restored, reindexing</string>
     <string name="message_moved_count">Moved %1$d</string>
     <string name="message_moved_to_trash">Moved to trash</string>
@@ -1038,7 +1038,7 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
-    <string name="settings_back_new_files_instantly">Back up new files instantly</string>
+    <string name="settings_back_new_files_instantly">Send new files right away</string>
     <string name="settings_uploads_new_files_soon">Uploads new and changed files as soon as they appear</string>
     <string name="settings_start_with_computer">Start with computer</string>
     <string name="settings_start_with_computer_summary">Opens in the tray so backups keep running</string>

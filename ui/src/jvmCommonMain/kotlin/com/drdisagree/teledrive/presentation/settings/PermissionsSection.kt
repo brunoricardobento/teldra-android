@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.stringResource
  * from a permanent denial.
  */
 @Composable
-fun PermissionsSection(permissionChecker: PermissionChecker) {
+fun PermissionsSection(permissionChecker: PermissionChecker, syncActive: Boolean = true) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var statuses by remember { mutableStateOf(permissionChecker.statuses()) }
 
@@ -63,7 +63,7 @@ fun PermissionsSection(permissionChecker: PermissionChecker) {
     SettingsGroup {
         AppPermission.entries.forEach { permission ->
             val granted = statuses[permission] == true
-            add(visible = permissionChecker.isRequestable(permission)) {
+            add(visible = permissionChecker.isRequestable(permission) && (syncActive || !permission.isSyncOnly)) {
                 PermissionRow(
                     permission = permission,
                     granted = granted,

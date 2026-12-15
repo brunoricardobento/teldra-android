@@ -182,7 +182,13 @@ class HomeViewModel(
             recentFiles = recents,
             favoriteFolders = favorites,
             activeBackup = session,
-            missingPermissions = missing,
+            // Teldra: fotos, vídeos e todos os ficheiros só fazem falta à Sincronização; sem
+            // pastas escolhidas o Início não mostra o aviso vermelho.
+            missingPermissions = if (misc.autoBackupEnabled && drive?.activeBackupFolders?.isNotEmpty() == true) {
+                missing
+            } else {
+                missing.filterNot { it.isSyncOnly }
+            },
             backupFoldersSelected = drive?.activeBackupFolders?.isNotEmpty() == true,
             activeChannel = drive,
             storage = storage,

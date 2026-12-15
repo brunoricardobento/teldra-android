@@ -1,7 +1,7 @@
 <resources>
     <!-- App-wide -->
     <string name="app_name">Teldra</string>
-    <string name="app_backed_up">Dicadangkan</string>
+    <string name="app_backed_up">Tersinkron</string>
     <string name="app_drive_recreated">Drive Anda telah dihapus di Telegram, sehingga drive kosong baru telah dibuat</string>
     <string name="app_no_results">Tidak ada hasil</string>
     <string name="app_not_backed_up">Belum dicadangkan</string>
@@ -123,7 +123,7 @@
     <string name="common_select">Pilih</string>
     <string name="common_selection_count">%1$d dipilih</string>
     <string name="common_share">Bagikan</string>
-    <string name="common_storage_channels">Channel penyimpanan</string>
+    <string name="common_storage_channels">Disk Telegram</string>
     <string name="common_try_again">Coba lagi</string>
     <string name="common_upload">Unggah</string>
 
@@ -244,7 +244,7 @@
     <string name="onboarding_choose_what_back_change">Pilih apa yang ingin dicadangkan. Anda dapat mengubahnya kapan saja di Pengaturan.</string>
     <string name="onboarding_section_behavior">Perilaku</string>
     <string name="onboarding_section_folders">Folder</string>
-    <string name="onboarding_toggle_auto_backup">Pencadangan otomatis</string>
+    <string name="onboarding_toggle_auto_backup">Sinkronisasi otomatis</string>
     <string name="onboarding_toggle_camera">Kamera (DCIM)</string>
     <string name="onboarding_toggle_movies">Film</string>
     <string name="onboarding_toggle_pictures">Gambar</string>
@@ -262,7 +262,7 @@
     <string name="home_backup_just_now">Baru saja dicadangkan</string>
     <string name="home_backup_never">Belum ada cadangan</string>
     <string name="home_backup_nothing_to_back_up">Tidak ada yang perlu dicadangkan</string>
-    <string name="home_backup_paused">Pencadangan dijeda</string>
+    <string name="home_backup_paused">Sinkronisasi dijeda</string>
     <string name="home_cancel_backup_action">Batalkan cadangan</string>
     <string name="home_cancel_backup_title">Batalkan pencadangan?</string>
     <string name="home_choose_folders">Pilih folder</string>
@@ -617,10 +617,10 @@
     <string name="settings_section_account_title">Akun</string>
     <string name="settings_section_advanced_subtitle">Transfer, percobaan ulang, proxy, log</string>
     <string name="settings_section_advanced_title">Lanjutan</string>
-    <string name="settings_section_appearance_subtitle">Tema, kisi, tata letak</string>
+    <string name="settings_section_appearance_subtitle">Bahasa, tampilan</string>
     <string name="settings_section_appearance_title">Penampilan</string>
-    <string name="settings_section_backup_subtitle">Folder, jadwal pencadangan, jaringan</string>
-    <string name="settings_section_backup_title">Cadangan</string>
+    <string name="settings_section_backup_subtitle">Folder ponsel ke Telegram</string>
+    <string name="settings_section_backup_title">Sinkronisasi</string>
     <string name="settings_section_notifications_subtitle">Peringatan progres dan error</string>
     <string name="settings_section_notifications_title">Notifikasi</string>
     <string name="settings_section_permissions_subtitle">Akses media, pemberitahuan</string>
@@ -651,9 +651,9 @@
     <!-- Settings: backup -->
     <string name="settings_add">Tambah</string>
     <string name="settings_add_another_folder">Tambah folder lain</string>
-    <string name="settings_automatic_backup">Pencadangan otomatis</string>
-    <string name="settings_back_new_media_instantly">Cadangkan file media baru secara instan</string>
-    <string name="settings_backup_folders_title">Folder pencadangan</string>
+    <string name="settings_automatic_backup">Sinkronisasi otomatis</string>
+    <string name="settings_back_new_media_instantly">Kirim foto dan video baru segera</string>
+    <string name="settings_backup_folders_title">Folder yang disinkronkan</string>
     <string name="settings_group_style">Gaya</string>
     <string name="settings_group_layout">Tata letak</string>
     <string name="settings_group_content">Konten</string>
@@ -664,17 +664,17 @@
     <string name="settings_group_schedule">Jadwal</string>
     <string name="settings_group_rules">Aturan</string>
     <string name="settings_group_network">Jaringan</string>
-    <string name="settings_group_transfers">Transfer</string>
+    <string name="settings_group_transfers">Batas laju</string>
     <string name="settings_group_debugging">Debugging</string>
-    <string name="settings_backup_interval">Interval cadangan</string>
+    <string name="settings_backup_interval">Interval sinkronisasi</string>
     <string name="settings_folder_unreadable">Folder ini tidak dapat dibaca secara langsung</string>
-    <string name="settings_no_folders_selected">Tidak ada folder yang dipilih, sehingga proses pencadangan otomatis folder tidak akan melakukan apa pun. Unggahan manual dari File tidak akan terpengaruh.</string>
+    <string name="settings_no_folders_selected">Belum ada folder yang dipilih, jadi sinkronisasi tidak mengirim apa pun. Unggahan manual di File tidak terpengaruh.</string>
     <string name="settings_only_charging">Hanya saat mengisi daya</string>
     <string name="settings_remove_backup_folder">Hapus folder cadangan?</string>
     <string name="settings_skip_files_larger_than">Lewati file yang lebih besar dari</string>
     <string name="settings_uploads_photos_videos_soon">Unggah foto dan video segera setelah mereka muncul</string>
-    <string name="settings_wi_fi_only">Cadangkan hanya melalui Wi-Fi</string>
-    <string name="settings_wi_fi_only_summary">Pencadangan otomatis akan menunggu hingga terhubung ke jaringan tanpa kuota data (unmetered)</string>
+    <string name="settings_wi_fi_only">Sinkronkan hanya lewat Wi-Fi</string>
+    <string name="settings_wi_fi_only_summary">Sinkronisasi otomatis menunggu jaringan tanpa kuota</string>
 
     <!-- Settings: storage -->
     <string name="settings_auto_clear_trash">Kosongkan tempat sampah otomatis</string>
@@ -686,15 +686,15 @@
     <string name="settings_download_location">Lokasi unduhan</string>
     <string name="settings_download_location_default">Downloads/TeleDrive</string>
     <string name="settings_download_location_reset">Setel ulang lokasi unduhan</string>
-    <string name="settings_free_up_subtitle">%1$s file yang dicadangkan disimpan secara lokal</string>
-    <string name="settings_free_up_none">Tidak ada file cadangan yang menghabiskan ruang lokal</string>
+    <string name="settings_free_up_subtitle">%1$s file yang sudah di Telegram memakai ruang ponsel</string>
+    <string name="settings_free_up_none">Tidak ada file yang sudah di Telegram memakai ruang ponsel</string>
     <string name="settings_clear_thumbnails_action">Hapus Thumbnail</string>
     <string name="settings_clear_thumbnails_title">Hapus thumbnail?</string>
     <string name="settings_free_up_space_started">Mengosongkan ruang di latar belakang</string>
     <string name="settings_free_up_space_title">Kosongkan %1$s?</string>
     <string name="settings_keep_folder_structure">Pertahankan struktur folder</string>
     <string name="settings_keep_folder_structure_summary">Membuat ulang folder TeleDrive saat mengunduh. Jika nonaktif, file disimpan langsung di folder TeleDrive.</string>
-    <string name="settings_delete_after_upload">Hapus salinan lokal setelah dicadangkan</string>
+    <string name="settings_delete_after_upload">Hapus salinan di ponsel setelah dikirim</string>
     <string name="settings_delete_after_upload_summary">Hapus file dari perangkat setelah tersimpan di channel dan jika hash-nya masih cocok. File yang dijadikan offline tidak akan pernah dihapus.</string>
     <string name="settings_gallery_previews_regenerated_browse">Pratinjau galeri akan dibuat ulang secara otomatis saat Anda menjelajah. File Anda tidak terpengaruh.</string>
     <string name="settings_local_copies_files_already">Salinan file lokal yang sudah dicadangkan di Telegram akan dihapus dari perangkat ini. File tetap aman di channel Telegram Anda dan bisa diunduh kembali kapan saja.</string>
@@ -702,7 +702,7 @@
     <!-- Settings: security -->
     <string name="settings_app_lock">Kunci aplikasi</string>
     <string name="settings_auto_lock">Kunci otomatis setelah</string>
-    <string name="settings_back_encryption_key">Cadangkan kunci enkripsi</string>
+    <string name="settings_back_encryption_key">Buat salinan kunci</string>
     <string name="settings_block_screenshots">Blokir tangkapan layar</string>
     <string name="settings_block_screenshots_app_lock">Selalu aktif saat Kunci aplikasi aktif</string>
     <string name="settings_change_passphrase">Ubah frasa sandi (passphrase) pemulihan</string>
@@ -710,12 +710,12 @@
     <string name="settings_encrypt_thumbnails">Enkripsi thumbnail</string>
     <string name="settings_encrypt_uploads">Enkripsi unggahan</string>
     <string name="settings_encryption_stays_off">Enkripsi akan dinonaktifkan sampai frasa sandi (passphrase) dibuat</string>
-    <string name="settings_enter_passphrase_used_backing">Masukkan frasa sandi yang Anda gunakan saat mencadangkan kunci.</string>
-    <string name="settings_files_sealed_leaving_device">File akan dikunci sebelum keluar dari perangkat ini. Membutuhkan frasa sandi (passphrase) pemulihan.</string>
+    <string name="settings_enter_passphrase_used_backing">Ketik frasa yang Anda pakai saat membuat salinan kunci.</string>
+    <string name="settings_files_sealed_leaving_device">File dienkripsi dengan Kunci TeleDrive sebelum meninggalkan ponsel. Perlu frasa pemulihan.</string>
     <string name="settings_forgot_show_hint">Lupa? Tampilkan petunjuk</string>
     <string name="settings_hides_app_screenshots_screen">Sembunyikan aplikasi ini dari tangkapan layar, perekaman layar, dan tampilan aplikasi terbaru (recent apps)</string>
     <string name="settings_hint_optional">Petunjuk (opsional)</string>
-    <string name="settings_key_backup_stored">Cadangan kunci Anda telah disimpan di channel Telegram Anda</string>
+    <string name="settings_key_backup_stored">Salinan kunci disimpan di disk Telegram Anda</string>
     <string name="settings_no_key_backup_found">Tidak ditemukan cadangan kunci di channel penyimpanan Anda.</string>
     <string name="settings_no_recovery_passphrase">Tidak ada frasa sandi pemulihan</string>
     <string name="settings_passphrase">Frasa sandi (Passphrase)</string>
@@ -726,9 +726,9 @@
     <string name="settings_repeat_passphrase">Ulangi frasa sandi</string>
     <string name="settings_require_fingerprint_screen_lock">Gunakan sidik jari atau kunci layar</string>
     <string name="settings_required_before_encrypt">Wajib diatur sebelum Anda bisa mengenkripsi unggahan</string>
-    <string name="settings_required_encryption_key_wrapped">Wajib untuk enkripsi. Kunci Anda akan dibungkus dengan frasa sandi ini dan disimpan di Telegram, jadi Anda bisa memulihkan file Anda di perangkat baru. Telegram tidak akan pernah mengetahui frasa sandi ini.</string>
+    <string name="settings_required_encryption_key_wrapped">Diperlukan untuk enkripsi. Kunci TeleDrive dilindungi frasa ini dan disimpan sebagai salinan di disk Telegram Anda, agar file bisa dibuka di perangkat lain. Telegram tidak pernah melihat frasa ini.</string>
     <string name="settings_restore_encryption_key">Pulihkan kunci enkripsi</string>
-    <string name="settings_save_backup">Simpan cadangan</string>
+    <string name="settings_save_backup">Simpan salinan</string>
     <string name="settings_set">Atur</string>
     <string name="settings_set_passphrase">Buat frasa sandi (passphrase) pemulihan</string>
     <string name="settings_stored_unencrypted_never_put">Disimpan tanpa enkripsi. Jangan pernah memasukkan frasa sandi Anda di sini.</string>
@@ -777,11 +777,11 @@
 
     <!-- Settings: playback -->
     <string name="settings_background_playback">Pemutaran di latar belakang</string>
-    <string name="settings_play_videos_load_instead">Mainkan video sambil memuat (streaming) alih-alih mengunduhnya penuh terlebih dahulu</string>
-    <string name="settings_stream_downloading">Streaming sebelum mengunduh penuh</string>
+    <string name="settings_play_videos_load_instead">Video langsung diputar tanpa menunggu unduhan selesai</string>
+    <string name="settings_stream_downloading">Tonton sambil mengunduh</string>
 
     <!-- Settings: notifications -->
-    <string name="settings_backup_results">Hasil pencadangan</string>
+    <string name="settings_backup_results">Hasil sinkronisasi</string>
     <string name="settings_failures">Kegagalan</string>
 
     <!-- Settings: advanced -->
@@ -817,7 +817,7 @@
     <string name="settings_excluded_files_folders_skipped">Pencadangan otomatis akan melompati file dan folder yang dikecualikan (excluded).</string>
     <string name="settings_exclusion_remove_message">"%1$s" akan disertakan kembali dalam pencadangan.</string>
     <string name="settings_exclusions">Pengecualian</string>
-    <string name="settings_files_folders_skipped_backup">File dan folder yang dilewati dari pencadangan</string>
+    <string name="settings_files_folders_skipped_backup">File dan folder yang dilewati sinkronisasi</string>
     <string name="settings_item_lives_app_cloud">Item tersebut ada di dalam aplikasi atau cloud, bukan tersimpan di folder lokal perangkat. Anda harus memakai pengaturan tipe "Pola Kata".</string>
     <string name="settings_no_exclusions">Tidak ada pengecualian</string>
     <string name="settings_remove">Hapus</string>
@@ -871,10 +871,10 @@
     <string name="backup_folder_remove_message">%1$s tidak akan dicadangkan lagi. File yang sudah diunggah sebelumnya akan tetap aman di Telegram.</string>
     <string name="backup_folder_subtitle">%1$s \u00b7 Ketuk untuk menghapus</string>
     <string name="backup_interval_with_sweep">%1$s \u00b7 sapuan perbaikan otomatis</string>
-    <string name="backup_paused">Pencadangan sedang dijeda</string>
+    <string name="backup_paused">Sinkronisasi dijeda</string>
 
     <!-- Permissions -->
-    <string name="permission_all_files_rationale">Wajib diizinkan untuk mencadangkan Dokumen, Unduhan, dan folder di Kartu SD</string>
+    <string name="permission_all_files_rationale">Diperlukan untuk menyinkronkan dokumen, unduhan, dan folder kartu SD</string>
     <string name="permission_all_files_title">Akses Semua File</string>
     <string name="permission_battery_rationale">Menjaga proses unggah dan sinkronisasi tetap berjalan walau aplikasi Teldra ditutup</string>
     <string name="permission_battery_title">Penggunaan baterai tak dibatasi (unrestricted)</string>
@@ -882,10 +882,10 @@
     <string name="permission_not_allowed">Tidak Diizinkan \u00b7 %1$s</string>
     <string name="permission_notifications_rationale">Menampilkan progres transfer dan status cadangan di bilah notifikasi</string>
     <string name="permission_notifications_title">Notifikasi</string>
-    <string name="permission_photos_rationale">Wajib diizinkan untuk mencadangkan Foto</string>
+    <string name="permission_photos_rationale">Diperlukan untuk menyinkronkan foto</string>
     <string name="permission_photos_title">Foto</string>
     <string name="permission_separator"> dan </string>
-    <string name="permission_videos_rationale">Wajib diizinkan untuk mencadangkan Video</string>
+    <string name="permission_videos_rationale">Diperlukan untuk menyinkronkan video</string>
     <string name="permission_videos_title">Video</string>
     <string name="permissions_allowed">Diizinkan</string>
     <string name="permissions_not_allowed">Tidak Diizinkan</string>
@@ -936,7 +936,7 @@
     <string name="message_cache_cleared">Cache berhasil dihapus</string>
     <string name="message_created_drive">Drive %1$s berhasil dibuat</string>
     <string name="message_download_queued">Dimasukkan ke antrean unduhan</string>
-    <string name="message_key_backup_saved">Cadangan kunci berhasil disimpan di Telegram</string>
+    <string name="message_key_backup_saved">Salinan kunci disimpan di Telegram</string>
     <string name="message_key_restored">Kunci enkripsi berhasil dipulihkan, sedang mengindeks ulang...</string>
     <string name="message_moved_count">%1$d dipindahkan</string>
     <string name="message_moved_to_trash">Dipindahkan ke tempat sampah</string>
@@ -1031,7 +1031,7 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
-    <string name="settings_back_new_files_instantly">Cadangkan file baru seketika</string>
+    <string name="settings_back_new_files_instantly">Kirim file baru segera</string>
     <string name="settings_uploads_new_files_soon">Mengunggah file baru dan yang berubah segera setelah muncul</string>
     <string name="settings_start_with_computer">Mulai bersama komputer</string>
     <string name="settings_start_with_computer_summary">Terbuka di tray agar pencadangan terus berjalan</string>

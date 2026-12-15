@@ -1,7 +1,7 @@
 <resources>
     <!-- App-wide -->
     <string name="app_name">Teldra</string>
-    <string name="app_backed_up">Загружено</string>
+    <string name="app_backed_up">Синхронизировано</string>
     <string name="app_drive_recreated">Ваш диск был удален в Telegram, поэтому был создан новый пустой диск</string>
     <string name="app_no_results">Нет результатов</string>
     <string name="app_not_backed_up">Не загружено</string>
@@ -162,7 +162,7 @@
     <string name="common_select">Выбрать</string>
     <string name="common_selection_count">Выбрано: %1$d</string>
     <string name="common_share">Поделиться</string>
-    <string name="common_storage_channels">Диски хранения</string>
+    <string name="common_storage_channels">Диски Telegram</string>
     <string name="common_try_again">Попробовать снова</string>
     <string name="common_upload">Загрузить</string>
 
@@ -283,7 +283,7 @@
     <string name="onboarding_choose_what_back_change">Выберите, что копировать. Вы можете изменить это в любой момент в Настройках.</string>
     <string name="onboarding_section_behavior">Поведение</string>
     <string name="onboarding_section_folders">Папки</string>
-    <string name="onboarding_toggle_auto_backup">Автоматическое копирование</string>
+    <string name="onboarding_toggle_auto_backup">Автоматическая синхронизация</string>
     <string name="onboarding_toggle_camera">Камера (DCIM)</string>
     <string name="onboarding_toggle_movies">Фильмы и видео</string>
     <string name="onboarding_toggle_pictures">Изображения</string>
@@ -301,7 +301,7 @@
     <string name="home_backup_just_now">Бэкап только что выполнен</string>
     <string name="home_backup_never">Бэкапов еще не было</string>
     <string name="home_backup_nothing_to_back_up">Нечего копировать</string>
-    <string name="home_backup_paused">Бэкап приостановлен</string>
+    <string name="home_backup_paused">Синхронизация на паузе</string>
     <string name="home_cancel_backup_action">Отменить бэкап</string>
     <string name="home_cancel_backup_title">Отменить копирование?</string>
     <string name="home_choose_folders">Выбрать папки</string>
@@ -650,10 +650,10 @@
     <string name="settings_section_account_title">Аккаунт</string>
     <string name="settings_section_advanced_subtitle">Передачи, повторы, прокси, логгирование</string>
     <string name="settings_section_advanced_title">Дополнительно</string>
-    <string name="settings_section_appearance_subtitle">Тема, язык, сетка, интерфейс</string>
+    <string name="settings_section_appearance_subtitle">Язык, вид</string>
     <string name="settings_section_appearance_title">Внешний вид</string>
-    <string name="settings_section_backup_subtitle">Папки, расписание, сеть</string>
-    <string name="settings_section_backup_title">Резервное копирование</string>
+    <string name="settings_section_backup_subtitle">Папки телефона в Telegram</string>
+    <string name="settings_section_backup_title">Синхронизация</string>
     <string name="settings_section_notifications_subtitle">Оповещения о прогрессе и ошибках</string>
     <string name="settings_section_notifications_title">Уведомления</string>
     <string name="settings_section_permissions_subtitle">Доступ к медиафайлам, уведомления</string>
@@ -684,9 +684,9 @@
     <!-- Settings: backup -->
     <string name="settings_add">Добавить</string>
     <string name="settings_add_another_folder">Добавить еще папку</string>
-    <string name="settings_automatic_backup">Автоматический бэкап</string>
-    <string name="settings_back_new_media_instantly">Мгновенный бэкап новых медиафайлов</string>
-    <string name="settings_backup_folders_title">Папки для копирования</string>
+    <string name="settings_automatic_backup">Автоматическая синхронизация</string>
+    <string name="settings_back_new_media_instantly">Сразу отправлять новые фото и видео</string>
+    <string name="settings_backup_folders_title">Папки для синхронизации</string>
     <string name="settings_group_style">Оформление</string>
     <string name="settings_group_layout">Макет</string>
     <string name="settings_group_content">Контент</string>
@@ -697,17 +697,17 @@
     <string name="settings_group_schedule">Расписание</string>
     <string name="settings_group_rules">Правила</string>
     <string name="settings_group_network">Сеть</string>
-    <string name="settings_group_transfers">Передачи</string>
+    <string name="settings_group_transfers">Ограничения скорости</string>
     <string name="settings_group_debugging">Отладка</string>
-    <string name="settings_backup_interval">Интервал бэкапа</string>
+    <string name="settings_backup_interval">Интервал синхронизации</string>
     <string name="settings_folder_unreadable">Эта папка недоступна для прямого чтения</string>
-    <string name="settings_no_folders_selected">Папки не выбраны, автобэкап ничего не делает. Ручные загрузки из Файлов работают как обычно.</string>
+    <string name="settings_no_folders_selected">Папки не выбраны, поэтому синхронизация ничего не отправляет. Ручная загрузка в «Файлах» не затрагивается.</string>
     <string name="settings_only_charging">Только при зарядке</string>
     <string name="settings_remove_backup_folder">Удалить папку из бэкапа?</string>
     <string name="settings_skip_files_larger_than">Пропускать файлы крупнее</string>
     <string name="settings_uploads_photos_videos_soon">Загружает фото и видео сразу при их появлении</string>
-    <string name="settings_wi_fi_only">Бэкап только по Wi-Fi</string>
-    <string name="settings_wi_fi_only_summary">Автоматический бэкап ждет подключения к безлимитной сети</string>
+    <string name="settings_wi_fi_only">Синхронизировать только по Wi-Fi</string>
+    <string name="settings_wi_fi_only_summary">Автосинхронизация ждёт безлимитную сеть</string>
 
     <!-- Settings: storage -->
     <string name="settings_auto_clear_trash">Автоочистка корзины</string>
@@ -719,15 +719,15 @@
     <string name="settings_download_location">Место скачивания</string>
     <string name="settings_download_location_default">Загрузки/TeleDrive</string>
     <string name="settings_download_location_reset">Сбросить путь скачивания</string>
-    <string name="settings_free_up_subtitle">%1$s загруженных файлов хранятся локально</string>
-    <string name="settings_free_up_none">Нет загруженных файлов, занимающих локальную память</string>
+    <string name="settings_free_up_subtitle">%1$s файлов уже в Telegram занимают место на телефоне</string>
+    <string name="settings_free_up_none">Файлы, уже загруженные в Telegram, не занимают место на телефоне</string>
     <string name="settings_clear_thumbnails_action">Очистить миниатюры</string>
     <string name="settings_clear_thumbnails_title">Очистить миниатюры?</string>
     <string name="settings_free_up_space_started">Место освобождается в фоновом режиме</string>
     <string name="settings_free_up_space_title">Освободить %1$s?</string>
     <string name="settings_keep_folder_structure">Сохранять структуру папок</string>
     <string name="settings_keep_folder_structure_summary">Воссоздаёт папки TeleDrive при скачивании. Если выключено, файлы сохраняются прямо в папку TeleDrive.</string>
-    <string name="settings_delete_after_upload">Удалять локальную копию после бэкапа</string>
+    <string name="settings_delete_after_upload">Удалять копию на телефоне после отправки</string>
     <string name="settings_delete_after_upload_summary">Удаляет файл с этого устройства, когда он сохранён в канале и его хеш совпадает. Файлы, доступные офлайн, не удаляются.</string>
     <string name="settings_gallery_previews_regenerated_browse">Превью в галерее будут пересозданы по мере просмотра. Ваши файлы не затронуты.</string>
     <string name="settings_local_copies_files_already">Локальные копии файлов, уже загруженных в Telegram, будут удалены с устройства. Они остаются в вашем канале Telegram и могут быть скачаны снова.</string>
@@ -735,7 +735,7 @@
     <!-- Settings: security -->
     <string name="settings_app_lock">Блокировка приложения</string>
     <string name="settings_auto_lock">Автоблокировка через</string>
-    <string name="settings_back_encryption_key">Сохранить ключ шифрования</string>
+    <string name="settings_back_encryption_key">Создать копию ключа</string>
     <string name="settings_block_screenshots">Запрет скриншотов</string>
     <string name="settings_block_screenshots_app_lock">Всегда включено, пока включена Блокировка приложения</string>
     <string name="settings_change_passphrase">Сменить кодовую фразу</string>
@@ -743,12 +743,12 @@
     <string name="settings_encrypt_thumbnails">Шифровать миниатюры</string>
     <string name="settings_encrypt_uploads">Шифровать загружаемое</string>
     <string name="settings_encryption_stays_off">Шифрование отключено до установки кодовой фразы</string>
-    <string name="settings_enter_passphrase_used_backing">Введите кодовую фразу, использованную при бэкапе ключа.</string>
-    <string name="settings_files_sealed_leaving_device">Файлы шифруются перед отправкой с устройства. Требуется кодовая фраза.</string>
+    <string name="settings_enter_passphrase_used_backing">Введите фразу, которую вы использовали при создании копии ключа.</string>
+    <string name="settings_files_sealed_leaving_device">Файлы шифруются ключом TeleDrive до отправки с телефона. Нужна фраза восстановления.</string>
     <string name="settings_forgot_show_hint">Забыли? Показать подсказку</string>
     <string name="settings_hides_app_screenshots_screen">Скрывает приложение на скриншотах, при записи экрана и в списке недавних</string>
     <string name="settings_hint_optional">Подсказка (необязательно)</string>
-    <string name="settings_key_backup_stored">Копия ключа сохранена в вашем канале Telegram</string>
+    <string name="settings_key_backup_stored">Копия ключа хранится на вашем диске Telegram</string>
     <string name="settings_no_key_backup_found">Копия ключа не найдена в вашем канале хранилища.</string>
     <string name="settings_no_recovery_passphrase">Нет кодовой фразы восстановления</string>
     <string name="settings_passphrase">Кодовая фраза</string>
@@ -759,7 +759,7 @@
     <string name="settings_repeat_passphrase">Повторите кодовую фразу</string>
     <string name="settings_require_fingerprint_screen_lock">Требовать отпечаток или блокировку экрана</string>
     <string name="settings_required_before_encrypt">Требуется перед включением шифрования загрузок</string>
-    <string name="settings_required_encryption_key_wrapped">Требуется для шифрования. Ключ защищен этой фразой и сохранен в канале Telegram для восстановления на новом устройстве. Telegram не знает фразу.</string>
+    <string name="settings_required_encryption_key_wrapped">Нужно для шифрования. Ключ TeleDrive защищается этой фразой и хранится копией на вашем диске Telegram, чтобы открыть файлы на другом устройстве. Telegram никогда не видит фразу.</string>
     <string name="settings_restore_encryption_key">Восстановить ключ шифрования</string>
     <string name="settings_save_backup">Сохранить копию</string>
     <string name="settings_set">Задать</string>
@@ -810,11 +810,11 @@
 
     <!-- Settings: playback -->
     <string name="settings_background_playback">Фоновое воспроизведение</string>
-    <string name="settings_play_videos_load_instead">Воспроизводить видео во время загрузки вместо предварительного скачивания</string>
-    <string name="settings_stream_downloading">Стриминг при загрузке</string>
+    <string name="settings_play_videos_load_instead">Видео начинается сразу, не дожидаясь конца загрузки</string>
+    <string name="settings_stream_downloading">Смотреть во время загрузки</string>
 
     <!-- Settings: notifications -->
-    <string name="settings_backup_results">Результаты копирования</string>
+    <string name="settings_backup_results">Результаты синхронизации</string>
     <string name="settings_failures">Ошибки</string>
 
     <!-- Settings: advanced -->
@@ -847,7 +847,7 @@
     <string name="settings_excluded_files_folders_skipped">Исключенные файлы и папки пропускаются при автобэкапе.</string>
     <string name="settings_exclusion_remove_message">«%1$s» снова будет включаться в бэкапы.</string>
     <string name="settings_exclusions">Исключения</string>
-    <string name="settings_files_folders_skipped_backup">Файлы и папки, пропущенные бэкапом</string>
+    <string name="settings_files_folders_skipped_backup">Файлы и папки, которые синхронизация пропускает</string>
     <string name="settings_item_lives_app_cloud">Элемент находится в приложении без локального пути. Добавьте правило с Шаблоном.</string>
     <string name="settings_no_exclusions">Нет исключений</string>
     <string name="settings_remove">Удалить</string>
@@ -901,10 +901,10 @@
     <string name="backup_folder_remove_message">%1$s больше не будет копироваться. Загруженные ранее файлы останутся в Telegram.</string>
     <string name="backup_folder_subtitle">%1$s \u00b7 Нажмите для удаления</string>
     <string name="backup_interval_with_sweep">%1$s \u00b7 с догонкой</string>
-    <string name="backup_paused">Бэкап приостановлен</string>
+    <string name="backup_paused">Синхронизация приостановлена</string>
 
     <!-- Permissions -->
-    <string name="permission_all_files_rationale">Требуется для бэкапа документов, загрузок и папок на SD-карте</string>
+    <string name="permission_all_files_rationale">Нужно для синхронизации документов, загрузок и папок SD-карты</string>
     <string name="permission_all_files_title">Доступ ко всем файлам</string>
     <string name="permission_battery_rationale">Не даёт системе останавливать отправку и синхронизацию после закрытия Teldra</string>
     <string name="permission_battery_title">Работа в фоне без ограничений</string>
@@ -912,10 +912,10 @@
     <string name="permission_not_allowed">Запрещено \u00b7 %1$s</string>
     <string name="permission_notifications_rationale">Показывает прогресс передач и бэкапа</string>
     <string name="permission_notifications_title">Уведомления</string>
-    <string name="permission_photos_rationale">Требуется для бэкапа фотографий</string>
+    <string name="permission_photos_rationale">Нужно для синхронизации фото</string>
     <string name="permission_photos_title">Фотографии</string>
     <string name="permission_separator"> и </string>
-    <string name="permission_videos_rationale">Требуется для бэкапа видео</string>
+    <string name="permission_videos_rationale">Нужно для синхронизации видео</string>
     <string name="permission_videos_title">Видео</string>
     <string name="permissions_allowed">Разрешено</string>
     <string name="permissions_not_allowed">Запрещено</string>
@@ -1061,7 +1061,7 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
-    <string name="settings_back_new_files_instantly">Сразу сохранять новые файлы</string>
+    <string name="settings_back_new_files_instantly">Сразу отправлять новые файлы</string>
     <string name="settings_uploads_new_files_soon">Загружает новые и изменённые файлы сразу после появления</string>
     <string name="settings_start_with_computer">Запускать вместе с компьютером</string>
     <string name="settings_start_with_computer_summary">Открывается в трее, чтобы резервное копирование продолжалось</string>

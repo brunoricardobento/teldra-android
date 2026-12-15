@@ -46,4 +46,7 @@ enum class AppPermission(
     );
 
     val isSpecialAccess: Boolean get() = this == ALL_FILES || this == UNRESTRICTED_BATTERY
+
+    /** Teldra: só a Sincronização (pastas do telemóvel para o Telegram) precisa destas. */
+    val isSyncOnly: Boolean get() = this == MEDIA_IMAGES || this == MEDIA_VIDEO || this == ALL_FILES
 }

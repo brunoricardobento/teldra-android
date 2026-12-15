@@ -1,7 +1,7 @@
 <resources>
     <!-- App-wide -->
     <string name="app_name">Teldra</string>
-    <string name="app_backed_up">Salvo em backup</string>
+    <string name="app_backed_up">Sincronizado</string>
     <string name="app_drive_recreated">Seu drive foi excluído no Telegram, portanto um novo vazio foi criado</string>
     <string name="app_no_results">Nenhum resultado</string>
     <string name="app_not_backed_up">Sem backup</string>
@@ -136,7 +136,7 @@
     <string name="common_select">Selecionar</string>
     <string name="common_selection_count">%1$d selecionados</string>
     <string name="common_share">Compartilhar</string>
-    <string name="common_storage_channels">Canais de armazenamento</string>
+    <string name="common_storage_channels">Discos Telegram</string>
     <string name="common_try_again">Tentar novamente</string>
     <string name="common_upload">Enviar</string>
 
@@ -257,7 +257,7 @@
     <string name="onboarding_choose_what_back_change">Escolha o que salvar em backup. Você pode alterar isso a qualquer momento nas Configurações.</string>
     <string name="onboarding_section_behavior">Comportamento</string>
     <string name="onboarding_section_folders">Pastas</string>
-    <string name="onboarding_toggle_auto_backup">Backup automático</string>
+    <string name="onboarding_toggle_auto_backup">Sincronização automática</string>
     <string name="onboarding_toggle_camera">Câmera (DCIM)</string>
     <string name="onboarding_toggle_movies">Filmes</string>
     <string name="onboarding_toggle_pictures">Imagens</string>
@@ -275,7 +275,7 @@
     <string name="home_backup_just_now">Último backup agora mesmo</string>
     <string name="home_backup_never">Nenhum backup ainda</string>
     <string name="home_backup_nothing_to_back_up">Nada para salvar em backup</string>
-    <string name="home_backup_paused">Backup pausado</string>
+    <string name="home_backup_paused">Sincronização pausada</string>
     <string name="home_cancel_backup_action">Cancelar backup</string>
     <string name="home_cancel_backup_title">Cancelar backup?</string>
     <string name="home_choose_folders">Escolher pastas</string>
@@ -624,10 +624,10 @@
     <string name="settings_section_account_title">Conta</string>
     <string name="settings_section_advanced_subtitle">Transferências, repetições, proxy, registros</string>
     <string name="settings_section_advanced_title">Avançado</string>
-    <string name="settings_section_appearance_subtitle">Tema, grade, layout</string>
+    <string name="settings_section_appearance_subtitle">Idioma, visualização</string>
     <string name="settings_section_appearance_title">Aparência</string>
-    <string name="settings_section_backup_subtitle">Pastas, agendamento, rede</string>
-    <string name="settings_section_backup_title">Backup</string>
+    <string name="settings_section_backup_subtitle">Pastas do celular para o Telegram</string>
+    <string name="settings_section_backup_title">Sincronização</string>
     <string name="settings_section_notifications_subtitle">Alertas de progresso e falhas</string>
     <string name="settings_section_notifications_title">Notificações</string>
     <string name="settings_section_permissions_subtitle">Acesso a mídia, notificações</string>
@@ -658,9 +658,9 @@
     <!-- Settings: backup -->
     <string name="settings_add">Adicionar</string>
     <string name="settings_add_another_folder">Adicionar outra pasta</string>
-    <string name="settings_automatic_backup">Backup automático</string>
-    <string name="settings_back_new_media_instantly">Fazer backup de novas mídias imediatamente</string>
-    <string name="settings_backup_folders_title">Pastas de backup</string>
+    <string name="settings_automatic_backup">Sincronização automática</string>
+    <string name="settings_back_new_media_instantly">Enviar logo as fotos e vídeos novos</string>
+    <string name="settings_backup_folders_title">Pastas a sincronizar</string>
     <string name="settings_group_style">Estilo</string>
     <string name="settings_group_layout">Layout</string>
     <string name="settings_group_content">Conteúdo</string>
@@ -671,17 +671,17 @@
     <string name="settings_group_schedule">Agendamento</string>
     <string name="settings_group_rules">Regras</string>
     <string name="settings_group_network">Rede</string>
-    <string name="settings_group_transfers">Transferências</string>
+    <string name="settings_group_transfers">Limites de taxa</string>
     <string name="settings_group_debugging">Depuração</string>
-    <string name="settings_backup_interval">Intervalo de backup</string>
+    <string name="settings_backup_interval">Intervalo de sincronização</string>
     <string name="settings_folder_unreadable">Essa pasta não pode ser lida diretamente</string>
-    <string name="settings_no_folders_selected">Nenhuma pasta selecionada, portanto o backup de pastas não fará nada. Os envios manuais pela tela Arquivos não são afetados.</string>
+    <string name="settings_no_folders_selected">Nenhuma pasta escolhida, então a sincronização não envia nada. Os envios feitos à mão em Arquivos não são afetados.</string>
     <string name="settings_only_charging">Apenas durante o carregamento</string>
     <string name="settings_remove_backup_folder">Remover pasta de backup?</string>
     <string name="settings_skip_files_larger_than">Ignorar arquivos maiores que</string>
     <string name="settings_uploads_photos_videos_soon">Envia fotos e vídeos assim que forem adicionados</string>
-    <string name="settings_wi_fi_only">Fazer backup apenas por Wi-Fi</string>
-    <string name="settings_wi_fi_only_summary">Backups automáticos aguardam uma conexão não tarifada</string>
+    <string name="settings_wi_fi_only">Sincronizar só por Wi-Fi</string>
+    <string name="settings_wi_fi_only_summary">A sincronização automática espera por uma rede sem custo de dados</string>
 
     <!-- Settings: storage -->
     <string name="settings_auto_clear_trash">Limpar lixeira automaticamente</string>
@@ -693,15 +693,15 @@
     <string name="settings_download_location">Local de download</string>
     <string name="settings_download_location_default">Downloads/TeleDrive</string>
     <string name="settings_download_location_reset">Redefinir local de download</string>
-    <string name="settings_free_up_subtitle">%1$s de arquivos com backup ocupando espaço local</string>
-    <string name="settings_free_up_none">Nenhum arquivo com backup está ocupando espaço local</string>
+    <string name="settings_free_up_subtitle">%1$s de arquivos já no Telegram ocupando espaço no celular</string>
+    <string name="settings_free_up_none">Nenhum arquivo já no Telegram está ocupando espaço no celular</string>
     <string name="settings_clear_thumbnails_action">Limpar miniaturas</string>
     <string name="settings_clear_thumbnails_title">Limpar miniaturas?</string>
     <string name="settings_free_up_space_started">Liberando espaço em segundo plano</string>
     <string name="settings_free_up_space_title">Liberar %1$s?</string>
     <string name="settings_keep_folder_structure">Manter estrutura de pastas</string>
     <string name="settings_keep_folder_structure_summary">Recria suas pastas do TeleDrive ao baixar. Quando desativado, os arquivos são salvos direto na pasta TeleDrive.</string>
-    <string name="settings_delete_after_upload">Excluir cópia local após o backup</string>
+    <string name="settings_delete_after_upload">Apagar a cópia do celular depois de enviar</string>
     <string name="settings_delete_after_upload_summary">Remove o arquivo deste dispositivo assim que ele estiver armazenado no canal e o hash ainda corresponder. Arquivos disponíveis off-line nunca são removidos.</string>
     <string name="settings_gallery_previews_regenerated_browse">As pré-visualizações da galeria serão geradas novamente conforme você navega. Seus arquivos não serão afetados.</string>
     <string name="settings_local_copies_files_already">As cópias locais dos arquivos que já estão salvos em backup no Telegram serão excluídas deste dispositivo. Elas permanecem no seu canal do Telegram e podem ser baixadas novamente.</string>
@@ -709,7 +709,7 @@
     <!-- Settings: security -->
     <string name="settings_app_lock">Bloqueio do app</string>
     <string name="settings_auto_lock">Bloquear automaticamente após</string>
-    <string name="settings_back_encryption_key">Fazer backup da chave de criptografia</string>
+    <string name="settings_back_encryption_key">Criar cópia da chave</string>
     <string name="settings_block_screenshots">Bloquear capturas de tela</string>
     <string name="settings_block_screenshots_app_lock">Sempre ativo enquanto o Bloqueio do app estiver ativo</string>
     <string name="settings_change_passphrase">Alterar frase de recuperação</string>
@@ -717,12 +717,12 @@
     <string name="settings_encrypt_thumbnails">Criptografar miniaturas</string>
     <string name="settings_encrypt_uploads">Criptografar envios</string>
     <string name="settings_encryption_stays_off">A criptografia fica desativada até que uma frase de recuperação seja definida</string>
-    <string name="settings_enter_passphrase_used_backing">Insira a frase de recuperação usada ao fazer o backup da chave.</string>
-    <string name="settings_files_sealed_leaving_device">Os arquivos são lacrados antes de saírem deste dispositivo. Requer uma frase de recuperação.</string>
+    <string name="settings_enter_passphrase_used_backing">Digite a frase que usou ao criar a cópia da chave.</string>
+    <string name="settings_files_sealed_leaving_device">Os arquivos são cifrados com a Chave TeleDrive antes de saírem do celular. Precisa de uma frase de recuperação.</string>
     <string name="settings_forgot_show_hint">Esqueceu? Exibir dica</string>
     <string name="settings_hides_app_screenshots_screen">Oculta o app em capturas e gravações de tela e na tela de apps recentes</string>
     <string name="settings_hint_optional">Dica (opcional)</string>
-    <string name="settings_key_backup_stored">O backup da chave fica armazenado no seu canal do Telegram</string>
+    <string name="settings_key_backup_stored">A cópia da chave fica no seu disco Telegram</string>
     <string name="settings_no_key_backup_found">Nenhum backup de chave foi encontrado no seu canal de armazenamento.</string>
     <string name="settings_no_recovery_passphrase">Nenhuma frase de recuperação</string>
     <string name="settings_passphrase">Frase de recuperação</string>
@@ -733,9 +733,9 @@
     <string name="settings_repeat_passphrase">Repetir frase de recuperação</string>
     <string name="settings_require_fingerprint_screen_lock">Exigir impressão digital ou bloqueio de tela</string>
     <string name="settings_required_before_encrypt">Necessário antes de criptografar os envios</string>
-    <string name="settings_required_encryption_key_wrapped">Necessário para criptografia. Sua chave é encapsulada com essa frase de recuperação e armazenada no seu canal do Telegram, permitindo recuperar arquivos em um novo dispositivo. O Telegram nunca tem acesso à frase.</string>
+    <string name="settings_required_encryption_key_wrapped">Necessário para a criptografia. A Chave TeleDrive fica protegida com esta frase e guardada como cópia no seu disco Telegram, para você abrir os arquivos em outro aparelho. O Telegram nunca vê a frase.</string>
     <string name="settings_restore_encryption_key">Restaurar chave de criptografia</string>
-    <string name="settings_save_backup">Salvar backup</string>
+    <string name="settings_save_backup">Salvar cópia</string>
     <string name="settings_set">Definir</string>
     <string name="settings_set_passphrase">Definir frase de recuperação</string>
     <string name="settings_stored_unencrypted_never_put">Armazenado sem criptografia. Nunca insira a frase de recuperação aqui.</string>
@@ -784,11 +784,11 @@
 
     <!-- Settings: playback -->
     <string name="settings_background_playback">Reprodução em segundo plano</string>
-    <string name="settings_play_videos_load_instead">Reproduzir vídeos enquanto carregam em vez de baixar primeiro</string>
-    <string name="settings_stream_downloading">Transmitir antes de baixar</string>
+    <string name="settings_play_videos_load_instead">Os vídeos começam logo, sem esperar o download terminar</string>
+    <string name="settings_stream_downloading">Ver enquanto baixa</string>
 
     <!-- Settings: notifications -->
-    <string name="settings_backup_results">Resultados do backup</string>
+    <string name="settings_backup_results">Resultados da sincronização</string>
     <string name="settings_failures">Falhas</string>
 
     <!-- Settings: advanced -->
@@ -821,7 +821,7 @@
     <string name="settings_excluded_files_folders_skipped">Arquivos e pastas excluídos são ignorados pelo backup automático.</string>
     <string name="settings_exclusion_remove_message">&quot;%1$s&quot; será incluído nos backups novamente.</string>
     <string name="settings_exclusions">Exclusões</string>
-    <string name="settings_files_folders_skipped_backup">Arquivos e pastas ignorados pelo backup</string>
+    <string name="settings_files_folders_skipped_backup">Arquivos e pastas que a sincronização ignora</string>
     <string name="settings_item_lives_app_cloud">Esse item reside em um app ou provedor na nuvem sem caminho de dispositivo. Adicione uma regra de Padrão.</string>
     <string name="settings_no_exclusions">Nenhuma exclusão</string>
     <string name="settings_remove">Remover</string>
@@ -875,10 +875,10 @@
     <string name="backup_folder_remove_message">%1$s não será mais salvo em backup. Os arquivos já enviados permanecerão no Telegram.</string>
     <string name="backup_folder_subtitle">%1$s \u00b7 Toque para remover</string>
     <string name="backup_interval_with_sweep">%1$s \u00b7 varredura de sincronização</string>
-    <string name="backup_paused">O backup está pausado</string>
+    <string name="backup_paused">A sincronização está pausada</string>
 
     <!-- Permissions -->
-    <string name="permission_all_files_rationale">Necessário para fazer backup de documentos, downloads e pastas do cartão SD</string>
+    <string name="permission_all_files_rationale">Necessário para sincronizar documentos, downloads e pastas do cartão SD</string>
     <string name="permission_all_files_title">Acesso a todos os arquivos</string>
     <string name="permission_battery_rationale">Mantém envios e sincronização ativos depois que você fecha o Teldra</string>
     <string name="permission_battery_title">Uso de bateria sem restrições</string>
@@ -886,10 +886,10 @@
     <string name="permission_not_allowed">Não permitido \u00b7 %1$s</string>
     <string name="permission_notifications_rationale">Exibe o progresso de transferências e backups</string>
     <string name="permission_notifications_title">Notificações</string>
-    <string name="permission_photos_rationale">Necessário para fazer backup de fotos</string>
+    <string name="permission_photos_rationale">Necessário para sincronizar fotos</string>
     <string name="permission_photos_title">Fotos</string>
     <string name="permission_separator"> e </string>
-    <string name="permission_videos_rationale">Necessário para fazer backup de vídeos</string>
+    <string name="permission_videos_rationale">Necessário para sincronizar vídeos</string>
     <string name="permission_videos_title">Vídeos</string>
     <string name="permissions_allowed">Permitido</string>
     <string name="permissions_not_allowed">Não permitido</string>
@@ -940,7 +940,7 @@
     <string name="message_cache_cleared">Cache limpo</string>
     <string name="message_created_drive">%1$s criado</string>
     <string name="message_download_queued">Download adicionado à fila</string>
-    <string name="message_key_backup_saved">Backup da chave salvo no Telegram</string>
+    <string name="message_key_backup_saved">Cópia da chave salva no Telegram</string>
     <string name="message_key_restored">Chave de criptografia restaurada; reindexando</string>
     <string name="message_moved_count">%1$d movidos</string>
     <string name="message_moved_to_trash">Movido para a lixeira</string>
@@ -1035,7 +1035,7 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
-    <string name="settings_back_new_files_instantly">Fazer backup de novos arquivos na hora</string>
+    <string name="settings_back_new_files_instantly">Enviar logo os arquivos novos</string>
     <string name="settings_uploads_new_files_soon">Envia arquivos novos e alterados assim que aparecem</string>
     <string name="settings_start_with_computer">Iniciar com o computador</string>
     <string name="settings_start_with_computer_summary">Abre na bandeja para o backup continuar</string>

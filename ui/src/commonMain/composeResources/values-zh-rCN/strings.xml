@@ -1,7 +1,7 @@
 <resources>
     <!-- App-wide -->
     <string name="app_name">Teldra</string>
-    <string name="app_backed_up">已备份</string>
+    <string name="app_backed_up">已同步</string>
     <string name="app_drive_recreated">你的云端硬盘在 Telegram 中已被删除，因此已新建一个空的云端硬盘</string>
     <string name="app_no_results">无结果</string>
     <string name="app_not_backed_up">未备份</string>
@@ -120,7 +120,7 @@
     <string name="common_select">选择</string>
     <string name="common_selection_count">已选中 %1$d 项</string>
     <string name="common_share">分享</string>
-    <string name="common_storage_channels">存储频道</string>
+    <string name="common_storage_channels">Telegram 磁盘</string>
     <string name="common_try_again">再试一次</string>
     <string name="common_upload">上传</string>
 
@@ -241,7 +241,7 @@
     <string name="onboarding_choose_what_back_change">选择要备份的内容，你可以随时在设置中更改。</string>
     <string name="onboarding_section_behavior">备份选项</string>
     <string name="onboarding_section_folders">文件夹</string>
-    <string name="onboarding_toggle_auto_backup">自动备份</string>
+    <string name="onboarding_toggle_auto_backup">自动同步</string>
     <string name="onboarding_toggle_camera">相机（DCIM）</string>
     <string name="onboarding_toggle_movies">影视</string>
     <string name="onboarding_toggle_pictures">图片</string>
@@ -259,7 +259,7 @@
     <string name="home_backup_just_now">上次备份：刚刚</string>
     <string name="home_backup_never">尚未备份</string>
     <string name="home_backup_nothing_to_back_up">没有可备份的内容</string>
-    <string name="home_backup_paused">备份已暂停</string>
+    <string name="home_backup_paused">同步已暂停</string>
     <string name="home_cancel_backup_action">取消备份</string>
     <string name="home_cancel_backup_title">取消备份？</string>
     <string name="home_choose_folders">选择文件夹</string>
@@ -608,10 +608,10 @@
     <string name="settings_section_account_title">账号</string>
     <string name="settings_section_advanced_subtitle">传输、重试、代理、日志</string>
     <string name="settings_section_advanced_title">高级</string>
-    <string name="settings_section_appearance_subtitle">主题、网格、布局</string>
+    <string name="settings_section_appearance_subtitle">语言、视图</string>
     <string name="settings_section_appearance_title">外观</string>
-    <string name="settings_section_backup_subtitle">文件夹、备份计划、网络</string>
-    <string name="settings_section_backup_title">备份</string>
+    <string name="settings_section_backup_subtitle">手机文件夹同步到 Telegram</string>
+    <string name="settings_section_backup_title">同步</string>
     <string name="settings_section_notifications_subtitle">进度与失败通知</string>
     <string name="settings_section_notifications_title">通知</string>
     <string name="settings_section_permissions_subtitle">媒体文件访问、通知</string>
@@ -642,9 +642,9 @@
     <!-- Settings: backup -->
     <string name="settings_add">添加</string>
     <string name="settings_add_another_folder">添加其他文件夹</string>
-    <string name="settings_automatic_backup">自动备份</string>
-    <string name="settings_back_new_media_instantly">立即备份新的媒体文件</string>
-    <string name="settings_backup_folders_title">备份文件夹</string>
+    <string name="settings_automatic_backup">自动同步</string>
+    <string name="settings_back_new_media_instantly">立即发送新照片和视频</string>
+    <string name="settings_backup_folders_title">要同步的文件夹</string>
     <string name="settings_group_style">风格</string>
     <string name="settings_group_layout">布局</string>
     <string name="settings_group_content">内容</string>
@@ -655,17 +655,17 @@
     <string name="settings_group_schedule">计划</string>
     <string name="settings_group_rules">规则</string>
     <string name="settings_group_network">网络</string>
-    <string name="settings_group_transfers">传输</string>
+    <string name="settings_group_transfers">速率限制</string>
     <string name="settings_group_debugging">调试</string>
-    <string name="settings_backup_interval">备份间隔</string>
+    <string name="settings_backup_interval">同步间隔</string>
     <string name="settings_folder_unreadable">无法直接读取该文件夹</string>
-    <string name="settings_no_folders_selected">未选择任何文件夹，因此文件夹备份不会执行。从“文件”手动上传不受影响。</string>
+    <string name="settings_no_folders_selected">尚未选择文件夹，因此同步不会发送任何内容。在“文件”中手动上传不受影响。</string>
     <string name="settings_only_charging">仅在充电时</string>
     <string name="settings_remove_backup_folder">移除备份文件夹？</string>
     <string name="settings_skip_files_larger_than">跳过大于以下大小的文件</string>
     <string name="settings_uploads_photos_videos_soon">照片和视频一出现就上传</string>
-    <string name="settings_wi_fi_only">仅在 Wi-Fi 下备份</string>
-    <string name="settings_wi_fi_only_summary">自动备份会等到连接不限流量网络时再进行</string>
+    <string name="settings_wi_fi_only">仅在 Wi-Fi 下同步</string>
+    <string name="settings_wi_fi_only_summary">自动同步会等待不计流量的网络</string>
 
     <!-- Settings: storage -->
     <string name="settings_auto_clear_trash">自动清理回收站</string>
@@ -677,15 +677,15 @@
     <string name="settings_download_location">下载位置</string>
     <string name="settings_download_location_default">Downloads/TeleDrive</string>
     <string name="settings_download_location_reset">重置下载位置</string>
-    <string name="settings_free_up_subtitle">本地已备份文件占用 %1$s</string>
-    <string name="settings_free_up_none">没有已备份的文件占用本机空间</string>
+    <string name="settings_free_up_subtitle">已在 Telegram 中的文件占用手机空间 %1$s</string>
+    <string name="settings_free_up_none">没有已在 Telegram 中的文件占用手机空间</string>
     <string name="settings_clear_thumbnails_action">清除缩略图</string>
     <string name="settings_clear_thumbnails_title">清除缩略图？</string>
     <string name="settings_free_up_space_started">正在后台释放空间</string>
     <string name="settings_free_up_space_title">释放 %1$s？</string>
     <string name="settings_keep_folder_structure">保留文件夹结构</string>
     <string name="settings_keep_folder_structure_summary">下载时重建 TeleDrive 中的文件夹。关闭后，文件直接保存到 TeleDrive 文件夹。</string>
-    <string name="settings_delete_after_upload">备份后删除本地副本</string>
+    <string name="settings_delete_after_upload">发送后删除手机上的副本</string>
     <string name="settings_delete_after_upload_summary">文件存入频道且哈希仍匹配后，将从本设备移除。离线可用的文件不会被移除。</string>
     <string name="settings_gallery_previews_regenerated_browse">浏览时会重新生成图库预览，你的文件不受影响。</string>
     <string name="settings_local_copies_files_already">已备份到 Telegram 的文件的本地副本将从本设备删除。它们仍保留在你的 Telegram 频道中，可以重新下载。</string>
@@ -693,7 +693,7 @@
     <!-- Settings: security -->
     <string name="settings_app_lock">应用锁</string>
     <string name="settings_auto_lock">自动锁定时间</string>
-    <string name="settings_back_encryption_key">备份加密密钥</string>
+    <string name="settings_back_encryption_key">创建密钥副本</string>
     <string name="settings_block_screenshots">禁止截屏</string>
     <string name="settings_block_screenshots_app_lock">开启应用锁时始终启用</string>
     <string name="settings_change_passphrase">更改恢复口令</string>
@@ -701,12 +701,12 @@
     <string name="settings_encrypt_thumbnails">加密缩略图</string>
     <string name="settings_encrypt_uploads">加密上传</string>
     <string name="settings_encryption_stays_off">在设置口令前，加密保持关闭</string>
-    <string name="settings_enter_passphrase_used_backing">请输入你在备份密钥时使用的口令。</string>
-    <string name="settings_files_sealed_leaving_device">文件在离开本设备前会先加密，需要设置恢复口令。</string>
+    <string name="settings_enter_passphrase_used_backing">输入创建密钥副本时使用的短语。</string>
+    <string name="settings_files_sealed_leaving_device">文件在离开手机前用 TeleDrive 密钥加密。需要恢复短语。</string>
     <string name="settings_forgot_show_hint">忘记了？显示提示</string>
     <string name="settings_hides_app_screenshots_screen">在截屏、录屏和最近应用预览中隐藏本应用内容</string>
     <string name="settings_hint_optional">提示（可选）</string>
-    <string name="settings_key_backup_stored">密钥备份已存储在你的 Telegram 频道中</string>
+    <string name="settings_key_backup_stored">密钥副本保存在您的 Telegram 磁盘中</string>
     <string name="settings_no_key_backup_found">在你的存储频道中未找到密钥备份。</string>
     <string name="settings_no_recovery_passphrase">未设置恢复口令</string>
     <string name="settings_passphrase">口令</string>
@@ -717,9 +717,9 @@
     <string name="settings_repeat_passphrase">重复输入口令</string>
     <string name="settings_require_fingerprint_screen_lock">需要指纹或屏幕锁</string>
     <string name="settings_required_before_encrypt">加密上传前必须先设置</string>
-    <string name="settings_required_encryption_key_wrapped">加密所必需。你的密钥会用此口令封装后存入你的 Telegram 频道，以便在新设备上恢复文件。Telegram 永远不会看到该口令。</string>
+    <string name="settings_required_encryption_key_wrapped">加密时需要。TeleDrive 密钥由此短语保护，并以副本形式保存在您的 Telegram 磁盘中，以便在其他设备上打开文件。Telegram 永远看不到该短语。</string>
     <string name="settings_restore_encryption_key">恢复加密密钥</string>
-    <string name="settings_save_backup">保存备份</string>
+    <string name="settings_save_backup">保存副本</string>
     <string name="settings_set">设置</string>
     <string name="settings_set_passphrase">设置恢复口令</string>
     <string name="settings_stored_unencrypted_never_put">以未加密方式存储，切勿在此处填写口令。</string>
@@ -768,11 +768,11 @@
 
     <!-- Settings: playback -->
     <string name="settings_background_playback">后台播放</string>
-    <string name="settings_play_videos_load_instead">边加载边播放视频，而不是先下载</string>
-    <string name="settings_stream_downloading">下载前先流式播放</string>
+    <string name="settings_play_videos_load_instead">视频立即开始播放，无需等待下载完成</string>
+    <string name="settings_stream_downloading">边下载边观看</string>
 
     <!-- Settings: notifications -->
-    <string name="settings_backup_results">备份结果</string>
+    <string name="settings_backup_results">同步结果</string>
     <string name="settings_failures">失败提醒</string>
 
     <!-- Settings: advanced -->
@@ -805,7 +805,7 @@
     <string name="settings_excluded_files_folders_skipped">自动备份会跳过被排除的文件和文件夹。</string>
     <string name="settings_exclusion_remove_message">“%1$s”将重新纳入备份。</string>
     <string name="settings_exclusions">排除项</string>
-    <string name="settings_files_folders_skipped_backup">备份时跳过的文件和文件夹</string>
+    <string name="settings_files_folders_skipped_backup">同步时跳过的文件和文件夹</string>
     <string name="settings_item_lives_app_cloud">该项目位于应用或云存储服务中，没有设备路径，请改用“匹配模式”规则。</string>
     <string name="settings_no_exclusions">没有排除项</string>
     <string name="settings_remove">移除</string>
@@ -859,10 +859,10 @@
     <string name="backup_folder_remove_message">%1$s 将不再备份，已上传的文件仍留在 Telegram。</string>
     <string name="backup_folder_subtitle">%1$s \u00b7 点击移除</string>
     <string name="backup_interval_with_sweep">%1$s \u00b7 补漏扫描</string>
-    <string name="backup_paused">备份已暂停</string>
+    <string name="backup_paused">同步已暂停</string>
 
     <!-- Permissions -->
-    <string name="permission_all_files_rationale">备份文档、下载和 SD 卡文件夹所需</string>
+    <string name="permission_all_files_rationale">同步文档、下载内容和 SD 卡文件夹时需要</string>
     <string name="permission_all_files_title">所有文件访问权限</string>
     <string name="permission_battery_rationale">关闭 Teldra 后仍可继续上传和同步</string>
     <string name="permission_battery_title">不限制电池使用</string>
@@ -870,10 +870,10 @@
     <string name="permission_not_allowed">未授权 \u00b7 %1$s</string>
     <string name="permission_notifications_rationale">显示传输和备份进度</string>
     <string name="permission_notifications_title">通知</string>
-    <string name="permission_photos_rationale">备份照片所需</string>
+    <string name="permission_photos_rationale">同步照片时需要</string>
     <string name="permission_photos_title">照片</string>
     <string name="permission_separator"> 和 </string>
-    <string name="permission_videos_rationale">备份视频所需</string>
+    <string name="permission_videos_rationale">同步视频时需要</string>
     <string name="permission_videos_title">视频</string>
     <string name="permissions_allowed">已授权</string>
     <string name="permissions_not_allowed">未授权</string>
@@ -924,7 +924,7 @@
     <string name="message_cache_cleared">缓存已清除</string>
     <string name="message_created_drive">已创建 %1$s</string>
     <string name="message_download_queued">下载已排队</string>
-    <string name="message_key_backup_saved">密钥备份已保存到 Telegram</string>
+    <string name="message_key_backup_saved">密钥副本已保存到 Telegram</string>
     <string name="message_key_restored">加密密钥已恢复，正在重建索引</string>
     <string name="message_moved_count">已移动 %1$d 项</string>
     <string name="message_moved_to_trash">已移入回收站</string>
@@ -1019,7 +1019,7 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
-    <string name="settings_back_new_files_instantly">立即备份新文件</string>
+    <string name="settings_back_new_files_instantly">立即发送新文件</string>
     <string name="settings_uploads_new_files_soon">新文件或已修改的文件出现后立即上传</string>
     <string name="settings_start_with_computer">开机时启动</string>
     <string name="settings_start_with_computer_summary">启动后驻留系统托盘，备份持续运行</string>

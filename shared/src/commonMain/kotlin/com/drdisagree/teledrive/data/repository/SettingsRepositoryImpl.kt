@@ -8,6 +8,11 @@ import kotlin.io.encoding.Base64
 import com.drdisagree.teledrive.core.telegram.TelegramCredentials
 import com.drdisagree.teledrive.data.local.preferences.PreferenceKeys
 import com.drdisagree.teledrive.domain.model.AppLanguage
+import com.drdisagree.teledrive.domain.model.AppTheme
+import com.drdisagree.teledrive.domain.model.LauncherIcon
+import com.drdisagree.teledrive.domain.model.LayoutDensity
+import com.drdisagree.teledrive.domain.model.ThemeStyle
+import com.drdisagree.teledrive.domain.model.ViewMode
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.ThemeColor
 import com.drdisagree.teledrive.domain.model.UserPreferences
@@ -21,11 +26,12 @@ class SettingsRepositoryImpl(
     private val credentialCipher: CredentialCipher
 ) : SettingsRepository {
 
-    override val preferences: Flow<UserPreferences> = dataStore.data.map { it.toUserPreferences() }
+    override val preferences: Flow<UserPreferences> =
+        dataStore.data.map { it.toUserPreferences().teldraFixed() }
 
     override suspend fun update(transform: (UserPreferences) -> UserPreferences) {
         dataStore.edit { mutable ->
-            val updated = transform(mutable.toUserPreferences())
+            val updated = transform(mutable.toUserPreferences().teldraFixed()).teldraFixed()
             mutable.write(updated)
         }
     }
@@ -65,6 +71,24 @@ class SettingsRepositoryImpl(
             it.remove(PreferenceKeys.API_HASH_ENCRYPTED)
         }
     }
+
+    /**
+     * Limpeza das Definições (15/12, aprovada pelo Bruno): o Teldra tem um só aspeto, escuro e
+     * azul, como o painel do PC. As opções herdadas do TeleDrive que saíram das Definições ficam
+     * presas aqui ao valor do Teldra, mesmo que um APK antigo as tenha mudado.
+     */
+    private fun UserPreferences.teldraFixed(): UserPreferences = copy(
+        theme = AppTheme.DARK,
+        themeColor = null,
+        themeStyle = ThemeStyle.VIBRANT,
+        launcherIcon = LauncherIcon.CLASSIC,
+        liquidGlass = false,
+        galleryViewMode = ViewMode.GRID,
+        layoutDensity = LayoutDensity.COMFORTABLE,
+        showHiddenFiles = false,
+        showArchivedFiles = false,
+        encryptThumbnails = false,
+    )
 
     private fun Preferences.toUserPreferences(): UserPreferences {
         val defaults = UserPreferences()
