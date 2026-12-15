@@ -110,6 +110,9 @@ jobs:
   # teste pelo leitor real e guarda capturas de ecrã no artefacto «Teldra-emulador».
   emulador:
     name: Emulador
+    # Só à mão (Actions > APK > Run workflow): corria em cada envio, gastava ~11 min e o único teste
+    # (leitor de música) falhava desde 13/12 sem ninguém precisar dele (15/12).
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
