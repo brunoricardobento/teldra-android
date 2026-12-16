@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and general help
-    url: https://t.me/DrDsProjectsChat
-    about: Ask on Telegram. The issue tracker is for bugs and feature requests.
+  - name: Teldra for Windows and Linux
+    url: https://github.com/brunoricardobento/Teldra/issues
+    about: Problems with the desktop program go to the Teldra repository.
   - name: Telegram account or channel problems
     url: https://telegram.org/support
-    about: TeleDrive cannot help with account limits, bans or lost channels. Contact Telegram.
+    about: Teldra cannot help with account limits, bans or lost channels. Contact Telegram.
