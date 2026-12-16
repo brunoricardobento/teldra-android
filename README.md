@@ -19,6 +19,22 @@ This is the Android app of [Teldra](https://github.com/brunoricardobento/Teldra)
 - **Telegram proxy** for countries where Telegram is blocked.
 - **8 languages**: English, Portuguese (Portugal and Brazil), Spanish, Italian, Russian, Indonesian and Simplified Chinese.
 
+## Screenshots
+
+<p>
+<img src="docs/screenshots/01-home.jpg" width="200" alt="Home: space on active drives and shortcuts">
+<img src="docs/screenshots/02-files.jpg" width="200" alt="Files">
+<img src="docs/screenshots/03-gallery.jpg" width="200" alt="Gallery with photos">
+<img src="docs/screenshots/04-music-player.jpg" width="200" alt="Music player">
+</p>
+<p>
+<img src="docs/screenshots/05-queue.jpg" width="200" alt="Music queue">
+<img src="docs/screenshots/07-subtitles.jpg" width="200" alt="Subtitle menu">
+</p>
+<p><img src="docs/screenshots/06-video.jpg" width="620" alt="Video player with controls"></p>
+
+<sub>Sample media: Blender Foundation open movies (CC BY 3.0), music by Kevin MacLeod (incompetech.com, CC BY 3.0), photos CC0 from Wikimedia Commons.</sub>
+
 ## Install
 
 Download **Teldra-Android.apk** from this repository's [latest release](../../releases/latest) (the same file is in the [Teldra release](https://github.com/brunoricardobento/Teldra/releases/latest)) and open it on your phone. Android asks you to allow installing apps from your browser or file manager the first time. Requires Android 8.0 or newer.
