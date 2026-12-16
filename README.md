@@ -41,7 +41,7 @@ For Google Drive, the app walks you through creating your own OAuth credential.
 
     ./gradlew :android:assembleDebug
 
-The APK is written to `android/build/outputs/apk/debug/`. Every push to `main` also builds a test APK in GitHub Actions.
+The APK is written to `android/build/outputs/apk/debug/`, signed with your local debug key.
 
 ## Support the project
 

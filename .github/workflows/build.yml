@@ -42,67 +42,34 @@ jobs:
       - name: Descodificador de áudio FFmpeg
         uses: ./.github/actions/build-ffmpeg-decoder
 
-      # Chave de TESTE guardada no repositório (privado): todos os APK de teste
-      # ficam com a mesma assinatura e instalam-se por cima uns dos outros.
-      # Para publicar, trocar por uma chave própria guardada em Secrets.
-      - name: Compilar o APK
-        env:
-          KEYSTORE_FILE: ${{ github.workspace }}/android/teldra-teste.keystore
-          KEYSTORE_PASSWORD: teldrateste
-          KEY_ALIAS: teldra-teste
-          KEY_PASSWORD: teldrateste
-        run: ./gradlew :android:assembleDebug -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
-
-      # APK público: build release assinado com a chave própria do Teldra, guardada
+      # Só há um APK: o build release assinado com a chave própria do Teldra, guardada
       # nos Secrets do repositório (TELDRA_KEYSTORE_BASE64, TELDRA_KEYSTORE_PASSWORD,
-      # TELDRA_KEY_ALIAS). Sem os Secrets, este passo não corre.
-      - name: Compilar o APK público (chave própria)
-        if: env.TELDRA_KS != ''
-        # Um Secret errado (ex.: palavra-passe da chave) não pode impedir o APK de teste.
-        continue-on-error: true
+      # TELDRA_KEY_ALIAS). É o mesmo que se testa e o que se publica (16/12, decisão do Bruno).
+      - name: Compilar o APK (chave própria)
         env:
-          TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
           KEYSTORE_FILE: ${{ runner.temp }}/teldra-release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.TELDRA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
         run: |
+          test -n "$TELDRA_KS" || { echo "Faltam os Secrets da chave de assinatura"; exit 1; }
           echo "$TELDRA_KS" | base64 -d > "$KEYSTORE_FILE"
           ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
           rm -f "$KEYSTORE_FILE"
-          mkdir -p publico && cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" publico/Teldra-Android.apk
+          cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" Teldra-Android.apk
 
-      # Artefactos são extra (a release é que conta): quota cheia não pode travar a release.
-      - uses: actions/upload-artifact@v7
-        if: hashFiles('publico/Teldra-Android.apk') != ''
-        continue-on-error: true
-        with:
-          name: Teldra-Android-publico
-          path: publico/Teldra-Android.apk
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        continue-on-error: true
-        with:
-          name: Teldra-android
-          path: android/build/outputs/apk/debug/*-debug.apk
-          if-no-files-found: error
-
-      # Release com o .apk solto: link direto para abrir no telemóvel,
-      # https://github.com/brunoricardobento/teldra-android/releases/latest/download/Teldra.apk
-      # Ficam só as 5 mais recentes.
-      - name: Publicar como release (link direto)
+      # Release em RASCUNHO (não pública): só o dono do repositório a vê e descarrega.
+      # O APK público vive só na release do Teldra (github.com/brunoricardobento/Teldra).
+      # Ficam só os 5 rascunhos mais recentes.
+      - name: Guardar o APK num rascunho de release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "$(ls android/build/outputs/apk/debug/*-debug.apk | head -1)" Teldra.apk
           TAG="apk-${{ github.run_number }}"
           MSG="$(git log -1 --format=%s ${{ github.sha }})"
-          FILES=(Teldra.apk)
-          [ -f publico/Teldra-Android.apk ] && FILES+=(publico/Teldra-Android.apk)
-          gh release create "$TAG" "${FILES[@]}" --target "${{ github.sha }}" --latest \
-            --title "Teldra Android — teste ${{ github.run_number }}" \
-            --notes "APK de teste (assinatura de teste). Commit ${GITHUB_SHA::7}: ${MSG}"
+          gh release create "$TAG" Teldra-Android.apk --draft --target "${{ github.sha }}" \
+            --title "Teldra Android — compilação ${{ github.run_number }}" \
+            --notes "Compilação interna (rascunho). Commit ${GITHUB_SHA::7}: ${MSG}"
           gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^apk-' | sort -t- -k2 -n -r | tail -n +6 | \
             while read -r old; do gh release delete "$old" --yes --cleanup-tag || true; done
 
@@ -161,7 +128,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash .github/scripts/teste-emulador.sh
 
-      # Capturas soltas numa release (capturas-<run>), para se verem sem descarregar o artefacto.
+      # Capturas soltas num rascunho de release (capturas-<run>, não público), para se verem sem descarregar o artefacto.
       - name: Publicar as capturas
         if: always()
         env:
@@ -171,7 +138,7 @@ jobs:
           files=(emulador/capturas/*.png)
           [ ${#files[@]} -gt 0 ] || exit 0
           TAG="capturas-${{ github.run_number }}"
-          gh release create "$TAG" "${files[@]}" --target "${{ github.sha }}" --prerelease --latest=false \
+          gh release create "$TAG" "${files[@]}" --target "${{ github.sha }}" --draft \
             --title "Capturas do emulador #${{ github.run_number }}" --notes "Capturas da interface tiradas no emulador." || true
           gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^capturas-' | sort -t- -k2 -n -r | tail -n +4 | \
             while read -r old; do gh release delete "$old" --yes --cleanup-tag || true; done
