@@ -256,9 +256,10 @@ class FileRepositoryImpl(
             ).map { list -> list.map { it.toDomain() } }
         }
 
+    // Teldra (pedido do Bruno, 16/12): soma todos os discos ativos, não só o principal.
     override fun observeStorageByCategory(): Flow<List<StorageSlice>> =
-        activeChannel.observe().flatMapLatest { chatId ->
-            fileDao.observeUsageByCategory(chatId).map { rows ->
+        activeChannel.observeShown().flatMapLatest { chatIds ->
+            fileDao.observeUsageByCategoryIn(chatIds).map { rows ->
                 rows.map { StorageSlice(it.category, it.fileCount, it.totalBytes) }
             }
         }

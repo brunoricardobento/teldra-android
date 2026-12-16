@@ -45,6 +45,17 @@ interface FileDao {
     )
     fun observeUsageByCategory(chatId: Long?): Flow<List<CategoryUsage>>
 
+    /** Teldra: o mesmo, somado em todos os discos ativos (gráfico do Início). */
+    @Query(
+        """SELECT category, COUNT(*) AS fileCount, SUM(sizeBytes) AS totalBytes
+             FROM files
+            WHERE chatId IN (:chatIds) AND trashedAt IS NULL
+              AND isHidden = 0 AND isArchived = 0
+            GROUP BY category
+            ORDER BY totalBytes DESC"""
+    )
+    fun observeUsageByCategoryIn(chatIds: List<Long>): Flow<List<CategoryUsage>>
+
     @Query("UPDATE files SET pendingPublish = 1 WHERE id IN (:ids)")
     suspend fun markPendingPublish(ids: List<String>)
 
@@ -195,6 +206,36 @@ interface FileDao {
            WHERE trashedAt IS NULL AND chatId IS :chatId"""
     )
     fun observeHomeAggregates(chatId: Long?): Flow<HomeAggregates>
+
+    /** Teldra: totais do Início somados em todos os discos ativos. */
+    @Query(
+        """WITH RECURSIVE offline_folders(id) AS (
+               SELECT id FROM folders WHERE isAvailableOffline = 1
+               UNION
+               SELECT folders.id FROM folders
+               JOIN offline_folders ON folders.parentId = offline_folders.id
+           )
+           SELECT COUNT(*) AS total,
+                  COALESCE(SUM(CASE WHEN messageId IS NOT NULL THEN sizeBytes END), 0)
+                      AS remoteBytes,
+                  COALESCE(SUM(CASE WHEN backupState = 'BACKED_UP' THEN 1 END), 0)
+                      AS backedUp,
+                  COALESCE(SUM(CASE WHEN backupState = 'QUEUED' THEN 1 END), 0) AS queued,
+                  COALESCE(SUM(CASE WHEN backupState = 'FAILED' THEN 1 END), 0) AS failed,
+                  COALESCE(SUM(
+                      CASE WHEN localPath IS NOT NULL AND messageId IS NULL
+                                AND backupState IN ('NONE', 'FAILED') THEN 1 END
+                  ), 0) AS localOnly,
+                  COALESCE(SUM(
+                      CASE WHEN localPath IS NOT NULL
+                                AND (isAvailableOffline = 1
+                                     OR folderId IN (SELECT id FROM offline_folders))
+                           THEN sizeBytes END
+                  ), 0) AS offlineBytes
+           FROM files
+           WHERE trashedAt IS NULL AND chatId IN (:chatIds)"""
+    )
+    fun observeHomeAggregatesIn(chatIds: List<Long>): Flow<HomeAggregates>
 
     @Query("UPDATE files SET name = :name, modifiedAt = :modifiedAt WHERE id = :id")
     suspend fun rename(id: String, name: String, modifiedAt: Long)

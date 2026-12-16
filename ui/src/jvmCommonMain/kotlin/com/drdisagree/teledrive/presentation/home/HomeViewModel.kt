@@ -106,8 +106,9 @@ class HomeViewModel(
     }
 
     @OptIn(FlowPreview::class)
-    private val counts: Flow<HomeCounts> = activeChannel.observe().flatMapLatest { chatId ->
-        fileDao.observeHomeAggregates(chatId)
+    private val counts: Flow<HomeCounts> = activeChannel.observeShown().flatMapLatest { chatIds ->
+        // Teldra: totais de todos os discos ativos (o gráfico soma-os todos).
+        fileDao.observeHomeAggregatesIn(chatIds)
             .debounce(COUNTS_DEBOUNCE_MS.milliseconds)
             .distinctUntilChanged()
             .map { aggregates ->

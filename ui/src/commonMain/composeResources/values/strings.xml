@@ -293,7 +293,7 @@
     <string name="home_sync_now">Sync now</string>
     <string name="home_section_favorites">Favorites</string>
     <string name="home_section_recent">Recent</string>
-    <string name="home_section_storage">Storage</string>
+    <string name="home_section_storage">Space on active drives</string>
     <string name="home_session_progress">%1$d of %2$d files</string>
     <string name="home_status_connected">Connected</string>
     <string name="home_status_connecting">Connecting…</string>

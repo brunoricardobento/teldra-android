@@ -280,7 +280,7 @@
     <string name="home_sync_now">Sinkronkan sekarang</string>
     <string name="home_section_favorites">Favorit</string>
     <string name="home_section_recent">Terbaru</string>
-    <string name="home_section_storage">Penyimpanan</string>
+    <string name="home_section_storage">Ruang di disk aktif</string>
     <string name="home_session_progress">%1$d dari %2$d file</string>
     <string name="home_status_connected">Terhubung</string>
     <string name="home_status_connecting">Menghubungkan…</string>

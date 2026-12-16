@@ -291,7 +291,7 @@
     <string name="home_sync_now">Sincronizar ahora</string>
     <string name="home_section_favorites">Favoritos</string>
     <string name="home_section_recent">Recientes</string>
-    <string name="home_section_storage">Almacenamiento</string>
+    <string name="home_section_storage">Espacio en los discos activos</string>
     <string name="home_session_progress">%1$d de %2$d archivos</string>
     <string name="home_status_connected">Conectado</string>
     <string name="home_status_connecting">Conectando…</string>

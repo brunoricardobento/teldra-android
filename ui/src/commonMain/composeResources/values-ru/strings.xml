@@ -319,7 +319,7 @@
     <string name="home_sync_now">Синхронизировать</string>
     <string name="home_section_favorites">Избранное</string>
     <string name="home_section_recent">Недавние</string>
-    <string name="home_section_storage">Хранилище</string>
+    <string name="home_section_storage">Место на активных дисках</string>
     <string name="home_session_progress">Файлов: %1$d из %2$d</string>
     <string name="home_status_connected">Подключено</string>
     <string name="home_status_connecting">Подключение…</string>
