@@ -138,7 +138,11 @@ fun rememberVideoCast(
         if (cast == null) return@DisposableEffect onDispose { }
         val listener = object : SessionManagerListener<CastSession> {
             override fun onSessionStarted(session: CastSession, sessionId: String) { if (active) state.session = session }
-            override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { if (active && !playHere) state.session = session }
+            override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
+                if (active && !playHere) state.session = session
+                // Voltou a ligar a meio do filme: o telemóvel continua acordado a servir o vídeo.
+                if (state.loaded) com.drdisagree.teledrive.core.music.CastKeepAliveService.start(context, session.castDevice?.friendlyName, google = true)
+            }
             // Só volta a tocar no telemóvel quando se pára de transmitir (botão Cast, «Parar a
             // transmissão»). Ligação perdida (ecrã desligado, Wi-Fi a poupar energia, rede a
             // falhar): a TV continua a tocar sozinha, por isso o telemóvel fica em pausa.
@@ -304,6 +308,7 @@ fun rememberVideoCast(
         if (!reloading) pause?.invoke() ?: localPlayer?.pause()
         state.loaded = true
         com.drdisagree.teledrive.core.music.CastKeepAliveService.start(context, session.castDevice?.friendlyName, google = true)
+        com.drdisagree.teledrive.core.permissions.askBatteryOnceForCasting(context)
         // A TV não pediu nada ao telemóvel: rede local bloqueada (permissão ou router).
         delay(15_000)
         if (state.session === session && server.lastRequestAtMs < sentAt) {

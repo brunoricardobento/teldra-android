@@ -244,6 +244,7 @@ fun VlcVideoPlayer(
     DisposableEffect(castTarget) {
         val t = castTarget
         if (t != null) com.drdisagree.teledrive.core.music.CastKeepAliveService.start(context, t.displayName ?: t.name)
+        if (t != null) com.drdisagree.teledrive.core.permissions.askBatteryOnceForCasting(context)
         onDispose { if (t != null) com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context) }
     }
     if (isActivePage) VideoCastScreenEffect()
