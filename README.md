@@ -67,6 +67,8 @@ If Teldra is useful to you, you can buy me a coffee at [ko-fi.com/brunoricardobe
 
 Teldra for Android is a fork of [TeleDrive](https://github.com/Mahmud0808/TeleDrive) by Mahmud0808 (DrDisagree), licensed under the Apache License 2.0. Thank you for the solid base. The original README is kept in [README.TeleDrive.md](README.TeleDrive.md), and the full history of the original project is in this repository's git log. See [NOTICE](NOTICE) for what changed.
 
+The Simplified Chinese translation was reviewed by **爱分享** ([YouTube](https://www.youtube.com/@%E7%88%B1%E5%88%86%E4%BA%AB)). Thank you for the careful work!
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). The desktop Teldra is a separate project under the MIT license.
