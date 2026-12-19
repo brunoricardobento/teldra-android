@@ -155,6 +155,7 @@ fun MediaPlayer(
     val audioLanguage by rememberUpdatedState(preferredAudioLanguage)
     val subtitleLanguage by rememberUpdatedState(preferredSubtitleLanguage)
 
+    val playHereNow = LocalPlayHere.current
     val holder = remember(content) { mutableStateOf<ExoPlayer?>(null) }
     val player = holder.value
     val castServer = koinInject<CastStreamServer>()
@@ -252,7 +253,8 @@ fun MediaPlayer(
                 }
             }
             prepare()
-            playWhenReady = true
+            // A TV já mostra este vídeo (leitor refeito a meio da transmissão): fica em pausa.
+            playWhenReady = playHereNow || !tvShowingFile(castServer, fileId, title)
         }
     }
 

@@ -103,6 +103,7 @@ fun VlcVideoPlayer(
     val musicToPause = koinInject<com.drdisagree.teledrive.core.music.MusicController>()
     LaunchedEffect(isActivePage) { if (isActivePage) musicToPause.pause() }
     val server = koinInject<CastStreamServer>()
+    val playHereVlc = LocalPlayHere.current
     val files = koinInject<FileRepository>()
     val sidecars = koinInject<SidecarSubtitles>()
 
@@ -212,7 +213,8 @@ fun VlcVideoPlayer(
         }
         player.setMedia(media)
         media.release()
-        if (isActivePage || target != null) player.play()
+        // A TV (Chromecast) já mostra este vídeo: o VLC do telemóvel não toca ao mesmo tempo.
+        if (target != null || (isActivePage && (playHereVlc || !tvShowingFile(server, fileId, name)))) player.play()
         player.setSpuDelay(VideoSubtitleChoices.delayMs(fileId) * 1000)
     }
     // Atraso das legendas (também no que vai para a TV pelo VLC).

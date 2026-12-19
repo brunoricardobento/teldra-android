@@ -84,6 +84,20 @@ class VideoCastState {
 }
 
 /**
+ * A TV ligada já está a mostrar este ficheiro (o leitor do telemóvel foi refeito a meio da
+ * transmissão: ecrã refeito, linha do ficheiro atualizada pela sincronização…). Nesse caso o
+ * leitor do telemóvel abre em pausa, em vez de tocar o filme ao mesmo tempo que a TV.
+ */
+internal fun tvShowingFile(server: CastStreamServer, fileId: String, name: String): Boolean = runCatching {
+    val session = com.google.android.gms.cast.framework.CastContext.getSharedInstance()
+        ?.sessionManager?.currentCastSession ?: return false
+    if (!session.isConnected && !session.isConnecting && !session.isSuspended) return false
+    val client = session.remoteMediaClient ?: return false
+    val url = server.urlFor(fileId, name) ?: return false
+    client.mediaInfo?.contentId == url && client.playerState != MediaStatus.PLAYER_STATE_IDLE
+}.getOrDefault(false)
+
+/**
  * Liga o vídeo aberto ao Chromecast: quando se escolhe um aparelho no botão de
  * transmitir, o vídeo (e as legendas que estão ao lado dele, convertidas para
  * WebVTT) passa para a TV na posição em que estava, e o telemóvel fica como
@@ -125,19 +139,33 @@ fun rememberVideoCast(
         val listener = object : SessionManagerListener<CastSession> {
             override fun onSessionStarted(session: CastSession, sessionId: String) { if (active) state.session = session }
             override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { if (active && !playHere) state.session = session }
-            override fun onSessionEnded(session: CastSession, error: Int) = stopped()
-            override fun onSessionSuspended(session: CastSession, reason: Int) = stopped()
+            // Só volta a tocar no telemóvel quando se pára de transmitir (botão Cast, «Parar a
+            // transmissão»). Ligação perdida (ecrã desligado, Wi-Fi a poupar energia, rede a
+            // falhar): a TV continua a tocar sozinha, por isso o telemóvel fica em pausa.
+            override fun onSessionEnded(session: CastSession, error: Int) =
+                stopped(handBack = error == com.google.android.gms.cast.CastStatusCodes.SUCCESS)
+            override fun onSessionSuspended(session: CastSession, reason: Int) {
+                // Suspensa = o Cast tenta voltar a ligar sozinho (onSessionResumed); o
+                // telemóvel continua de comando e não toca o filme ao mesmo tempo que a TV.
+                CastLog.i(context, "ligação à TV suspensa (motivo $reason); o vídeo continua na TV")
+            }
             override fun onSessionStarting(session: CastSession) {}
             override fun onSessionStartFailed(session: CastSession, error: Int) {}
             override fun onSessionEnding(session: CastSession) {}
             override fun onSessionResuming(session: CastSession, sessionId: String) {}
-            override fun onSessionResumeFailed(session: CastSession, error: Int) {}
+            override fun onSessionResumeFailed(session: CastSession, error: Int) = stopped(handBack = false)
 
-            fun stopped() {
+            fun stopped(handBack: Boolean) {
                 com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context)
                 // O Teldra está a trocar de modo na TV: não volta a tocar no telemóvel.
                 if (state.loaded && !com.drdisagree.teledrive.core.music.CastHandoff.reconnecting && com.drdisagree.teledrive.core.music.CastHandoff.owner.let { it == null || it == com.drdisagree.teledrive.core.music.CastMode.VIDEO }) {
-                    resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
+                    if (handBack) {
+                        resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
+                    } else {
+                        // Fica pronto no ponto onde a TV ia, mas parado: quem quiser carrega no Play.
+                        CastLog.i(context, "ligação à TV perdida; o telemóvel fica em pausa")
+                        localPlayer?.let { p -> p.pause(); p.seekTo(state.positionMs) }
+                    }
                 }
                 state.session = null
                 state.loaded = false
