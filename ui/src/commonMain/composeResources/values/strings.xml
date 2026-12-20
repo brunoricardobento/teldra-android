@@ -181,7 +181,7 @@
     <string name="onboarding_get_api_keys">Get your API keys</string>
     <string name="onboarding_my_telegram_org">my.telegram.org</string>
     <string name="onboarding_one_time_setup_keys">One-time setup. Your keys stay on this device, encrypted.</string>
-    <string name="onboarding_open_dev_page">Open Telegram\'s developer page and sign in</string>
+    <string name="onboarding_open_dev_page">Open Telegram's developer page and sign in</string>
     <string name="onboarding_set_up_proxy">Set up a proxy</string>
     <string name="onboarding_telegram_blocked">Telegram blocked on this network?</string>
     <string name="onboarding_where_i_get_these">Where do I get these?</string>
@@ -454,7 +454,7 @@
     <string name="preview_archived">Archived</string>
     <string name="preview_back_10_seconds">Back 10 seconds</string>
     <string name="preview_chevron">chevron</string>
-    <string name="preview_confirm_trash_file_message">\"%1$s\" will move to trash. You can restore it later.</string>
+    <string name="preview_confirm_trash_file_message">"%1$s" will move to trash. You can restore it later.</string>
     <string name="preview_download_view">Download to view</string>
     <string name="preview_extraction_supported_yet_download">Extraction is not supported yet. Download the archive to open it.</string>
     <string name="preview_fetch_failed">Could not fetch file</string>
@@ -506,7 +506,7 @@
     <string name="player_codec_unsupported">This device cannot decode this video. Download it and play it in another app.</string>
     <string name="preview_play_in_another_app">Play in another app</string>
     <string name="preview_no_player_app">No app on this device can play this</string>
-    <string name="preview_stream_failed">Couldn\'t start the stream</string>
+    <string name="preview_stream_failed">Couldn't start the stream</string>
     <string name="player_exit_full_screen">Exit full screen</string>
     <string name="player_fewer_controls">Fewer controls</string>
     <string name="player_full_screen">Full screen</string>
@@ -822,7 +822,7 @@
     <string name="settings_add_exclusion">Add exclusion</string>
     <string name="settings_choose_folder_device">Choose any folder on this device</string>
     <string name="settings_excluded_files_folders_skipped">Excluded files and folders are skipped by automatic backup.</string>
-    <string name="settings_exclusion_remove_message">\"%1$s\" will be included in backups again.</string>
+    <string name="settings_exclusion_remove_message">"%1$s" will be included in backups again.</string>
     <string name="settings_exclusions">Exclusions</string>
     <string name="settings_files_folders_skipped_backup">Files and folders that sync skips</string>
     <string name="settings_item_lives_app_cloud">That item lives in an app or cloud provider with no device path. Add a Pattern rule instead.</string>
@@ -931,7 +931,7 @@
     <string name="update_auto_download">Download updates automatically</string>
     <string name="update_auto_download_summary">When Teldra opens, the new version is downloaded and verified in the background. Installing always asks first.</string>
     <string name="update_ready">Downloaded and verified. Ready to install.</string>
-    <string name="update_whats_new">What\'s new</string>
+    <string name="update_whats_new">What's new</string>
     <string name="update_install_now">Update now</string>
     <string name="update_skip_version">Skip this version</string>
     <string name="update_downloading">Downloading… %1$d%</string>
@@ -1046,7 +1046,7 @@
     <string name="channels_choose_from_device">Choose from device</string>
     <string name="channels_remove_picture">Remove picture</string>
     <string name="channels_updating_picture">Updating picture…</string>
-    <string name="error_image_unreadable">Couldn\'t read that image</string>
+    <string name="error_image_unreadable">Couldn't read that image</string>
     <string-array name="launcher_icon_labels">
         <item>Classic</item>
         <item>Light</item>
@@ -1132,9 +1132,9 @@
     <string name="disk_key_teldra">Teldra Key of this disk is on this device</string>
     <string name="disk_key_teledrive">TeleDrive Key</string>
     <string name="disk_key_unlock_title">Unlock «%1$s»</string>
-    <string name="disk_key_unlock_message">Enter the passphrase of this disk\'s Teldra Key (the one chosen on the PC when the key was separated). If the files use the TeleDrive Key or an old key, that passphrase works too.</string>
-    <string name="key_code_use">Use a code</string>
-    <string name="key_code_use_subtitle">Recovery code, or a code from another device that has the key</string>
+    <string name="disk_key_unlock_message">Enter the passphrase of this disk's Teldra Key (the one chosen on the PC when the key was separated). If the files use the TeleDrive Key or an old key, that passphrase works too.</string>
+    <string name="key_code_use">Recover without the passphrase</string>
+    <string name="key_code_use_subtitle">Recovery code, or ask another device that already has the key</string>
     <string name="key_code_recovery">Recovery code</string>
     <string name="key_code_recovery_subtitle">Opens the key if you forget the passphrase</string>
     <string name="key_code_transfer">Pass the key to another device</string>
@@ -1142,8 +1142,8 @@
     <string name="key_code_recovery_title">Recovery code</string>
     <string name="key_code_recovery_message">Opens the key if you forget the passphrase. Keep it outside this device (on paper or in a password manager); touch and hold the code to copy it. Teldra does not store it and will not show it again. A new code replaces the old one.</string>
     <string name="key_code_transfer_title">Pass the key to another device</string>
-    <string name="key_code_transfer_message">On the other device (phone or PC with Teldra and the same Telegram account), choose «Use a code» and type this code. It works once, until %1$s.</string>
-    <string name="key_code_saved">I\'ve saved it</string>
+    <string name="key_code_transfer_message">On the other device (phone or PC with Teldra and the same Telegram account), choose «Recover without the passphrase» and type this code. It works once, until %1$s.</string>
+    <string name="key_code_saved">I've saved it</string>
     <string name="key_code_cancel">Cancel code</string>
     <string name="key_code_close">Close</string>
     <string name="key_code_enter_title">Open the key with a code</string>
@@ -1160,4 +1160,37 @@
     <string name="disk_key_unlock_phrase">Unlock with the passphrase</string>
     <string name="disk_key_change_title">New passphrase for «%1$s»</string>
     <string name="disk_key_change_message">This device already has the key, so the old passphrase is not needed. The new one opens this disk on every device.</string>
+    <string name="key_forgot_passphrase">I forgot the passphrase</string>
+    <string name="key_hint_unavailable">Couldn't read the hint right now. You can still type the passphrase.</string>
+    <string name="key_recover_title">Recover the key of «%1$s»</string>
+    <string name="key_recover_title_any">Recover the key</string>
+    <string name="key_recover_choose">Choose one of these ways:</string>
+    <string name="key_recover_code_title">1. I have the recovery code</string>
+    <string name="key_recover_code_text">The 24-character code Teldra showed when the key was created (the 8-character code from «Pass the key to another device» also works). Dashes and spaces do not matter.</string>
+    <string name="key_recover_ask_title">2. Ask another device</string>
+    <string name="key_recover_ask_text">The PC or another phone with Teldra, the same Telegram account and this key. The request shows up there: accept it and the key arrives here by itself, nothing to type.</string>
+    <string name="key_recover_ask_button">Ask another device</string>
+    <string name="key_recover_none_title">3. I have none of these</string>
+    <string name="key_recover_none_text">Without the passphrase, the recovery code or another device with the key, the files encrypted with it cannot be opened: neither Telegram nor Teldra has another copy.</string>
+    <string name="key_recover_waiting">Request sent. Open Teldra on the other device and accept the request with this code. It lasts until %1$s.</string>
+    <string name="key_recover_cancel_request">Cancel request</string>
+    <string name="key_recover_declined">The other device declined the request.</string>
+    <string name="key_recover_expired">The request expired with no answer. Make sure Teldra is open on the other device and ask again.</string>
+    <string name="key_recover_failed">The other device's answer did not open. Ask again.</string>
+    <string name="key_recover_received">Key received from the other device. Re-reading the disk…</string>
+    <string name="key_recover_ask_again">Ask again</string>
+    <string name="key_request_title">🔑 Key request</string>
+    <string name="key_request_from_pc">The PC asks for the key of the disk «%1$s».</string>
+    <string name="key_request_from_phone">Another phone asks for the key of the disk «%1$s».</string>
+    <string name="key_request_check_code">Check that the other device shows this code:</string>
+    <string name="key_request_explain">If you accept, the key goes encrypted for that device only and the files open there. If you did not ask, decline.</string>
+    <string name="key_request_valid_until">Valid until %1$s.</string>
+    <string name="key_request_accept">Accept</string>
+    <string name="key_request_decline">Decline</string>
+    <string name="key_request_sent">Key sent to the other device.</string>
+    <string name="key_request_declined_here">Request declined.</string>
+    <plurals name="key_still_locked">
+        <item quantity="one">The key opened, but %1$d file of this disk is still locked: it uses another key (for example this disk's Teldra Key, with another passphrase).</item>
+        <item quantity="other">The key opened, but %1$d files of this disk are still locked: they use another key (for example this disk's Teldra Key, with another passphrase).</item>
+    </plurals>
 </resources>

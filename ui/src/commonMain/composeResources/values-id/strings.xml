@@ -1134,8 +1134,8 @@
     <string name="disk_key_teledrive">Kunci TeleDrive</string>
     <string name="disk_key_unlock_title">Buka «%1$s»</string>
     <string name="disk_key_unlock_message">Masukkan frasa Kunci Teldra disk ini (yang dipilih di PC saat kunci dipisahkan). Jika file memakai Kunci TeleDrive atau kunci lama, frasa itu juga bisa.</string>
-    <string name="key_code_use">Gunakan kode</string>
-    <string name="key_code_use_subtitle">Kode pemulihan, atau kode dari perangkat lain yang sudah punya kunci</string>
+    <string name="key_code_use">Pulihkan tanpa frasa</string>
+    <string name="key_code_use_subtitle">Kode pemulihan, atau minta ke perangkat lain yang sudah memiliki kunci</string>
     <string name="key_code_recovery">Kode pemulihan</string>
     <string name="key_code_recovery_subtitle">Membuka kunci jika Anda lupa frasa</string>
     <string name="key_code_transfer">Kirim kunci ke perangkat lain</string>
@@ -1143,7 +1143,7 @@
     <string name="key_code_recovery_title">Kode pemulihan</string>
     <string name="key_code_recovery_message">Membuka kunci jika Anda lupa frasa. Simpan di luar perangkat ini (di kertas atau pengelola kata sandi); tekan lama kode untuk menyalinnya. Teldra tidak menyimpannya dan tidak akan menampilkannya lagi. Kode baru menggantikan yang lama.</string>
     <string name="key_code_transfer_title">Kirim kunci ke perangkat lain</string>
-    <string name="key_code_transfer_message">Di perangkat lain (ponsel atau PC dengan Teldra dan akun Telegram yang sama), pilih «Gunakan kode» lalu ketik kode ini. Hanya berlaku sekali, sampai pukul %1$s.</string>
+    <string name="key_code_transfer_message">Di perangkat lain (ponsel atau PC dengan Teldra dan akun Telegram yang sama), pilih «Pulihkan tanpa frasa» dan ketik kode ini. Hanya berlaku sekali, sampai pukul %1$s.</string>
     <string name="key_code_saved">Sudah saya simpan</string>
     <string name="key_code_cancel">Batalkan kode</string>
     <string name="key_code_close">Tutup</string>
@@ -1161,4 +1161,37 @@
     <string name="disk_key_unlock_phrase">Buka dengan frasa</string>
     <string name="disk_key_change_title">Frasa baru untuk «%1$s»</string>
     <string name="disk_key_change_message">Perangkat ini sudah punya kuncinya, jadi frasa lama tidak diperlukan. Frasa baru membuka disk ini di semua perangkat.</string>
+    <string name="key_forgot_passphrase">Saya lupa frasanya</string>
+    <string name="key_hint_unavailable">Petunjuk tidak dapat dibaca sekarang. Anda tetap bisa mengetik frasa.</string>
+    <string name="key_recover_title">Pulihkan kunci «%1$s»</string>
+    <string name="key_recover_title_any">Pulihkan kunci</string>
+    <string name="key_recover_choose">Pilih salah satu cara berikut:</string>
+    <string name="key_recover_code_title">1. Saya punya kode pemulihan</string>
+    <string name="key_recover_code_text">Kode 24 huruf dan angka yang ditampilkan Teldra saat kunci dibuat (kode 8 karakter dari «Kirim kunci ke perangkat lain» juga bisa). Tanda hubung dan spasi tidak dihitung.</string>
+    <string name="key_recover_ask_title">2. Minta ke perangkat lain</string>
+    <string name="key_recover_ask_text">PC atau ponsel lain dengan Teldra, akun Telegram yang sama, dan kunci ini. Permintaan muncul di sana: terima dan kunci akan tiba di sini dengan sendirinya, tanpa mengetik apa pun.</string>
+    <string name="key_recover_ask_button">Minta ke perangkat lain</string>
+    <string name="key_recover_none_title">3. Saya tidak punya semua ini</string>
+    <string name="key_recover_none_text">Tanpa frasa, kode pemulihan, atau perangkat lain yang memiliki kunci, file yang dienkripsi dengannya tidak bisa dibuka: Telegram maupun Teldra tidak punya salinan lain.</string>
+    <string name="key_recover_waiting">Permintaan terkirim. Buka Teldra di perangkat lain dan terima permintaan dengan kode ini. Berlaku sampai pukul %1$s.</string>
+    <string name="key_recover_cancel_request">Batalkan permintaan</string>
+    <string name="key_recover_declined">Perangkat lain menolak permintaan.</string>
+    <string name="key_recover_expired">Permintaan kedaluwarsa tanpa jawaban. Pastikan Teldra terbuka di perangkat lain lalu minta lagi.</string>
+    <string name="key_recover_failed">Jawaban dari perangkat lain tidak bisa dibuka. Minta lagi.</string>
+    <string name="key_recover_received">Kunci diterima dari perangkat lain. Membaca ulang disk…</string>
+    <string name="key_recover_ask_again">Minta lagi</string>
+    <string name="key_request_title">🔑 Permintaan kunci</string>
+    <string name="key_request_from_pc">PC meminta kunci disk «%1$s».</string>
+    <string name="key_request_from_phone">Ponsel lain meminta kunci disk «%1$s».</string>
+    <string name="key_request_check_code">Pastikan perangkat lain menampilkan kode ini:</string>
+    <string name="key_request_explain">Jika diterima, kunci dikirim terenkripsi hanya untuk perangkat itu dan file akan terbuka di sana. Jika bukan Anda yang meminta, tolak.</string>
+    <string name="key_request_valid_until">Berlaku sampai pukul %1$s.</string>
+    <string name="key_request_accept">Terima</string>
+    <string name="key_request_decline">Tolak</string>
+    <string name="key_request_sent">Kunci dikirim ke perangkat lain.</string>
+    <string name="key_request_declined_here">Permintaan ditolak.</string>
+    <plurals name="key_still_locked">
+        <item quantity="one">Kunci terbuka, tetapi %1$d file di disk ini masih terkunci: menggunakan kunci lain (misalnya Kunci Teldra disk ini, dengan frasa lain).</item>
+        <item quantity="other">Kunci terbuka, tetapi %1$d file di disk ini masih terkunci: menggunakan kunci lain (misalnya Kunci Teldra disk ini, dengan frasa lain).</item>
+    </plurals>
 </resources>

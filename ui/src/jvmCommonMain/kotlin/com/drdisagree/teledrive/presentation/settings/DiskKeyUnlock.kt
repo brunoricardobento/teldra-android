@@ -11,10 +11,6 @@ import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.disk_key_no_copy
 import com.drdisagree.teledrive.resources.message_key_restored
 import com.drdisagree.teledrive.resources.message_wrong_passphrase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 /** Uma linha das «Chaves dos discos» (Definições › Segurança). */
 data class DiskKeyRow(
@@ -36,17 +32,23 @@ internal suspend fun unlockWithPassphrase(
     settingsRepository: SettingsRepository,
     syncRepository: SyncRepository,
     passphrase: String,
-    chatId: Long?
+    chatId: Long?,
+    recovery: KeyRecoveryCenter
 ): UiText = when (val result = keyBackupRepository.restore(passphrase.toCharArray(), chatId)) {
     is AppResult.Success -> if (result.value) {
         if (chatId == null) settingsRepository.update { it.copy(keyBackupCreated = true) }
-        // Fora do ecrã: sair das Definições já não interrompe a reconstrução.
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { syncRepository.fullResync() }
+        // 20/12: relê de raiz os discos em causa e, se ficarem ficheiros fechados (outra chave,
+        // outra frase), diz quantos e abre logo «Recuperar a chave».
+        checkStillLocked(syncRepository, settingsRepository, recovery, chatId)
         UiText.Resource(Res.string.message_key_restored)
     } else {
+        // Frase errada: as outras formas de recuperar a chave, logo ali (pedido do Bruno, 20/12).
+        recovery.open(RecoverPrompt(chatId, UiText.Resource(Res.string.message_wrong_passphrase)))
         UiText.Resource(Res.string.message_wrong_passphrase)
     }
     is AppResult.Failure ->
-        if (result.error is AppError.NotFound) UiText.Resource(Res.string.disk_key_no_copy)
-        else result.error.toUiText()
+        if (result.error is AppError.NotFound) {
+            recovery.open(RecoverPrompt(chatId, UiText.Resource(Res.string.disk_key_no_copy)))
+            UiText.Resource(Res.string.disk_key_no_copy)
+        } else result.error.toUiText()
 }

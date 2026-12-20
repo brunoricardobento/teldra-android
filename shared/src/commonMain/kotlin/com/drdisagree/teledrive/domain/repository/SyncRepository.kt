@@ -23,6 +23,12 @@ interface SyncRepository {
      */
     suspend fun syncChannel(chatId: Long): AppResult<SyncStats>? = null
 
+    /**
+     * Teldra (20/12): leitura de raiz de um disco (o principal ou outro ligado). Depois de uma chave
+     * abrir, é a única leitura que faz descer a contagem dos ficheiros fechados desse disco.
+     */
+    suspend fun fullResyncChannel(chatId: Long): AppResult<SyncStats>? = null
+
     suspend fun incrementalSync(): AppResult<SyncStats>
 
     /** Runs on every start, so a drive that failed to index during setup does not stay empty. */

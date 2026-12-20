@@ -242,7 +242,8 @@ fun HomeScreen(
             },
             onDismiss = { showUnlockDialog = false },
             title = driveName?.let { stringResource(Res.string.disk_key_unlock_title, it) },
-            message = stringResource(Res.string.disk_key_unlock_message)
+            message = stringResource(Res.string.disk_key_unlock_message),
+            onForgot = { showUnlockDialog = false; viewModel.openRecovery() }
         )
     }
 
@@ -376,7 +377,7 @@ fun HomeScreen(
                 // A ler o índice do Telegram: o cartão fica no topo, à vista.
                 if (lockedCount > 0) {
                     item(key = "locked-files") {
-                        com.drdisagree.teledrive.presentation.components.LockedFilesCard(lockedCount, { viewModel.resetUnlockHint(); showUnlockDialog = true }, Modifier.animateItem())
+                        com.drdisagree.teledrive.presentation.components.LockedFilesCard(lockedCount, { viewModel.resetUnlockHint(); showUnlockDialog = true }, Modifier.animateItem(), onForgot = { viewModel.openRecovery() })
                     }
                 }
                 item(key = "teldra-disks") {

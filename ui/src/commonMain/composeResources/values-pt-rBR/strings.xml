@@ -1133,8 +1133,8 @@
     <string name="disk_key_teledrive">Chave TeleDrive</string>
     <string name="disk_key_unlock_title">Desbloquear «%1$s»</string>
     <string name="disk_key_unlock_message">Digite a frase da Chave Teldra deste disco (a que você escolheu no PC ao separar a chave). Se os arquivos estiverem na Chave TeleDrive ou numa chave antiga, essa frase também serve.</string>
-    <string name="key_code_use">Usar código</string>
-    <string name="key_code_use_subtitle">Código de recuperação, ou código de outro aparelho que já tem a chave</string>
+    <string name="key_code_use">Recuperar sem a frase</string>
+    <string name="key_code_use_subtitle">Código de recuperação, ou pedir a outro aparelho que já tem a chave</string>
     <string name="key_code_recovery">Código de recuperação</string>
     <string name="key_code_recovery_subtitle">Abre a chave se você esquecer a frase</string>
     <string name="key_code_transfer">Passar a chave para outro aparelho</string>
@@ -1142,7 +1142,7 @@
     <string name="key_code_recovery_title">Código de recuperação</string>
     <string name="key_code_recovery_message">Abre a chave se você esquecer a frase. Guarde-o fora deste aparelho (em papel ou num gerenciador de senhas); toque e segure o código para copiá-lo. O Teldra não o guarda e não o mostra de novo. Um código novo substitui o anterior.</string>
     <string name="key_code_transfer_title">Passar a chave para outro aparelho</string>
-    <string name="key_code_transfer_message">No outro aparelho (celular ou PC com o Teldra e a mesma conta Telegram), escolha «Usar código» e digite este código. Vale uma só vez, até às %1$s.</string>
+    <string name="key_code_transfer_message">No outro aparelho (celular ou PC com o Teldra e a mesma conta Telegram), escolha «Recuperar sem a frase» e digite este código. Serve uma só vez, até as %1$s.</string>
     <string name="key_code_saved">Já guardei</string>
     <string name="key_code_cancel">Cancelar código</string>
     <string name="key_code_close">Fechar</string>
@@ -1160,4 +1160,37 @@
     <string name="disk_key_unlock_phrase">Desbloquear com a frase</string>
     <string name="disk_key_change_title">Nova frase para «%1$s»</string>
     <string name="disk_key_change_message">Este aparelho já tem a chave, então a frase antiga não é necessária. A nova abre este disco em todos os aparelhos.</string>
+    <string name="key_forgot_passphrase">Esqueci a frase</string>
+    <string name="key_hint_unavailable">Não foi possível ler a dica agora. Você pode digitar a frase mesmo assim.</string>
+    <string name="key_recover_title">Recuperar a chave de «%1$s»</string>
+    <string name="key_recover_title_any">Recuperar a chave</string>
+    <string name="key_recover_choose">Escolha uma destas formas:</string>
+    <string name="key_recover_code_title">1. Tenho o código de recuperação</string>
+    <string name="key_recover_code_text">O código de 24 letras e números que o Teldra mostrou quando a chave foi criada (também serve o de 8 de «Passar a chave para outro aparelho»). Os traços e os espaços não contam.</string>
+    <string name="key_recover_ask_title">2. Pedir a outro aparelho</string>
+    <string name="key_recover_ask_text">O PC ou outro celular com o Teldra, a mesma conta Telegram e esta chave. Lá aparece o pedido: aceite-o e a chave chega aqui sozinha, sem digitar nada.</string>
+    <string name="key_recover_ask_button">Pedir a outro aparelho</string>
+    <string name="key_recover_none_title">3. Não tenho nada disso</string>
+    <string name="key_recover_none_text">Sem a frase, sem o código de recuperação e sem outro aparelho com a chave, os arquivos cifrados com ela não abrem: nem o Telegram nem o Teldra têm outra cópia.</string>
+    <string name="key_recover_waiting">Pedido enviado. Abra o Teldra no outro aparelho e aceite o pedido com este código. Dura até as %1$s.</string>
+    <string name="key_recover_cancel_request">Cancelar pedido</string>
+    <string name="key_recover_declined">O outro aparelho recusou o pedido.</string>
+    <string name="key_recover_expired">O pedido expirou sem resposta. Confirme que o Teldra está aberto no outro aparelho e peça outra vez.</string>
+    <string name="key_recover_failed">A resposta do outro aparelho não abriu. Peça outra vez.</string>
+    <string name="key_recover_received">Chave recebida do outro aparelho. Relendo o disco…</string>
+    <string name="key_recover_ask_again">Pedir outra vez</string>
+    <string name="key_request_title">🔑 Pedido de chave</string>
+    <string name="key_request_from_pc">O PC pede a chave do disco «%1$s».</string>
+    <string name="key_request_from_phone">Outro celular pede a chave do disco «%1$s».</string>
+    <string name="key_request_check_code">Confirme que o outro aparelho mostra este código:</string>
+    <string name="key_request_explain">Se aceitar, a chave vai cifrada só para esse aparelho e os arquivos passam a abrir lá. Se não foi você que pediu, recuse.</string>
+    <string name="key_request_valid_until">Válido até as %1$s.</string>
+    <string name="key_request_accept">Aceitar</string>
+    <string name="key_request_decline">Recusar</string>
+    <string name="key_request_sent">Chave enviada para o outro aparelho.</string>
+    <string name="key_request_declined_here">Pedido recusado.</string>
+    <plurals name="key_still_locked">
+        <item quantity="one">A chave abriu, mas %1$d arquivo deste disco continua fechado: está em outra chave (por exemplo a Chave Teldra do disco, com outra frase).</item>
+        <item quantity="other">A chave abriu, mas %1$d arquivos deste disco continuam fechados: estão em outra chave (por exemplo a Chave Teldra do disco, com outra frase).</item>
+    </plurals>
 </resources>

@@ -45,7 +45,47 @@ interface KeyBackupRepository {
      */
     suspend fun changeDiskPassphrase(chatId: Long, passphrase: CharArray, hint: String?, removeOld: Boolean): AppResult<Unit> =
         AppResult.Failure(AppError.UnsupportedOperation())
+
+    // ---- Teldra (20/12): pedir a chave a outro aparelho (igual ao PC) ----
+
+    /** Publica no canal do disco (null = o principal) um pedido de chave; o outro aparelho aceita ou recusa. */
+    suspend fun createKeyRequest(chatId: Long? = null): AppResult<KeyRequestTicket> =
+        AppResult.Failure(AppError.UnsupportedOperation())
+
+    /** Vê se o outro aparelho já respondeu; ao receber a chave, guarda-a neste aparelho. */
+    suspend fun checkKeyRequest(ticket: KeyRequestTicket): AppResult<KeyRequestState> =
+        AppResult.Failure(AppError.UnsupportedOperation())
+
+    suspend fun cancelKeyRequest(ticket: KeyRequestTicket) {}
+
+    /** Pedidos de outros aparelhos ainda válidos, nos discos ligados de que este aparelho tem a chave. */
+    suspend fun incomingKeyRequests(): List<IncomingKeyRequest> = emptyList()
+
+    /** Aceitar (envia a chave selada só para quem pediu) ou recusar. */
+    suspend fun answerKeyRequest(request: IncomingKeyRequest, accept: Boolean): AppResult<Unit> =
+        AppResult.Failure(AppError.UnsupportedOperation())
 }
+
+data class KeyRequestTicket(val chatId: Long, val messageId: Long, val code: String, val expiresAtMillis: Long)
+
+sealed interface KeyRequestState {
+    data object Waiting : KeyRequestState
+    data class Received(val teldraKey: Boolean, val chatId: Long) : KeyRequestState
+    data object Declined : KeyRequestState
+    data object Expired : KeyRequestState
+    /** A resposta não abriu (não era para este pedido ou estragou-se). */
+    data object Failed : KeyRequestState
+}
+
+data class IncomingKeyRequest(
+    val chatId: Long,
+    val messageId: Long,
+    /** «pc» ou «android». */
+    val device: String,
+    val code: String,
+    val expiresAtMillis: Long,
+    val publicKey: ByteArray
+)
 
 data class TransferCode(val code: String, val expiresAtMillis: Long, val chatId: Long, val messageId: Long)
 

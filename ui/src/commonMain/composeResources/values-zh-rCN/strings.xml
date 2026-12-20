@@ -1118,8 +1118,8 @@
     <string name="disk_key_teledrive">TeleDrive 密钥</string>
     <string name="disk_key_unlock_title">解锁「%1$s」</string>
     <string name="disk_key_unlock_message">输入此磁盘 Teldra 密钥的口令（在电脑上分离密钥时设置的口令）。如果文件使用 TeleDrive 密钥或旧密钥，也可输入那个口令。</string>
-    <string name="key_code_use">使用代码</string>
-    <string name="key_code_use_subtitle">恢复码，或已有该密钥的另一台设备上的代码</string>
+    <string name="key_code_use">无口令恢复</string>
+    <string name="key_code_use_subtitle">恢复码，或向已有密钥的另一台设备请求</string>
     <string name="key_code_recovery">恢复码</string>
     <string name="key_code_recovery_subtitle">忘记密码短语时可用它打开密钥</string>
     <string name="key_code_transfer">把密钥传到另一台设备</string>
@@ -1127,7 +1127,7 @@
     <string name="key_code_recovery_title">恢复码</string>
     <string name="key_code_recovery_message">忘记密码短语时可用它打开密钥。请把它保存在本设备之外（纸上或密码管理器中）；长按代码即可复制。Teldra 不会保存它，也不会再次显示。新的代码会替换旧的。</string>
     <string name="key_code_transfer_title">把密钥传到另一台设备</string>
-    <string name="key_code_transfer_message">在另一台设备（装有 Teldra 并登录同一 Telegram 账号的手机或电脑）上选择「使用代码」并输入此代码。仅可使用一次，有效期至 %1$s。</string>
+    <string name="key_code_transfer_message">在另一台设备上（装有 Teldra 且使用同一 Telegram 账号的手机或电脑），选择「无口令恢复」并输入此代码。仅可使用一次，有效期至 %1$s。</string>
     <string name="key_code_saved">我已保存</string>
     <string name="key_code_cancel">取消代码</string>
     <string name="key_code_close">关闭</string>
@@ -1145,4 +1145,37 @@
     <string name="disk_key_unlock_phrase">用密码短语解锁</string>
     <string name="disk_key_change_title">「%1$s」的新密码短语</string>
     <string name="disk_key_change_message">本设备已有该密钥，因此不需要旧密码短语。新的密码短语可在所有设备上打开此磁盘。</string>
+    <string name="key_forgot_passphrase">我忘记了口令</string>
+    <string name="key_hint_unavailable">暂时无法读取提示。你仍然可以输入口令。</string>
+    <string name="key_recover_title">恢复「%1$s」的密钥</string>
+    <string name="key_recover_title_any">恢复密钥</string>
+    <string name="key_recover_choose">选择以下一种方式：</string>
+    <string name="key_recover_code_title">1. 我有恢复码</string>
+    <string name="key_recover_code_text">创建密钥时 Teldra 显示的 24 位字母数字代码（「将密钥传到另一台设备」的 8 位代码也可以）。连字符和空格不计。</string>
+    <string name="key_recover_ask_title">2. 向另一台设备请求</string>
+    <string name="key_recover_ask_text">装有 Teldra、使用同一 Telegram 账号并拥有此密钥的电脑或另一部手机。请求会显示在那里：接受后密钥会自动传到这里，无需输入任何内容。</string>
+    <string name="key_recover_ask_button">向另一台设备请求</string>
+    <string name="key_recover_none_title">3. 以上都没有</string>
+    <string name="key_recover_none_text">没有口令、恢复码，也没有拥有该密钥的另一台设备时，用它加密的文件无法打开：Telegram 和 Teldra 都没有其他副本。</string>
+    <string name="key_recover_waiting">请求已发送。在另一台设备上打开 Teldra，并接受带有此代码的请求。有效期至 %1$s。</string>
+    <string name="key_recover_cancel_request">取消请求</string>
+    <string name="key_recover_declined">另一台设备拒绝了请求。</string>
+    <string name="key_recover_expired">请求已过期且无回复。请确认另一台设备上已打开 Teldra，然后重新请求。</string>
+    <string name="key_recover_failed">无法打开另一台设备的回复。请重新请求。</string>
+    <string name="key_recover_received">已从另一台设备收到密钥。正在重新读取磁盘…</string>
+    <string name="key_recover_ask_again">重新请求</string>
+    <string name="key_request_title">🔑 密钥请求</string>
+    <string name="key_request_from_pc">电脑请求磁盘「%1$s」的密钥。</string>
+    <string name="key_request_from_phone">另一部手机请求磁盘「%1$s」的密钥。</string>
+    <string name="key_request_check_code">请确认另一台设备显示的是此代码：</string>
+    <string name="key_request_explain">如果接受，密钥会仅为该设备加密发送，文件就能在那里打开。如果不是你发起的请求，请拒绝。</string>
+    <string name="key_request_valid_until">有效期至 %1$s。</string>
+    <string name="key_request_accept">接受</string>
+    <string name="key_request_decline">拒绝</string>
+    <string name="key_request_sent">密钥已发送到另一台设备。</string>
+    <string name="key_request_declined_here">已拒绝请求。</string>
+    <plurals name="key_still_locked">
+        <item quantity="one">密钥已打开，但此磁盘仍有 %1$d 个文件无法打开：它们使用另一个密钥（例如此磁盘使用另一口令的 Teldra 密钥）。</item>
+        <item quantity="other">密钥已打开，但此磁盘仍有 %1$d 个文件无法打开：它们使用另一个密钥（例如此磁盘使用另一口令的 Teldra 密钥）。</item>
+    </plurals>
 </resources>

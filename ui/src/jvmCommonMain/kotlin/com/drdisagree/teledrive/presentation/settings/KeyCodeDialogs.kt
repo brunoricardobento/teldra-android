@@ -41,6 +41,7 @@ import com.drdisagree.teledrive.resources.key_code_transfer
 import com.drdisagree.teledrive.resources.key_code_transfer_message
 import com.drdisagree.teledrive.resources.key_code_transfer_title
 import com.drdisagree.teledrive.resources.key_code_recovery
+import com.drdisagree.teledrive.resources.key_code_use
 import org.jetbrains.compose.resources.stringResource
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -144,6 +145,7 @@ fun DiskKeyActionsDialog(
     onRecoveryCode: () -> Unit,
     onTransfer: () -> Unit,
     onUnlock: () -> Unit,
+    onRecover: () -> Unit,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -155,6 +157,7 @@ fun DiskKeyActionsDialog(
                 TextButton(onClick = onRecoveryCode) { Text(stringResource(Res.string.key_code_recovery)) }
                 TextButton(onClick = onTransfer) { Text(stringResource(Res.string.key_code_transfer)) }
                 TextButton(onClick = onUnlock) { Text(stringResource(Res.string.disk_key_unlock_phrase)) }
+                TextButton(onClick = onRecover) { Text(stringResource(Res.string.key_code_use)) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.key_code_close)) } }
