@@ -19,4 +19,18 @@
     <string name="drive_no_app">Tidak ada aplikasi yang bisa membuka file ini</string>
     <string name="drive_title">Google Drive</string>
     <string name="drive_subtitle">Jelajahi, putar, dan edit file Drive Anda</string>
+    <string name="gdrive_err_no_credential">Kredensial belum ada</string>
+    <string name="gdrive_err_no_reply">Tidak ada respons dari Google</string>
+    <string name="gdrive_err_bad_reply">Respons tidak valid</string>
+    <string name="gdrive_err_no_code">Tidak ada kode otorisasi</string>
+    <string name="gdrive_err_exchange">Gagal menukar kode</string>
+    <string name="gdrive_err_no_refresh">Google tidak mengembalikan refresh token</string>
+    <string name="gdrive_err_no_session">Belum masuk ke Google Drive</string>
+    <string name="gdrive_err_session_expired">Sesi Google kedaluwarsa</string>
+    <string name="gdrive_err_no_upload_url">Tidak ada alamat unggahan</string>
+    <string name="gdrive_page_ok_title">✓ Teldra terhubung ke Google Drive</string>
+    <string name="gdrive_page_fail_title">Tidak dapat terhubung</string>
+    <string name="gdrive_page_ok_text">Anda bisa kembali ke aplikasi Teldra.</string>
+    <string name="gdrive_page_fail_text">Kembali ke aplikasi Teldra lalu coba lagi.</string>
+    <string name="crash_report_subject">Teldra: laporan galat</string>
 </resources>

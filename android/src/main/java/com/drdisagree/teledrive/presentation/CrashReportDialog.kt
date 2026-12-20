@@ -25,6 +25,7 @@ fun CrashReportDialog() {
     var report by remember { mutableStateOf(CrashReporter.pending(context)) }
     val text = report ?: return
     val close = { CrashReporter.dismiss(context); report = null }
+    val subject = musicString(R.string.crash_report_subject)
     AlertDialog(
         onDismissRequest = close,
         title = { Text(musicString(R.string.crash_title)) },
@@ -33,7 +34,7 @@ fun CrashReportDialog() {
             TextButton(onClick = {
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, "Teldra: relatório de erro")
+                    .putExtra(Intent.EXTRA_SUBJECT, subject)
                     .putExtra(Intent.EXTRA_TEXT, text)
                 runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 close()

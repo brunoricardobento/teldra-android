@@ -608,7 +608,7 @@ class MusicPlaybackService : MediaLibraryService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val saved = store.loadSession()
             return if (saved == null || saved.tracks.isEmpty()) {
-                Futures.immediateFailedFuture(UnsupportedOperationException("Nada para retomar"))
+                Futures.immediateFailedFuture(UnsupportedOperationException("Nothing to resume"))
             } else {
                 Futures.immediateFuture(
                     MediaSession.MediaItemsWithStartPosition(

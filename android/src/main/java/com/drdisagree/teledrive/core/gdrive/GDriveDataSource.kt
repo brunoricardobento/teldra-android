@@ -21,7 +21,7 @@ class GDriveDataSource(private val api: GDriveApi, private val id: String) : Bas
         val size = runCatching { api.get(id).size }.getOrNull()
         val length = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length
         else size?.let { it - dataSpec.position } ?: C.LENGTH_UNSET.toLong()
-        if (size != null && dataSpec.position >= size) throw IOException("Posição fora do ficheiro")
+        if (size != null && dataSpec.position >= size) throw IOException("Position beyond the end of the file")
         stream = api.open(id, dataSpec.position, length.takeIf { it != C.LENGTH_UNSET.toLong() })
         left = length
         transferStarted(dataSpec)

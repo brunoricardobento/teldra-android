@@ -19,4 +19,18 @@
     <string name="drive_no_app">Нет приложения, которое может открыть этот файл</string>
     <string name="drive_title">Google Drive</string>
     <string name="drive_subtitle">Просматривайте, воспроизводите и редактируйте файлы на Drive</string>
+    <string name="gdrive_err_no_credential">Нет учётных данных</string>
+    <string name="gdrive_err_no_reply">Нет ответа от Google</string>
+    <string name="gdrive_err_bad_reply">Неверный ответ</string>
+    <string name="gdrive_err_no_code">Нет кода авторизации</string>
+    <string name="gdrive_err_exchange">Ошибка при обмене кода</string>
+    <string name="gdrive_err_no_refresh">Google не вернул токен обновления</string>
+    <string name="gdrive_err_no_session">Нет входа в Google Drive</string>
+    <string name="gdrive_err_session_expired">Сеанс Google истёк</string>
+    <string name="gdrive_err_no_upload_url">Нет адреса для загрузки</string>
+    <string name="gdrive_page_ok_title">✓ Teldra подключён к Google Drive</string>
+    <string name="gdrive_page_fail_title">Не удалось подключиться</string>
+    <string name="gdrive_page_ok_text">Можно вернуться в приложение Teldra.</string>
+    <string name="gdrive_page_fail_text">Вернитесь в приложение Teldra и попробуйте ещё раз.</string>
+    <string name="crash_report_subject">Teldra: отчёт об ошибке</string>
 </resources>

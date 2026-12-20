@@ -42,8 +42,8 @@ class MusicDataSourceFactory(
         }
 
         override fun open(dataSpec: DataSpec): Long {
-            val fileId = fileIdOf(dataSpec.uri) ?: throw IOException("URI de música inválido: ${dataSpec.uri}")
-            val (source, localUri) = runBlocking { resolve(fileId) } ?: throw IOException("Ficheiro indisponível: $fileId")
+            val fileId = fileIdOf(dataSpec.uri) ?: throw IOException("Invalid music URI: ${dataSpec.uri}")
+            val (source, localUri) = runBlocking { resolve(fileId) } ?: throw IOException("File unavailable: $fileId")
             listeners.forEach(source::addTransferListener)
             delegate = source
             val spec = if (localUri != null) dataSpec.buildUpon().setUri(localUri).build() else dataSpec

@@ -12,6 +12,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import android.util.Base64
+import com.drdisagree.teledrive.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,6 +75,9 @@ class GDriveAuth(private val context: Context) {
         )
     }
 
+    /** Texto na língua da app (para o GDriveApi). */
+    fun text(id: Int): String = context.getString(id)
+
     fun signOut() = save(Account(clientId = _account.value.clientId, clientSecret = _account.value.clientSecret))
 
     /**
@@ -82,7 +86,7 @@ class GDriveAuth(private val context: Context) {
      */
     suspend fun signIn(): String? = withContext(Dispatchers.IO) {
         val a = _account.value
-        if (!a.hasCredential) return@withContext "Falta a credencial"
+        if (!a.hasCredential) return@withContext context.getString(R.string.gdrive_err_no_credential)
         val verifier = randomToken(48)
         val challenge = Base64.encodeToString(
             MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()),
@@ -106,19 +110,19 @@ class GDriveAuth(private val context: Context) {
             withContext(Dispatchers.Main) {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            val params = runCatching { awaitRedirect(server) }.getOrElse { return@withContext "Sem resposta do Google" }
-            if (params["state"] != state) return@withContext "Resposta inválida"
+            val params = runCatching { awaitRedirect(server) }.getOrElse { return@withContext context.getString(R.string.gdrive_err_no_reply) }
+            if (params["state"] != state) return@withContext context.getString(R.string.gdrive_err_bad_reply)
             params["error"]?.let { return@withContext it }
-            val code = params["code"] ?: return@withContext "Sem código de autorização"
+            val code = params["code"] ?: return@withContext context.getString(R.string.gdrive_err_no_code)
             val token = runCatching {
                 post(
                     TOKEN_URL,
                     "code" to code, "client_id" to a.clientId, "client_secret" to a.clientSecret,
                     "redirect_uri" to redirect, "grant_type" to "authorization_code", "code_verifier" to verifier,
                 )
-            }.getOrElse { return@withContext it.message ?: "Erro ao trocar o código" }
+            }.getOrElse { return@withContext it.message ?: context.getString(R.string.gdrive_err_exchange) }
             val obj = json.parseToJsonElement(token).jsonObject
-            val refresh = obj["refresh_token"]?.jsonPrimitive?.content ?: return@withContext "O Google não devolveu o refresh token"
+            val refresh = obj["refresh_token"]?.jsonPrimitive?.content ?: return@withContext context.getString(R.string.gdrive_err_no_refresh)
             val access = obj["access_token"]?.jsonPrimitive?.content
             val expires = obj["expires_in"]?.jsonPrimitive?.longOrNull ?: 3600
             var next = a.copy(refreshToken = refresh, accessToken = access, expiresAtMs = System.currentTimeMillis() + expires * 1000)
@@ -136,7 +140,7 @@ class GDriveAuth(private val context: Context) {
     @Synchronized
     fun accessToken(): String {
         val a = _account.value
-        val refresh = a.refreshToken ?: throw GDriveException(401, "Sem sessão no Google Drive")
+        val refresh = a.refreshToken ?: throw GDriveException(401, context.getString(R.string.gdrive_err_no_session))
         if (a.accessToken != null && System.currentTimeMillis() < a.expiresAtMs - 60_000) return a.accessToken
         val body = post(
             TOKEN_URL,
@@ -144,7 +148,7 @@ class GDriveAuth(private val context: Context) {
             "refresh_token" to refresh, "grant_type" to "refresh_token",
         )
         val obj = json.parseToJsonElement(body).jsonObject
-        val access = obj["access_token"]?.jsonPrimitive?.content ?: throw GDriveException(401, "Sessão do Google expirada")
+        val access = obj["access_token"]?.jsonPrimitive?.content ?: throw GDriveException(401, context.getString(R.string.gdrive_err_session_expired))
         val expires = obj["expires_in"]?.jsonPrimitive?.long ?: 3600
         save(a.copy(accessToken = access, expiresAtMs = System.currentTimeMillis() + expires * 1000))
         return access
@@ -166,8 +170,8 @@ class GDriveAuth(private val context: Context) {
                 val ok = params["code"] != null
                 val page = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
                     |<body style="background:#0d1117;color:#e6edf6;font-family:sans-serif;text-align:center;padding:48px 16px">
-                    |<h2>${if (ok) "✓ Teldra ligado ao Google Drive" else "Não foi possível ligar"}</h2>
-                    |<p>${if (ok) "Pode voltar à app Teldra." else "Volte à app Teldra e tente outra vez."}</p></body>""".trimMargin()
+                    |<h2>${if (ok) context.getString(R.string.gdrive_page_ok_title) else context.getString(R.string.gdrive_page_fail_title)}</h2>
+                    |<p>${if (ok) context.getString(R.string.gdrive_page_ok_text) else context.getString(R.string.gdrive_page_fail_text)}</p></body>""".trimMargin()
                 val bytes = page.toByteArray()
                 client.getOutputStream().write(
                     ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray() + bytes

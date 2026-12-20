@@ -142,7 +142,7 @@ class GDriveApi(private val auth: GDriveAuth) {
         c.setRequestProperty("X-Upload-Content-Length", total.toString())
         c.outputStream.use { it.write(meta.toByteArray()) }
         if (c.responseCode !in 200..299) throw GDriveException(c.responseCode, c.errorStream?.bufferedReader()?.readText()?.take(300).orEmpty())
-        val location = c.getHeaderField("Location") ?: throw GDriveException(500, "Sem endereço de envio")
+        val location = c.getHeaderField("Location") ?: throw GDriveException(500, auth.text(com.drdisagree.teledrive.R.string.gdrive_err_no_upload_url))
 
         var offset = 0L
         var failures = 0
