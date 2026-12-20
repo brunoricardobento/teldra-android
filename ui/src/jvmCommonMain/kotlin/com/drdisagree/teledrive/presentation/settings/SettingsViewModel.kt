@@ -89,7 +89,8 @@ class SettingsViewModel(
     val permissionChecker: PermissionChecker,
     private val updateChecker: UpdateChecker,
     private val debugLogRecorder: DebugLogRecorder,
-    private val spaceCleanupScheduler: SpaceCleanupScheduler
+    private val spaceCleanupScheduler: SpaceCleanupScheduler,
+    private val keyRecovery: KeyRecoveryCenter
 ) : ViewModel() {
 
     private val user = MutableStateFlow<TelegramUser?>(null)
@@ -393,9 +394,14 @@ class SettingsViewModel(
         viewModelScope.launch {
             _keyHint.value = when (val result = keyBackupRepository.backupHint(chatId)) {
                 is AppResult.Success -> KeyHint.Loaded(result.value)
-                is AppResult.Failure -> KeyHint.Missing
+                is AppResult.Failure -> if (result.error is com.drdisagree.teledrive.core.common.AppError.NotFound) KeyHint.Missing else KeyHint.Unavailable
             }
         }
+    }
+
+    /** «Esqueci a frase» / «Recuperar sem a frase»: a caixa com as formas de recuperar a chave. */
+    fun openRecovery(chatId: Long? = null) {
+        keyRecovery.open(RecoverPrompt(chatId))
     }
 
     fun resetKeyHint() {
@@ -406,7 +412,7 @@ class SettingsViewModel(
     fun restoreEncryptionKey(passphrase: String, chatId: Long? = null) {
         _keyBackupWorking.value = true
         viewModelScope.launch {
-            val message = unlockWithPassphrase(keyBackupRepository, settingsRepository, syncRepository, passphrase, chatId)
+            val message = unlockWithPassphrase(keyBackupRepository, settingsRepository, syncRepository, passphrase, chatId, keyRecovery)
             _keyBackupWorking.value = false
             keyRingTick.value++
             _messages.tryEmit(message)

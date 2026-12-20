@@ -106,6 +106,11 @@ class SyncRepositoryImpl(
         return runSync(incremental = fileDao.fileCount(chatId) > 0, quiet = false, only = chatId)
     }
 
+    override suspend fun fullResyncChannel(chatId: Long): AppResult<SyncStats> {
+        val main = settingsRepository.preferences.first().storageChatId
+        return if (chatId == main) fullResync() else runSync(incremental = false, quiet = false, only = chatId)
+    }
+
     override suspend fun catchUpWithRemote(): AppResult<SyncStats>? {
         if (syncMutex.isLocked) return null
         val since = System.currentTimeMillis() - lastFullSyncAt

@@ -19,6 +19,14 @@ import com.drdisagree.teledrive.core.crypto.KeyCodes
 import com.drdisagree.teledrive.domain.repository.CodeOutcome
 import com.drdisagree.teledrive.domain.repository.KeyBackupRepository
 import com.drdisagree.teledrive.domain.repository.TransferCode
+import com.drdisagree.teledrive.domain.repository.IncomingKeyRequest
+import com.drdisagree.teledrive.domain.repository.KeyRequestState
+import com.drdisagree.teledrive.domain.repository.KeyRequestTicket
+import com.drdisagree.teledrive.core.crypto.KeyRequest
+import java.security.KeyPair
+import java.security.interfaces.ECPrivateKey
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.io.encoding.Base64
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.first
@@ -183,20 +191,41 @@ class KeyBackupRepositoryImpl(
         return out.filter { it.isNotEmpty() }.take(12).map { it.toCharArray() }
     }
 
-    override suspend fun backupHint(chatId: Long?): AppResult<String?> = runTelegram {
-        if (chatId != null) {
-            // Dica da Chave Teldra mais recente deste disco (a que está em uso), senão a da TeleDrive.
-            val teldra = allCopies(chatId).filter { it.teldra }.maxByOrNull { it.messageId }
-            if (teldra != null) return@runTelegram AppResult.Success(keyBackupCodec.readInfo(teldra.blob)?.hint)
+    /**
+     * 20/12 (pedido do Bruno): «A ler a dica…» ficava preso. Lia o canal inteiro (até 20 000
+     * mensagens, e descarregava cada cópia) sem limite de tempo, muitas vezes enquanto o índice se
+     * refazia. Agora lê no máximo [HINT_PAGES] páginas e desiste ao fim de [HINT_TIMEOUT_MS].
+     */
+    override suspend fun backupHint(chatId: Long?): AppResult<String?> =
+        withTimeoutOrNull(HINT_TIMEOUT_MS) {
+            runTelegram {
+                if (chatId != null) {
+                    // Dica da Chave Teldra mais recente deste disco (a que está em uso), senão a da TeleDrive.
+                    val text = hintTexts(chatId)
+                    if (text != null) return@runTelegram AppResult.Success(text.blob()?.let { keyBackupCodec.readInfo(it)?.hint })
+                }
+                val blob = downloadBackupBlob(HINT_PAGES)
+                    ?: return@runTelegram AppResult.Failure(AppError.NotFound)
+                AppResult.Success(keyBackupCodec.readInfo(blob)?.hint)
+            }
+        } ?: AppResult.Failure(AppError.Timeout("hint"))
+
+    /** A cópia mais recente da Chave Teldra de um disco, nas primeiras páginas do canal. */
+    private suspend fun hintTexts(chatId: Long): RemoteKeyText? {
+        var fromMessageId = 0L
+        var pages = 0
+        while (pages++ < HINT_PAGES) {
+            val page = telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
+            page.keyTexts.filter { it.text.startsWith(TELDRA_MARKER) }.maxByOrNull { it.messageId }?.let { return it }
+            if (page.nextFromMessageId == 0L) return null
+            fromMessageId = page.nextFromMessageId
         }
-        val blob = downloadBackupBlob()
-            ?: return@runTelegram AppResult.Failure(AppError.NotFound)
-        AppResult.Success(keyBackupCodec.readInfo(blob)?.hint)
+        return null
     }
 
-    private suspend fun downloadBackupBlob(): ByteArray? {
+    private suspend fun downloadBackupBlob(maxPages: Int = MAX_PAGES): ByteArray? {
         val chatId = storageChatId()
-        val document = existingBackup(chatId) ?: return null
+        val document = existingBackup(chatId, maxPages) ?: return null
         var localPath: String? = null
         telegramClient.downloadDocument(document.remoteFileId).collect { event ->
             if (event is TelegramDownloadEvent.Completed) localPath = event.localPath
@@ -204,10 +233,10 @@ class KeyBackupRepositoryImpl(
         return localPath?.let(::File)?.takeIf { it.exists() }?.readBytes()
     }
 
-    private suspend fun existingBackup(chatId: Long): RemoteDocument? {
+    private suspend fun existingBackup(chatId: Long, maxPages: Int = MAX_PAGES): RemoteDocument? {
         var fromMessageId = 0L
         var pages = 0
-        while (pages++ < MAX_PAGES) {
+        while (pages++ < maxPages) {
             val page = telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
             page.documents.firstOrNull {
                 (it.fileName == KeyBackupCodec.BACKUP_FILE_NAME ||
@@ -331,6 +360,86 @@ class KeyBackupRepositoryImpl(
         AppResult.Success(Unit)
     }
 
+    // ---------------------------------------------------------------- pedir a outro aparelho (20/12)
+
+    /** Pedidos feitos por este aparelho: a chave privada só vive aqui, em memória, até à resposta. */
+    private val ownRequests = ConcurrentHashMap<Long, KeyPair>()
+    /** Pedidos de outros aparelhos já respondidos aqui (não voltam a aparecer). */
+    private val answered = ConcurrentHashMap.newKeySet<Long>()
+
+    /** Só as mensagens mais recentes do canal: os pedidos e as respostas são de há poucos minutos. */
+    private suspend fun recentKeyTexts(chatId: Long, marker: String): List<RemoteKeyText> =
+        telegramClient.fetchDocuments(chatId, 0L, REQUEST_SCAN).keyTexts.filter { it.text.startsWith(marker) }
+
+    override suspend fun createKeyRequest(chatId: Long?): AppResult<KeyRequestTicket> = runTelegram {
+        val chat = chatId ?: storageChatId()
+        val pair = KeyRequest.newKeyPair()
+        val pub = KeyRequest.encodePublic(pair.public as java.security.interfaces.ECPublicKey)
+        val expires = System.currentTimeMillis() + KeyRequest.VALID_MILLIS
+        val id = telegramClient.sendText(chat, KeyRequest.requestText(expires, pub))
+        ownRequests[id] = pair
+        AppResult.Success(KeyRequestTicket(chat, id, KeyRequest.confirmationCode(pub), expires))
+    }
+
+    override suspend fun checkKeyRequest(ticket: KeyRequestTicket): AppResult<KeyRequestState> = runTelegram {
+        val pair = ownRequests[ticket.messageId] ?: return@runTelegram AppResult.Success(KeyRequestState.Expired)
+        val found = recentKeyTexts(ticket.chatId, KeyRequest.REPLY).firstNotNullOfOrNull { t ->
+            KeyRequest.parseReply(t.text)?.takeIf { it.requestId == ticket.messageId }?.let { t.messageId to it }
+        }
+        if (found == null) {
+            if (ticket.expiresAtMillis < System.currentTimeMillis()) {
+                ownRequests.remove(ticket.messageId)
+                runCatching { telegramClient.deleteMessages(ticket.chatId, listOf(ticket.messageId)) }
+                return@runTelegram AppResult.Success(KeyRequestState.Expired)
+            }
+            return@runTelegram AppResult.Success(KeyRequestState.Waiting)
+        }
+        val (replyId, reply) = found
+        ownRequests.remove(ticket.messageId)
+        runCatching { telegramClient.deleteMessages(ticket.chatId, listOf(ticket.messageId, replyId)) }
+        if (!reply.accepted) return@runTelegram AppResult.Success(KeyRequestState.Declined)
+        val keys = runCatching { KeyRequest.open(pair.private as ECPrivateKey, reply.blob!!) }.getOrNull()
+        if (keys.isNullOrEmpty()) return@runTelegram AppResult.Success(KeyRequestState.Failed)
+        // As chaves anteriores deste aparelho nunca se perdem (ficam como antigas no KeyRing).
+        for (k in keys) KeyRing.learn(k.key, teleDrive = k.scope != KeyCodes.SCOPE_TELDRA, chatId = ticket.chatId)
+        AppResult.Success(KeyRequestState.Received(keys.any { it.scope == KeyCodes.SCOPE_TELDRA }, ticket.chatId))
+    }
+
+    override suspend fun cancelKeyRequest(ticket: KeyRequestTicket) {
+        ownRequests.remove(ticket.messageId)
+        runCatching { telegramClient.deleteMessages(ticket.chatId, listOf(ticket.messageId)) }
+    }
+
+    /** As chaves que este aparelho pode dar para um disco: a Chave Teldra dele e a Chave TeleDrive. */
+    private fun keysToGive(chatId: Long): List<KeyRequest.GivenKey> = buildList {
+        KeyRing.diskKey(chatId)?.let { add(KeyRequest.GivenKey(KeyCodes.SCOPE_TELDRA, it)) }
+        wrappedKeyRepository.get(CryptoKeys.CONTENT)?.let { add(KeyRequest.GivenKey(KeyCodes.SCOPE_TELEDRIVE, it)) }
+    }
+
+    override suspend fun incomingKeyRequests(): List<IncomingKeyRequest> {
+        val now = System.currentTimeMillis()
+        // Sem ensureStorageChat: isto corre de 30 em 30 s e nunca deve criar nada.
+        val prefs = settingsRepository.preferences.first()
+        val chats = (listOfNotNull(prefs.storageChatId) + prefs.extraActiveChats).distinct()
+        return chats.flatMap { chat ->
+            if (keysToGive(chat).isEmpty()) return@flatMap emptyList()
+            runCatching { recentKeyTexts(chat, KeyRequest.REQUEST) }.getOrDefault(emptyList()).mapNotNull { t ->
+                if (ownRequests.containsKey(t.messageId) || answered.contains(t.messageId)) return@mapNotNull null
+                val r = KeyRequest.parseRequest(t.text) ?: return@mapNotNull null
+                if (r.expires < now) return@mapNotNull null
+                IncomingKeyRequest(chat, t.messageId, r.device, KeyRequest.confirmationCode(r.publicKey), r.expires, r.publicKey)
+            }
+        }
+    }
+
+    override suspend fun answerKeyRequest(request: IncomingKeyRequest, accept: Boolean): AppResult<Unit> = runTelegram {
+        answered += request.messageId
+        if (request.expiresAtMillis < System.currentTimeMillis()) return@runTelegram AppResult.Failure(AppError.Timeout("key request"))
+        val blob = if (accept) KeyRequest.seal(request.publicKey, keysToGive(request.chatId)) else null
+        telegramClient.sendText(request.chatId, KeyRequest.replyText(request.messageId, blob))
+        AppResult.Success(Unit)
+    }
+
     private suspend fun <T> runTelegram(block: suspend () -> AppResult<T>): AppResult<T> = try {
         block()
     } catch (e: TelegramException) {
@@ -354,6 +463,11 @@ class KeyBackupRepositoryImpl(
         /** Cada forma da frase custa ~1 s por cópia no telemóvel (PBKDF2 310 000). */
         private const val MAX_VARIANTS = 6
         private const val PAGE_SIZE = 100
+        /** A dica: no máximo 5 páginas e 15 s (antes lia o canal inteiro, sem limite). */
+        private const val HINT_PAGES = 5
+        private const val HINT_TIMEOUT_MS = 15_000L
+        /** Pedidos e respostas de chave: só as 30 mensagens mais recentes do canal. */
+        private const val REQUEST_SCAN = 30
         private const val MAX_PAGES = 200
     }
 }

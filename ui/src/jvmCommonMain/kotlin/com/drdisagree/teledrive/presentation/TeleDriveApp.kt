@@ -134,12 +134,14 @@ fun TeleDriveApp(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Teldra (20/12): os pedidos de chave de outros aparelhos só se procuram com a app à vista.
+    var foreground by remember { mutableStateOf(true) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_STOP -> viewModel.onAppStopped()
-                Lifecycle.Event.ON_START -> viewModel.onAppStarted()
+                Lifecycle.Event.ON_STOP -> { foreground = false; viewModel.onAppStopped() }
+                Lifecycle.Event.ON_START -> { foreground = true; viewModel.onAppStarted() }
                 else -> Unit
             }
         }
@@ -218,6 +220,10 @@ fun TeleDriveApp(
                     onUpdateRequested = { viewModel.checkForUpdate(force = true) },
                     driveMissing = viewModel.driveMissing
                 )
+            }
+            if (!state.loading && !state.locked && state.onboardingComplete) {
+                // Teldra (20/12): «Recuperar a chave» e os pedidos de chave de outros aparelhos.
+                com.drdisagree.teledrive.presentation.settings.KeyRecoveryHost(foreground = foreground)
             }
             if (sessionBroken || sessionRevoked) {
                 SessionBrokenDialog(

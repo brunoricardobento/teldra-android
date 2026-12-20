@@ -37,6 +37,8 @@ import com.drdisagree.teledrive.resources.settings_enter_passphrase_used_backing
 import com.drdisagree.teledrive.resources.settings_forgot_show_hint
 import com.drdisagree.teledrive.resources.settings_hint_optional
 import com.drdisagree.teledrive.resources.settings_no_key_backup_found
+import com.drdisagree.teledrive.resources.key_hint_unavailable
+import com.drdisagree.teledrive.resources.key_forgot_passphrase
 import com.drdisagree.teledrive.resources.settings_passphrase
 import com.drdisagree.teledrive.resources.settings_passphrase_min_length
 import com.drdisagree.teledrive.resources.settings_passphrases_do_not_match
@@ -151,7 +153,9 @@ fun KeyRestoreDialog(
     onDismiss: () -> Unit,
     /** Teldra: título e texto próprios para desbloquear um disco (Chave Teldra). */
     title: String? = null,
-    message: String? = null
+    message: String? = null,
+    /** Teldra (20/12): «Esqueci a frase» abre as formas de recuperar a chave. */
+    onForgot: (() -> Unit)? = null
 ) {
     var passphrase by remember { mutableStateOf("") }
     AlertDialog(
@@ -184,6 +188,12 @@ fun KeyRestoreDialog(
                             color = MaterialTheme.colorScheme.error
                         )
 
+                        is KeyHint.Unavailable -> Text(
+                            text = stringResource(Res.string.key_hint_unavailable),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
                         is KeyHint.Loaded -> Text(
                             text = hint.text?.let { saved -> stringResource(Res.string.key_hint_label, saved) }
                                 ?: stringResource(Res.string.key_hint_none),
@@ -201,6 +211,12 @@ fun KeyRestoreDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth().dpadExit()
                     )
+                    if (onForgot != null) {
+                        TextButton(
+                            onClick = onForgot,
+                            contentPadding = PaddingValues(0.dp)
+                        ) { Text(stringResource(Res.string.key_forgot_passphrase)) }
+                    }
                 }
             }
         },

@@ -69,7 +69,8 @@ class HomeViewModel(
     private val powerMonitor: PowerMonitor,
     private val folderDao: FolderDao,
     private val publishScheduler: PublishScheduler,
-    private val keyBackupRepository: com.drdisagree.teledrive.domain.repository.KeyBackupRepository
+    private val keyBackupRepository: com.drdisagree.teledrive.domain.repository.KeyBackupRepository,
+    private val keyRecovery: com.drdisagree.teledrive.presentation.settings.KeyRecoveryCenter
 ) : ViewModel() {
 
     private val missingPermissions = MutableStateFlow(permissionChecker.missingCritical())
@@ -294,8 +295,15 @@ class HomeViewModel(
             val chatId = activeChannel.observe().first()
             _unlockHint.value = when (val result = keyBackupRepository.backupHint(chatId)) {
                 is AppResult.Success -> com.drdisagree.teledrive.presentation.settings.KeyHint.Loaded(result.value)
-                is AppResult.Failure -> com.drdisagree.teledrive.presentation.settings.KeyHint.Missing
+                is AppResult.Failure -> if (result.error is com.drdisagree.teledrive.core.common.AppError.NotFound) com.drdisagree.teledrive.presentation.settings.KeyHint.Missing else com.drdisagree.teledrive.presentation.settings.KeyHint.Unavailable
             }
+        }
+    }
+
+    /** «Esqueci a frase» no cartão dos ficheiros fechados: as formas de recuperar a chave do disco ativo. */
+    fun openRecovery() {
+        viewModelScope.launch {
+            keyRecovery.open(com.drdisagree.teledrive.presentation.settings.RecoverPrompt(activeChannel.observe().first()))
         }
     }
 
@@ -305,7 +313,7 @@ class HomeViewModel(
         viewModelScope.launch {
             val chatId = activeChannel.observe().first()
             val message = com.drdisagree.teledrive.presentation.settings.unlockWithPassphrase(
-                keyBackupRepository, settingsRepository, syncRepository, passphrase, chatId
+                keyBackupRepository, settingsRepository, syncRepository, passphrase, chatId, keyRecovery
             )
             _unlocking.value = false
             _messages.tryEmit(message)

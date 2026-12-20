@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.locked_files_action
+import com.drdisagree.teledrive.resources.key_forgot_passphrase
 import com.drdisagree.teledrive.resources.locked_files_subtitle
 import com.drdisagree.teledrive.resources.locked_files_title
 import org.jetbrains.compose.resources.pluralStringResource
@@ -35,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
  * cartão diz quantos são e leva a introduzir a frase, que vai buscar as cópias ao disco.
  */
 @Composable
-fun LockedFilesCard(count: Int, onEnterPhrase: () -> Unit, modifier: Modifier = Modifier) {
+fun LockedFilesCard(count: Int, onEnterPhrase: () -> Unit, modifier: Modifier = Modifier, onForgot: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(16.dp)
     val accent = Color(0xFFF5B942)
     Column(
@@ -60,8 +61,16 @@ fun LockedFilesCard(count: Int, onEnterPhrase: () -> Unit, modifier: Modifier = 
                 Text(stringResource(Res.string.locked_files_subtitle), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8A98A))
             }
         }
-        TextButton(onClick = onEnterPhrase, modifier = Modifier.align(Alignment.End)) {
-            Text(stringResource(Res.string.locked_files_action), color = accent)
+        // Teldra (20/12): «Esqueci a frase» ao lado de «Escrever a frase».
+        Row(modifier = Modifier.align(Alignment.End)) {
+            if (onForgot != null) {
+                TextButton(onClick = onForgot) {
+                    Text(stringResource(Res.string.key_forgot_passphrase), color = Color(0xFFB8A98A))
+                }
+            }
+            TextButton(onClick = onEnterPhrase) {
+                Text(stringResource(Res.string.locked_files_action), color = accent)
+            }
         }
     }
 }

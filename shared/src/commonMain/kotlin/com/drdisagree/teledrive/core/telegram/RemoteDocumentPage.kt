@@ -27,8 +27,12 @@ data class RemoteKeyText(val messageId: Long, val text: String) {
         const val RECOVERY = "#teldra-recovery"
         /** Cópia de 10 minutos para passar a chave a outro aparelho (código de 8 caracteres). */
         const val TRANSFER = "#teldra-keytransfer"
+        /** Pedido de chave de outro aparelho e a resposta (20/12, KeyRequest.kt). */
+        const val REQUEST = "#teldra-keyrequest"
+        const val REPLY = "#teldra-keyreply"
 
         fun isTeldraKeyText(text: String): Boolean =
-            text.startsWith(MARKER) || text.startsWith(RECOVERY) || text.startsWith(TRANSFER)
+            text.startsWith(MARKER) || text.startsWith(RECOVERY) || text.startsWith(TRANSFER) ||
+                text.startsWith(REQUEST) || text.startsWith(REPLY)
     }
 }

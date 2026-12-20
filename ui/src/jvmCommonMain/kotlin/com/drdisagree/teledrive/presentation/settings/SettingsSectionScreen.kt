@@ -889,7 +889,8 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
                 showKeyRestoreDialog = false
                 viewModel.restoreEncryptionKey(passphrase)
             },
-            onDismiss = { showKeyRestoreDialog = false }
+            onDismiss = { showKeyRestoreDialog = false },
+            onForgot = { showKeyRestoreDialog = false; viewModel.openRecovery(null) }
         )
     }
     val diskKeys by viewModel.diskKeys.collectAsStateWithLifecycle()
@@ -923,6 +924,7 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
             onRecoveryCode = { diskActions = null; viewModel.createRecoveryCode(disk.chatId) },
             onTransfer = { diskActions = null; viewModel.createTransferCode(disk.chatId) },
             onUnlock = { diskActions = null; viewModel.resetKeyHint(); unlockDisk = disk },
+            onRecover = { diskActions = null; viewModel.openRecovery(disk.chatId) },
             onDismiss = { diskActions = null }
         )
     }
@@ -949,7 +951,8 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
             },
             onDismiss = { unlockDisk = null },
             title = stringResource(Res.string.disk_key_unlock_title, disk.name),
-            message = stringResource(Res.string.disk_key_unlock_message)
+            message = stringResource(Res.string.disk_key_unlock_message),
+            onForgot = { unlockDisk = null; viewModel.openRecovery(disk.chatId) }
         )
     }
 
@@ -1075,7 +1078,8 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
             SettingsClickRow(
                 title = stringResource(Res.string.key_code_use),
                 subtitle = stringResource(Res.string.key_code_use_subtitle),
-                onClick = { showUseCode = true }
+                // 20/12: «Recuperar sem a frase» (código de recuperação ou pedir a outro aparelho).
+                onClick = { viewModel.openRecovery(null) }
             )
         }
         add(visible = prefs.keyBackupCreated) {
