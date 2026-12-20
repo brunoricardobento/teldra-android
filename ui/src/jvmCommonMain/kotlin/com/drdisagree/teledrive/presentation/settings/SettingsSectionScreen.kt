@@ -112,6 +112,20 @@ import com.drdisagree.teledrive.resources.settings_group_files
 import com.drdisagree.teledrive.resources.settings_group_space
 import com.drdisagree.teledrive.resources.settings_group_privacy
 import com.drdisagree.teledrive.resources.settings_group_encryption
+import com.drdisagree.teledrive.resources.disk_key_locked
+import com.drdisagree.teledrive.resources.disk_key_teldra
+import com.drdisagree.teledrive.resources.disk_key_teledrive
+import com.drdisagree.teledrive.resources.disk_key_unlock_message
+import com.drdisagree.teledrive.resources.disk_key_unlock_title
+import com.drdisagree.teledrive.resources.disk_keys_group
+import com.drdisagree.teledrive.resources.disk_key_change_message
+import com.drdisagree.teledrive.resources.disk_key_change_title
+import com.drdisagree.teledrive.resources.key_code_recovery
+import com.drdisagree.teledrive.resources.key_code_recovery_subtitle
+import com.drdisagree.teledrive.resources.key_code_transfer
+import com.drdisagree.teledrive.resources.key_code_transfer_subtitle
+import com.drdisagree.teledrive.resources.key_code_use
+import com.drdisagree.teledrive.resources.key_code_use_subtitle
 import com.drdisagree.teledrive.resources.settings_group_style
 import com.drdisagree.teledrive.resources.settings_group_layout
 import com.drdisagree.teledrive.resources.settings_group_content
@@ -870,12 +884,72 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
         KeyRestoreDialog(
             working = keyBackupWorking,
             hint = keyHint,
-            onShowHint = viewModel::loadKeyHint,
+            onShowHint = { viewModel.loadKeyHint() },
             onConfirm = { passphrase ->
                 showKeyRestoreDialog = false
                 viewModel.restoreEncryptionKey(passphrase)
             },
             onDismiss = { showKeyRestoreDialog = false }
+        )
+    }
+    val diskKeys by viewModel.diskKeys.collectAsStateWithLifecycle()
+    var unlockDisk by remember { mutableStateOf<DiskKeyRow?>(null) }
+    // Esqueci-me da frase (20/12): códigos e frase nova sem a antiga, como no PC.
+    val shownCode by viewModel.shownCode.collectAsStateWithLifecycle()
+    var showUseCode by remember { mutableStateOf(false) }
+    var diskActions by remember { mutableStateOf<DiskKeyRow?>(null) }
+    var changeDiskPhrase by remember { mutableStateOf<DiskKeyRow?>(null) }
+    shownCode?.let { shown ->
+        ShownCodeDialog(
+            shown = shown,
+            onCancelTransfer = { viewModel.cancelTransferCode() },
+            onDismiss = { viewModel.dismissCode() }
+        )
+    }
+    if (showUseCode) {
+        UseCodeDialog(
+            working = keyBackupWorking,
+            onConfirm = { code ->
+                showUseCode = false
+                viewModel.useCode(code)
+            },
+            onDismiss = { showUseCode = false }
+        )
+    }
+    diskActions?.let { disk ->
+        DiskKeyActionsDialog(
+            disk = disk,
+            onChangePhrase = { diskActions = null; changeDiskPhrase = disk },
+            onRecoveryCode = { diskActions = null; viewModel.createRecoveryCode(disk.chatId) },
+            onTransfer = { diskActions = null; viewModel.createTransferCode(disk.chatId) },
+            onUnlock = { diskActions = null; viewModel.resetKeyHint(); unlockDisk = disk },
+            onDismiss = { diskActions = null }
+        )
+    }
+    changeDiskPhrase?.let { disk ->
+        KeyBackupDialog(
+            working = keyBackupWorking,
+            onConfirm = { passphrase, hint ->
+                changeDiskPhrase = null
+                viewModel.changeDiskPassphrase(disk, passphrase, hint)
+            },
+            onDismiss = { changeDiskPhrase = null },
+            title = stringResource(Res.string.disk_key_change_title, disk.name),
+            message = stringResource(Res.string.disk_key_change_message)
+        )
+    }
+    unlockDisk?.let { disk ->
+        KeyRestoreDialog(
+            working = keyBackupWorking,
+            hint = keyHint,
+            onShowHint = { viewModel.loadKeyHint(disk.chatId) },
+            onConfirm = { passphrase ->
+                unlockDisk = null
+                viewModel.restoreEncryptionKey(passphrase, disk.chatId)
+            },
+            onDismiss = { unlockDisk = null },
+            title = stringResource(Res.string.disk_key_unlock_title, disk.name),
+            message = stringResource(Res.string.disk_key_unlock_message)
         )
     }
 
@@ -991,8 +1065,58 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
             SettingsClickRow(
                 title = stringResource(Res.string.settings_restore_encryption_key),
                 subtitle = stringResource(Res.string.settings_unlock_files_encrypted_earlier),
-                onClick = { showKeyRestoreDialog = true }
+                onClick = {
+                    viewModel.resetKeyHint()
+                    showKeyRestoreDialog = true
+                }
             )
+        }
+        add {
+            SettingsClickRow(
+                title = stringResource(Res.string.key_code_use),
+                subtitle = stringResource(Res.string.key_code_use_subtitle),
+                onClick = { showUseCode = true }
+            )
+        }
+        add(visible = prefs.keyBackupCreated) {
+            SettingsClickRow(
+                title = stringResource(Res.string.key_code_recovery),
+                subtitle = stringResource(Res.string.key_code_recovery_subtitle),
+                onClick = { viewModel.createRecoveryCode(null) }
+            )
+        }
+        add(visible = prefs.keyBackupCreated) {
+            SettingsClickRow(
+                title = stringResource(Res.string.key_code_transfer),
+                subtitle = stringResource(Res.string.key_code_transfer_subtitle),
+                onClick = { viewModel.createTransferCode(null) }
+            )
+        }
+    }
+    // Teldra (20/12): cada disco ligado com a chave que usa; tocar pede a frase só desse disco
+    // (a Chave Teldra criada no PC tem a sua própria frase).
+    if (diskKeys.isNotEmpty()) {
+        SettingsGroup(stringResource(Res.string.disk_keys_group)) {
+            diskKeys.forEach { disk ->
+                add {
+                    SettingsClickRow(
+                        title = disk.name,
+                        subtitle = when {
+                            disk.locked > 0 -> pluralStringResource(Res.plurals.disk_key_locked, disk.locked, disk.locked)
+                            disk.teldraKey -> stringResource(Res.string.disk_key_teldra)
+                            else -> stringResource(Res.string.disk_key_teledrive)
+                        },
+                        onClick = {
+                            if (disk.teldraKey) {
+                                diskActions = disk
+                            } else {
+                                viewModel.resetKeyHint()
+                                unlockDisk = disk
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 }

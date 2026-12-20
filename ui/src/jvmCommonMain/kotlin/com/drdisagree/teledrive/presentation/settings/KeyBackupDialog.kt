@@ -28,6 +28,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.key_hint_label
+import com.drdisagree.teledrive.resources.key_hint_none
 import com.drdisagree.teledrive.resources.common_cancel
 import com.drdisagree.teledrive.resources.common_restore
 import com.drdisagree.teledrive.resources.settings_back_encryption_key
@@ -50,7 +52,10 @@ import com.drdisagree.teledrive.resources.settings_stored_unencrypted_never_put
 fun KeyBackupDialog(
     working: Boolean,
     onConfirm: (passphrase: String, hint: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Teldra (20/12): frase nova da Chave Teldra de um disco, sem a antiga. */
+    title: String? = null,
+    message: String? = null
 ) {
     var passphrase by remember { mutableStateOf("") }
     var repeated by remember { mutableStateOf("") }
@@ -60,12 +65,12 @@ fun KeyBackupDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.settings_back_encryption_key)) },
+        title = { Text(title ?: stringResource(Res.string.settings_back_encryption_key)) },
         text = {
             FocusRingHost {
                 Column {
                     Text(
-                        text = stringResource(Res.string.settings_required_encryption_key_wrapped),
+                        text = message ?: stringResource(Res.string.settings_required_encryption_key_wrapped),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -143,17 +148,20 @@ fun KeyRestoreDialog(
     hint: KeyHint,
     onShowHint: () -> Unit,
     onConfirm: (passphrase: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Teldra: título e texto próprios para desbloquear um disco (Chave Teldra). */
+    title: String? = null,
+    message: String? = null
 ) {
     var passphrase by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.settings_restore_encryption_key)) },
+        title = { Text(title ?: stringResource(Res.string.settings_restore_encryption_key)) },
         text = {
             FocusRingHost {
                 Column {
                     Text(
-                        text = stringResource(Res.string.settings_enter_passphrase_used_backing),
+                        text = message ?: stringResource(Res.string.settings_enter_passphrase_used_backing),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -177,8 +185,8 @@ fun KeyRestoreDialog(
                         )
 
                         is KeyHint.Loaded -> Text(
-                            text = hint.text?.let { saved -> "Hint: $saved" }
-                                ?: "No hint was saved with this backup.",
+                            text = hint.text?.let { saved -> stringResource(Res.string.key_hint_label, saved) }
+                                ?: stringResource(Res.string.key_hint_none),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )

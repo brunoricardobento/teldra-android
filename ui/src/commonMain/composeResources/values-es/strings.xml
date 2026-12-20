@@ -1121,4 +1121,43 @@
         <item quantity="other">%1$d carpetas sincronizadas</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · vistas previas %2$s · temporales %3$s</string>
+    <string name="key_hint_label">Pista: %1$s</string>
+    <string name="key_hint_none">Esta copia de la clave no tiene pista.</string>
+    <string name="disk_key_no_copy">No hay ninguna copia de clave en este disco.</string>
+    <string name="disk_keys_group">Claves de los discos</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d archivo bloqueado · toca para introducir la frase</item>
+        <item quantity="other">%1$d archivos bloqueados · toca para introducir la frase</item>
+    </plurals>
+    <string name="disk_key_teldra">La Clave Teldra de este disco está en este dispositivo</string>
+    <string name="disk_key_teledrive">Clave TeleDrive</string>
+    <string name="disk_key_unlock_title">Desbloquear «%1$s»</string>
+    <string name="disk_key_unlock_message">Introduce la frase de la Clave Teldra de este disco (la que elegiste en el PC al separar la clave). Si los archivos usan la Clave TeleDrive o una clave antigua, esa frase también sirve.</string>
+    <string name="key_code_use">Usar código</string>
+    <string name="key_code_use_subtitle">Código de recuperación, o código de otro dispositivo que ya tiene la clave</string>
+    <string name="key_code_recovery">Código de recuperación</string>
+    <string name="key_code_recovery_subtitle">Abre la clave si olvidas la frase</string>
+    <string name="key_code_transfer">Pasar la clave a otro dispositivo</string>
+    <string name="key_code_transfer_subtitle">Código de 10 minutos, sin la frase</string>
+    <string name="key_code_recovery_title">Código de recuperación</string>
+    <string name="key_code_recovery_message">Abre la clave si olvidas la frase. Guárdalo fuera de este dispositivo (en papel o en un gestor de contraseñas); mantén pulsado el código para copiarlo. Teldra no lo guarda ni lo vuelve a mostrar. Un código nuevo sustituye al anterior.</string>
+    <string name="key_code_transfer_title">Pasar la clave a otro dispositivo</string>
+    <string name="key_code_transfer_message">En el otro dispositivo (móvil o PC con Teldra y la misma cuenta de Telegram), elige «Usar código» y escribe este código. Sirve una sola vez, hasta las %1$s.</string>
+    <string name="key_code_saved">Ya lo guardé</string>
+    <string name="key_code_cancel">Cancelar código</string>
+    <string name="key_code_close">Cerrar</string>
+    <string name="key_code_enter_title">Abrir la clave con un código</string>
+    <string name="key_code_enter_message">Escribe el código de recuperación (24 letras y números) o el código mostrado en otro dispositivo que ya tiene la clave (8). Los guiones y los espacios no cuentan.</string>
+    <string name="key_code_field">Código</string>
+    <string name="key_code_open">Abrir clave</string>
+    <string name="key_code_opened">Clave abierta. Si olvidaste la frase, elige ahora una nueva: la antigua no hace falta.</string>
+    <string name="key_code_incomplete">El código no está completo: el código de recuperación tiene 24 letras y números y el de otro dispositivo tiene 8.</string>
+    <string name="key_code_expired">El código caducó (dura 10 minutos). Pide uno nuevo en el otro dispositivo.</string>
+    <string name="key_code_wrong">Este código no abre ninguna clave de tus discos. Compruébalo e inténtalo de nuevo.</string>
+    <string name="key_code_cancelled">Código cancelado: ya no sirve.</string>
+    <string name="disk_key_actions_title">Clave Teldra de «%1$s»</string>
+    <string name="disk_key_change_phrase">Cambiar la frase (sin la antigua)</string>
+    <string name="disk_key_unlock_phrase">Desbloquear con la frase</string>
+    <string name="disk_key_change_title">Frase nueva para «%1$s»</string>
+    <string name="disk_key_change_message">Este dispositivo ya tiene la clave, así que la frase antigua no hace falta. La nueva abre este disco en todos los dispositivos.</string>
 </resources>

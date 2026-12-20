@@ -120,6 +120,8 @@ import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.disk_key_unlock_message
+import com.drdisagree.teledrive.resources.disk_key_unlock_title
 import com.drdisagree.teledrive.resources.app_backed_up
 import com.drdisagree.teledrive.resources.app_name
 import com.drdisagree.teledrive.resources.backup_age_days
@@ -214,14 +216,33 @@ fun HomeScreen(
 
     val lockedFiles by viewModel.lockedFilesPrompt.collectAsStateWithLifecycle()
     val lockedCount by viewModel.lockedFiles.collectAsStateWithLifecycle()
+    var showUnlockDialog by remember { mutableStateOf(false) }
     if (lockedFiles > 0) {
         EncryptedFilesDialog(
             count = lockedFiles,
             onOpenSettings = {
                 viewModel.dismissLockedFilesPrompt()
-                onOpenSecuritySettings()
+                viewModel.resetUnlockHint()
+                showUnlockDialog = true
             },
             onDismiss = viewModel::dismissLockedFilesPrompt
+        )
+    }
+    if (showUnlockDialog) {
+        val unlockHint by viewModel.unlockHint.collectAsStateWithLifecycle()
+        val unlocking by viewModel.unlocking.collectAsStateWithLifecycle()
+        val driveName by viewModel.activeDriveName.collectAsStateWithLifecycle()
+        com.drdisagree.teledrive.presentation.settings.KeyRestoreDialog(
+            working = unlocking,
+            hint = unlockHint,
+            onShowHint = viewModel::loadUnlockHint,
+            onConfirm = { passphrase ->
+                showUnlockDialog = false
+                viewModel.unlockActiveDrive(passphrase)
+            },
+            onDismiss = { showUnlockDialog = false },
+            title = driveName?.let { stringResource(Res.string.disk_key_unlock_title, it) },
+            message = stringResource(Res.string.disk_key_unlock_message)
         )
     }
 
@@ -355,7 +376,7 @@ fun HomeScreen(
                 // A ler o índice do Telegram: o cartão fica no topo, à vista.
                 if (lockedCount > 0) {
                     item(key = "locked-files") {
-                        com.drdisagree.teledrive.presentation.components.LockedFilesCard(lockedCount, onOpenSecuritySettings, Modifier.animateItem())
+                        com.drdisagree.teledrive.presentation.components.LockedFilesCard(lockedCount, { viewModel.resetUnlockHint(); showUnlockDialog = true }, Modifier.animateItem())
                     }
                 }
                 item(key = "teldra-disks") {

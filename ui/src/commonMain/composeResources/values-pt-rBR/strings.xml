@@ -1121,4 +1121,43 @@
         <item quantity="other">%1$d pastas sincronizadas</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · pré-visualizações %2$s · temporários %3$s</string>
+    <string name="key_hint_label">Dica: %1$s</string>
+    <string name="key_hint_none">Esta cópia da chave não tem dica.</string>
+    <string name="disk_key_no_copy">Nenhuma cópia de chave foi encontrada neste disco.</string>
+    <string name="disk_keys_group">Chaves dos discos</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d arquivo para abrir · toque para digitar a frase</item>
+        <item quantity="other">%1$d arquivos para abrir · toque para digitar a frase</item>
+    </plurals>
+    <string name="disk_key_teldra">A Chave Teldra deste disco está neste aparelho</string>
+    <string name="disk_key_teledrive">Chave TeleDrive</string>
+    <string name="disk_key_unlock_title">Desbloquear «%1$s»</string>
+    <string name="disk_key_unlock_message">Digite a frase da Chave Teldra deste disco (a que você escolheu no PC ao separar a chave). Se os arquivos estiverem na Chave TeleDrive ou numa chave antiga, essa frase também serve.</string>
+    <string name="key_code_use">Usar código</string>
+    <string name="key_code_use_subtitle">Código de recuperação, ou código de outro aparelho que já tem a chave</string>
+    <string name="key_code_recovery">Código de recuperação</string>
+    <string name="key_code_recovery_subtitle">Abre a chave se você esquecer a frase</string>
+    <string name="key_code_transfer">Passar a chave para outro aparelho</string>
+    <string name="key_code_transfer_subtitle">Código de 10 minutos, sem a frase</string>
+    <string name="key_code_recovery_title">Código de recuperação</string>
+    <string name="key_code_recovery_message">Abre a chave se você esquecer a frase. Guarde-o fora deste aparelho (em papel ou num gerenciador de senhas); toque e segure o código para copiá-lo. O Teldra não o guarda e não o mostra de novo. Um código novo substitui o anterior.</string>
+    <string name="key_code_transfer_title">Passar a chave para outro aparelho</string>
+    <string name="key_code_transfer_message">No outro aparelho (celular ou PC com o Teldra e a mesma conta Telegram), escolha «Usar código» e digite este código. Vale uma só vez, até às %1$s.</string>
+    <string name="key_code_saved">Já guardei</string>
+    <string name="key_code_cancel">Cancelar código</string>
+    <string name="key_code_close">Fechar</string>
+    <string name="key_code_enter_title">Abrir a chave com um código</string>
+    <string name="key_code_enter_message">Digite o código de recuperação (24 letras e números) ou o código mostrado em outro aparelho que já tem a chave (8). Os traços e os espaços não contam.</string>
+    <string name="key_code_field">Código</string>
+    <string name="key_code_open">Abrir chave</string>
+    <string name="key_code_opened">Chave aberta. Se você esqueceu a frase, escolha agora uma nova: a antiga não é necessária.</string>
+    <string name="key_code_incomplete">O código não está completo: o código de recuperação tem 24 letras e números e o de outro aparelho tem 8.</string>
+    <string name="key_code_expired">O código expirou (dura 10 minutos). Peça um novo no outro aparelho.</string>
+    <string name="key_code_wrong">Este código não abre nenhuma chave dos seus discos. Confira e tente de novo.</string>
+    <string name="key_code_cancelled">Código cancelado: não vale mais.</string>
+    <string name="disk_key_actions_title">Chave Teldra de «%1$s»</string>
+    <string name="disk_key_change_phrase">Mudar a frase (sem a antiga)</string>
+    <string name="disk_key_unlock_phrase">Desbloquear com a frase</string>
+    <string name="disk_key_change_title">Nova frase para «%1$s»</string>
+    <string name="disk_key_change_message">Este aparelho já tem a chave, então a frase antiga não é necessária. A nova abre este disco em todos os aparelhos.</string>
 </resources>

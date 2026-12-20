@@ -1121,5 +1121,44 @@
         <item quantity="other">%1$d cartelle sincronizzate</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · anteprime %2$s · temporanei %3$s</string>
+    <string name="key_hint_label">Suggerimento: %1$s</string>
+    <string name="key_hint_none">Questa copia della chiave non ha suggerimento.</string>
+    <string name="disk_key_no_copy">Nessuna copia della chiave su questo disco.</string>
+    <string name="disk_keys_group">Chiavi dei dischi</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d file bloccato · tocca per inserire la frase</item>
+        <item quantity="other">%1$d file bloccati · tocca per inserire la frase</item>
+    </plurals>
+    <string name="disk_key_teldra">La Chiave Teldra di questo disco è su questo dispositivo</string>
+    <string name="disk_key_teledrive">Chiave TeleDrive</string>
+    <string name="disk_key_unlock_title">Sblocca «%1$s»</string>
+    <string name="disk_key_unlock_message">Inserisci la frase della Chiave Teldra di questo disco (quella scelta sul PC quando hai separato la chiave). Se i file usano la Chiave TeleDrive o una chiave vecchia, va bene anche quella frase.</string>
+    <string name="key_code_use">Usa codice</string>
+    <string name="key_code_use_subtitle">Codice di recupero, o codice di un altro dispositivo che ha già la chiave</string>
+    <string name="key_code_recovery">Codice di recupero</string>
+    <string name="key_code_recovery_subtitle">Apre la chiave se dimentichi la frase</string>
+    <string name="key_code_transfer">Passa la chiave a un altro dispositivo</string>
+    <string name="key_code_transfer_subtitle">Codice di 10 minuti, senza la frase</string>
+    <string name="key_code_recovery_title">Codice di recupero</string>
+    <string name="key_code_recovery_message">Apre la chiave se dimentichi la frase. Conservalo fuori da questo dispositivo (su carta o in un gestore di password); tieni premuto il codice per copiarlo. Teldra non lo salva e non lo mostra più. Un nuovo codice sostituisce il precedente.</string>
+    <string name="key_code_transfer_title">Passa la chiave a un altro dispositivo</string>
+    <string name="key_code_transfer_message">Sull\'altro dispositivo (telefono o PC con Teldra e lo stesso account Telegram), scegli «Usa codice» e scrivi questo codice. Vale una sola volta, fino alle %1$s.</string>
+    <string name="key_code_saved">L\'ho salvato</string>
+    <string name="key_code_cancel">Annulla codice</string>
+    <string name="key_code_close">Chiudi</string>
+    <string name="key_code_enter_title">Apri la chiave con un codice</string>
+    <string name="key_code_enter_message">Scrivi il codice di recupero (24 lettere e numeri) o il codice mostrato su un altro dispositivo che ha già la chiave (8). Trattini e spazi non contano.</string>
+    <string name="key_code_field">Codice</string>
+    <string name="key_code_open">Apri chiave</string>
+    <string name="key_code_opened">Chiave aperta. Se hai dimenticato la frase, scegline ora una nuova: quella vecchia non serve.</string>
+    <string name="key_code_incomplete">Il codice non è completo: il codice di recupero ha 24 lettere e numeri e quello di un altro dispositivo ne ha 8.</string>
+    <string name="key_code_expired">Il codice è scaduto (dura 10 minuti). Chiedine uno nuovo sull\'altro dispositivo.</string>
+    <string name="key_code_wrong">Questo codice non apre nessuna chiave dei tuoi dischi. Controllalo e riprova.</string>
+    <string name="key_code_cancelled">Codice annullato: non vale più.</string>
+    <string name="disk_key_actions_title">Chiave Teldra di «%1$s»</string>
+    <string name="disk_key_change_phrase">Cambia la frase (senza la vecchia)</string>
+    <string name="disk_key_unlock_phrase">Sblocca con la frase</string>
+    <string name="disk_key_change_title">Nuova frase per «%1$s»</string>
+    <string name="disk_key_change_message">Questo dispositivo ha già la chiave, quindi la vecchia frase non serve. La nuova apre questo disco su tutti i dispositivi.</string>
 </resources>
 	
