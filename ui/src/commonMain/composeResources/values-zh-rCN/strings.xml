@@ -890,17 +890,18 @@
 
     <!-- About -->
     <string name="about_auto_check">自动检查</string>
-    <string name="about_auto_check_summary">每天检查一次新版本</string>
+    <string name="about_auto_check_summary">打开 Teldra 时以及每天检查一次新版本</string>
     <string name="about_check_updates">检查更新</string>
     <string name="about_check_updates_summary">将当前版本与最新版本对比</string>
     <string name="about_checking">正在检查…</string>
     <string name="about_donate">支持本项目</string>
     <string name="about_donate_summary">通过 Ko-fi 捐助（银行卡或 PayPal，无需账号）</string>
     <string name="about_no_update">你使用的已是最新版本</string>
+    <string name="about_update_check_failed">无法连接 GitHub 检查更新，请稍后再试。</string>
     <string name="about_section_project">项目</string>
     <string name="about_section_updates">更新</string>
     <string name="about_source_code">源代码</string>
-    <string name="about_source_code_summary">在 GitHub 上查看 Teldra</string>
+    <string name="about_source_code_summary">在 GitHub 上查看 Teldra Android 版</string>
     <string name="about_tagline">属于你自己的云盘，存放在 Telegram 私密频道中。</string>
     <string name="about_telegram">Telegram 频道</string>
     <string name="about_telegram_summary">版本发布与讨论</string>

@@ -12,6 +12,7 @@ import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramUser
 import com.drdisagree.teledrive.core.transfer.MaintenanceScheduler
 import com.drdisagree.teledrive.core.transfer.TransferScheduler
+import com.drdisagree.teledrive.core.update.UpdateCheck
 import com.drdisagree.teledrive.core.update.UpdateChecker
 import com.drdisagree.teledrive.data.repository.LocalDataWiper
 import com.drdisagree.teledrive.domain.model.BackupTrigger
@@ -35,6 +36,7 @@ import com.drdisagree.teledrive.resources.key_code_opened
 import com.drdisagree.teledrive.resources.key_code_wrong
 import com.drdisagree.teledrive.domain.repository.CodeOutcome
 import com.drdisagree.teledrive.resources.about_no_update
+import com.drdisagree.teledrive.resources.about_update_check_failed
 import com.drdisagree.teledrive.resources.files_removed_local_copies
 import com.drdisagree.teledrive.resources.message_backing_up_new_folder
 import com.drdisagree.teledrive.resources.message_cache_cleared
@@ -492,14 +494,23 @@ class SettingsViewModel(
         if (_updateState.value is UpdateState.Checking) return
         viewModelScope.launch {
             _updateState.value = UpdateState.Checking
-            val release = updateChecker.newerRelease()
-            settingsRepository.update { it.copy(notifiedUpdateVersion = release?.version ?: "") }
-            settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
-            _updateState.value = if (release == null) {
-                _messages.tryEmit(UiText.Resource(Res.string.about_no_update))
-                UpdateState.Idle
-            } else {
-                UpdateState.Available(release)
+            val result = updateChecker.check()
+            val release = (result as? UpdateCheck.Available)?.release
+            if (result !is UpdateCheck.Failed) {
+                settingsRepository.update { it.copy(notifiedUpdateVersion = release?.version ?: "") }
+                settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
+            }
+            _updateState.value = when (result) {
+                is UpdateCheck.Available -> UpdateState.Available(result.release)
+                UpdateCheck.UpToDate -> {
+                    _messages.tryEmit(UiText.Resource(Res.string.about_no_update))
+                    UpdateState.Idle
+                }
+                // Teldra: sem resposta do GitHub não se diz «está atualizado».
+                UpdateCheck.Failed -> {
+                    _messages.tryEmit(UiText.Resource(Res.string.about_update_check_failed))
+                    UpdateState.Idle
+                }
             }
         }
     }

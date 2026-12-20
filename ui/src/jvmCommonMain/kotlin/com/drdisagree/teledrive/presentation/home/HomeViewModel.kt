@@ -77,6 +77,13 @@ class HomeViewModel(
     private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
 
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
+
+    private val _refreshing = MutableStateFlow(false)
+    private val _refreshCount = MutableStateFlow(0)
+    /** «Puxar para atualizar» no Início. */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+    /** Conta as atualizações pedidas, para os cartões que leem fora da base (espaço do Drive). */
+    val refreshCount: StateFlow<Int> = _refreshCount.asStateFlow()
     val messages: SharedFlow<UiText> = _messages.asSharedFlow()
 
     private val activeDrive: Flow<DriveChannel?> = activeChannel.observe()
@@ -338,12 +345,39 @@ class HomeViewModel(
 
     fun lockNow() = appLockManager.lockNow()
 
+    /**
+     * Teldra: puxar para baixo no Início. Lê as mensagens novas do disco principal e dos outros
+     * discos ligados (como ao abrir a app, sem reler o canal inteiro, para não provocar
+     * FloodWait), atualiza nomes e fotos dos discos, as permissões e o espaço do Google Drive.
+     */
+    fun refresh() {
+        if (_refreshing.value) return
+        _refreshing.value = true
+        viewModelScope.launch {
+            val startedAt = System.currentTimeMillis()
+            try {
+                refreshPermissions()
+                _refreshCount.value += 1
+                channelRepository.refreshKnown()
+                when (val result = syncRepository.syncOnStart()) {
+                    is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
+                    is AppResult.Success -> Unit
+                }
+            } finally {
+                val elapsed = System.currentTimeMillis() - startedAt
+                if (elapsed < MIN_REFRESH_VISIBLE_MS) kotlinx.coroutines.delay((MIN_REFRESH_VISIBLE_MS - elapsed).milliseconds)
+                _refreshing.value = false
+            }
+        }
+    }
+
     fun refreshPermissions() {
         missingPermissions.value = permissionChecker.missingCritical()
     }
 
     private companion object {
         const val COUNTS_DEBOUNCE_MS = 300L
+        const val MIN_REFRESH_VISIBLE_MS = 600L
         val firstConnectClaimed = AtomicBoolean(false)
     }
 }

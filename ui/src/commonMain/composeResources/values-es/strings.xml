@@ -907,17 +907,18 @@
 
     <!-- About -->
     <string name="about_auto_check">Buscar automáticamente</string>
-    <string name="about_auto_check_summary">Busca una nueva versión una vez al día</string>
+    <string name="about_auto_check_summary">Busca una nueva versión al abrir Teldra y una vez al día</string>
     <string name="about_check_updates">Buscar actualizaciones</string>
     <string name="about_check_updates_summary">Compara esta compilación con la última versión</string>
     <string name="about_checking">Comprobando…</string>
     <string name="about_donate">Apoyar el proyecto</string>
     <string name="about_donate_summary">Donación en Ko-fi (tarjeta o PayPal, sin cuenta)</string>
     <string name="about_no_update">Tienes la última versión</string>
+    <string name="about_update_check_failed">No se pudo contactar con GitHub para buscar actualizaciones. Inténtalo más tarde.</string>
     <string name="about_section_project">Proyecto</string>
     <string name="about_section_updates">Actualizaciones</string>
     <string name="about_source_code">Código fuente</string>
-    <string name="about_source_code_summary">Explora Teldra en GitHub</string>
+    <string name="about_source_code_summary">Explora Teldra para Android en GitHub</string>
     <string name="about_tagline">Tu propia unidad en la nube, guardada en un canal privado de Telegram.</string>
     <string name="about_telegram">Canal de Telegram</string>
     <string name="about_telegram_summary">Anuncios de versiones y conversación</string>

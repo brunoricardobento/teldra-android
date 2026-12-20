@@ -98,6 +98,7 @@ import com.drdisagree.teledrive.presentation.common.CollectSnackbarMessages
 import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.presentation.common.add
 import com.drdisagree.teledrive.presentation.components.BottomBarSnackbarHost
+import com.drdisagree.teledrive.presentation.components.RefreshableContent
 import com.drdisagree.teledrive.presentation.components.glass.GlassScaffold
 import com.drdisagree.teledrive.presentation.components.glass.GlassToolbarItem
 import com.drdisagree.teledrive.presentation.components.glassAwareTopAppBarColors
@@ -206,6 +207,8 @@ fun HomeScreen(
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     var lastConnectionStatus by remember { mutableStateOf<ConnectionStatus?>(null) }
     val scanning by viewModel.scanning.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val refreshCount by viewModel.refreshCount.collectAsStateWithLifecycle()
     val pendingSync by viewModel.pendingSync.collectAsStateWithLifecycle()
     var shownSync by remember { mutableStateOf(pendingSync) }
     if (pendingSync.visible) shownSync = pendingSync
@@ -361,191 +364,200 @@ fun HomeScreen(
             )
             return@GlassScaffold
         }
-        Box {
-            val homeListState = rememberLazyListState()
-            LazyColumn(
-                state = homeListState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = padding.add(
-                    horizontal = 16.dp,
-                    top = 8.dp,
-                    bottom = 24.dp + LocalBottomBarInset.current
-                ),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // A ler o índice do Telegram: o cartão fica no topo, à vista.
-                if (lockedCount > 0) {
-                    item(key = "locked-files") {
-                        com.drdisagree.teledrive.presentation.components.LockedFilesCard(lockedCount, { viewModel.resetUnlockHint(); showUnlockDialog = true }, Modifier.animateItem())
+        // Teldra: puxar para baixo atualiza a página (discos, espaço, índice dos discos ativos).
+        RefreshableContent(
+            isRefreshing = refreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize(),
+            indicatorPadding = PaddingValues(top = padding.calculateTopPadding())
+        ) {
+            Box {
+                val homeListState = rememberLazyListState()
+                LazyColumn(
+                    state = homeListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = padding.add(
+                        horizontal = 16.dp,
+                        top = 8.dp,
+                        bottom = 24.dp + LocalBottomBarInset.current
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // A ler o índice do Telegram: o cartão fica no topo, à vista.
+                    if (lockedCount > 0) {
+                        item(key = "locked-files") {
+                            com.drdisagree.teledrive.presentation.components.LockedFilesCard(lockedCount, { viewModel.resetUnlockHint(); showUnlockDialog = true }, Modifier.animateItem())
+                        }
                     }
-                }
-                item(key = "teldra-disks") {
-                    Column(Modifier.animateItem()) {
-                        TeldraDisksAndTypes(
-                            onOpenTelegram = onOpenFiles,
-                            onOpenDrive = onOpenGoogleDrive,
-                            onOpenGallery = onOpenGallery
-                        )
-                    }
-                }
-                if (state.missingPermissions.isNotEmpty()) {
-                    item(key = "permissions") {
+                    item(key = "teldra-disks") {
                         Column(Modifier.animateItem()) {
-                            PermissionWarningCard(
-                                missing = state.missingPermissions,
-                                onGrant = {
-                                    permissionRequester.request(state.missingPermissions) {
-                                        viewModel.refreshPermissions()
-                                    }
-                                }
+                            TeldraDisksAndTypes(
+                                refreshKey = refreshCount,
+                                onOpenTelegram = onOpenFiles,
+                                onOpenDrive = onOpenGoogleDrive,
+                                onOpenGallery = onOpenGallery
                             )
                         }
                     }
-                }
-                if (capabilities.supportsAutoBackup) {
-                    item(key = "backup") {
-                        Column(Modifier.animateItem()) {
-                            BackupCard(
-                                state = state,
-                                scanning = scanning,
-                                onChooseFolders = onOpenBackupSettings,
-                                onScanNow = viewModel::scanNow,
-                                onBackUpPending = viewModel::backUpPending,
-                                onPause = viewModel::pauseBackup,
-                                onResume = viewModel::resumeBackup,
-                                onCancel = { confirmCancelBackup = it }
-                            )
-                        }
-                    }
-                }
-                if (pendingSync.visible) {
-                    item(key = "pending-sync") {
-                        Column(Modifier.animateItem()) {
-                            PendingSyncCard(pending = shownSync, onSyncNow = viewModel::syncNow)
-                        }
-                    }
-                }
-                if (state.favoriteFolders.isNotEmpty()) {
-                    item(key = "favorites") {
-                        Column(Modifier.animateItem()) {
-                            SectionHeader(stringResource(Res.string.home_section_favorites))
-                            Spacer(Modifier.height(8.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                state.favoriteFolders.take(5).forEach { folder ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(MaterialTheme.shapes.medium)
-                                            .clickable(role = Role.Button) { onOpenFolder(folder.id) }
-                                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.Folder,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                        Spacer(Modifier.width(12.dp))
-                                        Text(
-                                            folder.name,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                    if (state.missingPermissions.isNotEmpty()) {
+                        item(key = "permissions") {
+                            Column(Modifier.animateItem()) {
+                                PermissionWarningCard(
+                                    missing = state.missingPermissions,
+                                    onGrant = {
+                                        permissionRequester.request(state.missingPermissions) {
+                                            viewModel.refreshPermissions()
+                                        }
                                     }
-                                }
+                                )
                             }
                         }
                     }
-                }
-                if (state.showRecentSection && state.recentFiles.isNotEmpty()) {
-                    item(key = "recent") {
-                        Column(Modifier.animateItem()) {
-                            SectionHeader(stringResource(Res.string.home_section_recent))
-                            Spacer(Modifier.height(8.dp))
-                            val recentState = rememberLazyListState()
-                            val recentKeyboard = rememberKeyboardCollection(recentState, horizontal = true)
-                            Column {
-                                LazyRow(
-                                    state = recentState,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.keyboardCollection(
-                                        recentKeyboard,
-                                        state.recentFiles.size,
-                                        label = stringResource(Res.string.home_section_recent)
-                                    )
-                                ) {
-                                    itemsIndexed(state.recentFiles, key = { _, it -> it.id }) { index, file ->
-                                        Column(
+                    if (capabilities.supportsAutoBackup) {
+                        item(key = "backup") {
+                            Column(Modifier.animateItem()) {
+                                BackupCard(
+                                    state = state,
+                                    scanning = scanning,
+                                    onChooseFolders = onOpenBackupSettings,
+                                    onScanNow = viewModel::scanNow,
+                                    onBackUpPending = viewModel::backUpPending,
+                                    onPause = viewModel::pauseBackup,
+                                    onResume = viewModel::resumeBackup,
+                                    onCancel = { confirmCancelBackup = it }
+                                )
+                            }
+                        }
+                    }
+                    if (pendingSync.visible) {
+                        item(key = "pending-sync") {
+                            Column(Modifier.animateItem()) {
+                                PendingSyncCard(pending = shownSync, onSyncNow = viewModel::syncNow)
+                            }
+                        }
+                    }
+                    if (state.favoriteFolders.isNotEmpty()) {
+                        item(key = "favorites") {
+                            Column(Modifier.animateItem()) {
+                                SectionHeader(stringResource(Res.string.home_section_favorites))
+                                Spacer(Modifier.height(8.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    state.favoriteFolders.take(5).forEach { folder ->
+                                        Row(
                                             modifier = Modifier
-                                                .keyboardCollectionItem(recentKeyboard, index)
-                                                .width(112.dp)
-                                                .clip(MaterialTheme.shapes.large)
-                                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                                .clickable(role = Role.Button) {
-                                                    onOpenFile(
-                                                        file.id,
-                                                        PreviewSequence(
-                                                            sortField = FileSortField.DATE_ADDED,
-                                                            sortDirection = SortDirection.DESCENDING
-                                                        )
-                                                    )
-                                                }
-                                                .padding(6.dp)
+                                                .fillMaxWidth()
+                                                .clip(MaterialTheme.shapes.medium)
+                                                .clickable(role = Role.Button) { onOpenFolder(folder.id) }
+                                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            FileThumbnail(
-                                                file = file,
+                                            Icon(
+                                                Icons.Filled.Folder,
                                                 contentDescription = null,
-                                                modifier = Modifier
-                                                    .size(100.dp)
-                                                    .clip(MaterialTheme.shapes.medium)
+                                                tint = MaterialTheme.colorScheme.primary
                                             )
-                                            Spacer(Modifier.height(6.dp))
+                                            Spacer(Modifier.width(12.dp))
                                             Text(
-                                                text = file.name,
-                                                style = MaterialTheme.typography.bodySmall,
+                                                folder.name,
+                                                style = MaterialTheme.typography.bodyLarge,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.padding(horizontal = 2.dp)
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
                                 }
-                                HorizontalScrollbar(recentState, Modifier.padding(top = 6.dp))
                             }
                         }
                     }
-                }
-                if (state.storage.isNotEmpty()) {
-                    item(key = "storage") {
-                        Column(Modifier.animateItem()) {
-                            SectionHeader(stringResource(Res.string.home_section_storage))
-                            Spacer(Modifier.height(8.dp))
-                            StorageCard(
-                                slices = state.storage,
-                                modifier = Modifier.focusable(
-                                    enabled = LocalPlatformCapabilities.current.usesRemoteControl
+                    if (state.showRecentSection && state.recentFiles.isNotEmpty()) {
+                        item(key = "recent") {
+                            Column(Modifier.animateItem()) {
+                                SectionHeader(stringResource(Res.string.home_section_recent))
+                                Spacer(Modifier.height(8.dp))
+                                val recentState = rememberLazyListState()
+                                val recentKeyboard = rememberKeyboardCollection(recentState, horizontal = true)
+                                Column {
+                                    LazyRow(
+                                        state = recentState,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.keyboardCollection(
+                                            recentKeyboard,
+                                            state.recentFiles.size,
+                                            label = stringResource(Res.string.home_section_recent)
+                                        )
+                                    ) {
+                                        itemsIndexed(state.recentFiles, key = { _, it -> it.id }) { index, file ->
+                                            Column(
+                                                modifier = Modifier
+                                                    .keyboardCollectionItem(recentKeyboard, index)
+                                                    .width(112.dp)
+                                                    .clip(MaterialTheme.shapes.large)
+                                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                                    .clickable(role = Role.Button) {
+                                                        onOpenFile(
+                                                            file.id,
+                                                            PreviewSequence(
+                                                                sortField = FileSortField.DATE_ADDED,
+                                                                sortDirection = SortDirection.DESCENDING
+                                                            )
+                                                        )
+                                                    }
+                                                    .padding(6.dp)
+                                            ) {
+                                                FileThumbnail(
+                                                    file = file,
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .size(100.dp)
+                                                        .clip(MaterialTheme.shapes.medium)
+                                                )
+                                                Spacer(Modifier.height(6.dp))
+                                                Text(
+                                                    text = file.name,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.padding(horizontal = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    HorizontalScrollbar(recentState, Modifier.padding(top = 6.dp))
+                                }
+                            }
+                        }
+                    }
+                    if (state.storage.isNotEmpty()) {
+                        item(key = "storage") {
+                            Column(Modifier.animateItem()) {
+                                SectionHeader(stringResource(Res.string.home_section_storage))
+                                Spacer(Modifier.height(8.dp))
+                                StorageCard(
+                                    slices = state.storage,
+                                    modifier = Modifier.focusable(
+                                        enabled = LocalPlatformCapabilities.current.usesRemoteControl
+                                    )
                                 )
+                            }
+                        }
+                    }
+                    item(key = "collections") {
+                        Column(Modifier.animateItem()) {
+                            CollectionLinks(
+                                showArchived = state.showArchivedSection,
+                                showHidden = state.showHiddenSection,
+                                activeTransferCount = state.activeTransferCount,
+                                offlineBytes = state.offlineBytes,
+                                onOpenCollection = onOpenCollection,
+                                onOpenTransfers = onOpenTransfers,
+                                onOpenTrash = onOpenTrash,
+                                onOpenGoogleDrive = onOpenGoogleDrive
                             )
                         }
                     }
                 }
-                item(key = "collections") {
-                    Column(Modifier.animateItem()) {
-                        CollectionLinks(
-                            showArchived = state.showArchivedSection,
-                            showHidden = state.showHiddenSection,
-                            activeTransferCount = state.activeTransferCount,
-                            offlineBytes = state.offlineBytes,
-                            onOpenCollection = onOpenCollection,
-                            onOpenTransfers = onOpenTransfers,
-                            onOpenTrash = onOpenTrash,
-                            onOpenGoogleDrive = onOpenGoogleDrive
-                        )
-                    }
-                }
+                VerticalScrollbar(homeListState, PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()))
             }
-            VerticalScrollbar(homeListState, PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()))
         }
     }
 }

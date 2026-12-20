@@ -186,6 +186,8 @@ class AppViewModel(
         viewModelScope.launch {
             val prefs = settingsRepository.preferences.first()
             if (!prefs.onboardingComplete) return@launch
+            // Teldra: «Procurar automaticamente» desligado = sem pergunta ao abrir a app.
+            if (!force && !prefs.updateCheckEnabled) return@launch
 
             settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
             val release = updateChecker.newerRelease()

@@ -63,6 +63,8 @@ import org.koin.compose.koinInject
  */
 @Composable
 internal fun TeldraDisksAndTypes(
+    /** Muda a cada «puxar para atualizar»: volta a pedir o espaço do Google Drive. */
+    refreshKey: Int = 0,
     onOpenTelegram: () -> Unit,
     onOpenDrive: () -> Unit,
     onOpenGallery: (GalleryTab) -> Unit,
@@ -73,7 +75,7 @@ internal fun TeldraDisksAndTypes(
     val channels by channelRepo.observeChannels().collectAsStateWithLifecycle(emptyList())
     val drive = com.drdisagree.teledrive.presentation.platform.LocalDriveStatus.current
     val driveOn by drive.connected.collectAsStateWithLifecycle(false)
-    val quota by produceState<Pair<Long, Long>?>(null, driveOn) { value = if (driveOn) drive.quota() else null }
+    val quota by produceState<Pair<Long, Long>?>(null, driveOn, refreshKey) { value = if (driveOn) drive.quota() else null }
     val scope = rememberCoroutineScope()
     val noLimit = stringResource(Res.string.teldra_no_limit)
     val notConnected = stringResource(Res.string.teldra_disk_not_connected)

@@ -902,17 +902,18 @@
 
     <!-- About -->
     <string name="about_auto_check">Periksa otomatis</string>
-    <string name="about_auto_check_summary">Memeriksa versi baru setiap hari sekali</string>
+    <string name="about_auto_check_summary">Memeriksa versi baru saat Teldra dibuka dan sekali sehari</string>
     <string name="about_check_updates">Periksa Pembaruan</string>
     <string name="about_check_updates_summary">Mencari ketersediaan versi terbaru secara manual</string>
     <string name="about_checking">Memeriksa...</string>
     <string name="about_donate">Dukung proyek ini</string>
     <string name="about_donate_summary">Donasi lewat Ko-fi (kartu atau PayPal, tanpa akun)</string>
     <string name="about_no_update">Aplikasi Anda sudah dalam versi terbaru</string>
+    <string name="about_update_check_failed">Tidak dapat menghubungi GitHub untuk memeriksa pembaruan. Coba lagi nanti.</string>
     <string name="about_section_project">Proyek</string>
     <string name="about_section_updates">Pembaruan</string>
     <string name="about_source_code">Kode Sumber (Source Code)</string>
-    <string name="about_source_code_summary">Jelajahi Teldra di GitHub</string>
+    <string name="about_source_code_summary">Jelajahi Teldra untuk Android di GitHub</string>
     <string name="about_tagline">Cloud drive pribadimu, tersimpan aman di channel private Telegram.</string>
     <string name="about_telegram">Channel Telegram</string>
     <string name="about_telegram_summary">Info perilisan versi baru dan diskusi</string>

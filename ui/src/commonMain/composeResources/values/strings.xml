@@ -909,17 +909,18 @@
 
     <!-- About -->
     <string name="about_auto_check">Check automatically</string>
-    <string name="about_auto_check_summary">Looks for a new release once a day</string>
+    <string name="about_auto_check_summary">Looks for a new release when Teldra opens and once a day</string>
     <string name="about_check_updates">Check for updates</string>
     <string name="about_check_updates_summary">Compares this build with the latest release</string>
     <string name="about_checking">Checking…</string>
     <string name="about_donate">Support the project</string>
     <string name="about_donate_summary">Donate on Ko-fi (card or PayPal, no account needed)</string>
     <string name="about_no_update">You are on the latest version</string>
+    <string name="about_update_check_failed">Couldn\'t reach GitHub to check for updates. Try again later.</string>
     <string name="about_section_project">Project</string>
     <string name="about_section_updates">Updates</string>
     <string name="about_source_code">Source code</string>
-    <string name="about_source_code_summary">Browse Teldra on GitHub</string>
+    <string name="about_source_code_summary">Browse Teldra for Android on GitHub</string>
     <string name="about_tagline">Your own cloud drive, stored in a private Telegram channel.</string>
     <string name="about_telegram">Telegram channel</string>
     <string name="about_telegram_summary">Release announcements and discussion</string>

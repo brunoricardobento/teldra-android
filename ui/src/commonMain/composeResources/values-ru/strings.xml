@@ -932,17 +932,18 @@
 
     <!-- About -->
     <string name="about_auto_check">Автопроверка</string>
-    <string name="about_auto_check_summary">Проверяет наличие новой версии раз в день</string>
+    <string name="about_auto_check_summary">Проверяет наличие новой версии при запуске Teldra и раз в день</string>
     <string name="about_check_updates">Проверить обновления</string>
     <string name="about_check_updates_summary">Сравнивает эту сборку с последним релизом</string>
     <string name="about_checking">Проверка…</string>
     <string name="about_donate">Поддержать проект</string>
     <string name="about_donate_summary">Пожертвование через Ko-fi (карта или PayPal, без аккаунта)</string>
     <string name="about_no_update">У вас установлена последняя версия</string>
+    <string name="about_update_check_failed">Не удалось связаться с GitHub для проверки обновлений. Повторите позже.</string>
     <string name="about_section_project">Проект</string>
     <string name="about_section_updates">Обновления</string>
     <string name="about_source_code">Исходный код</string>
-    <string name="about_source_code_summary">Teldra на GitHub</string>
+    <string name="about_source_code_summary">Teldra для Android на GitHub</string>
     <string name="about_tagline">Ваше собственное облако, сохраненное в приватном канале Telegram.</string>
     <string name="about_telegram">Telegram канал</string>
     <string name="about_telegram_summary">Анонсы релизов и обсуждение</string>
