@@ -4,7 +4,7 @@ package com.drdisagree.teledrive.domain.model
  * Teldra: avisos de proteção de cada disco no Telegram (fim do título, aviso na
  * descrição e mensagem fixada), iguais aos do Teldra do PC (src/canais.js, LINGUAS).
  * São só para pessoas: os discos reconhecem-se pelo «TeleDrive» no início do título
- * e pelas marcas na descrição, que nunca mudam. Seguem a língua da app; reescrevem-se
+ * e pelas marcas na descrição, que nunca mudam. As 8 línguas do Teldra (pt, en, zh, pt-BR, es, it, id, ru). Seguem a língua da app; reescrevem-se
  * só ao criar um disco e quando se muda a língua (pedido do Bruno).
  */
 object DriveProtection {
@@ -48,15 +48,72 @@ object DriveProtection {
                 "请使用 Teldra 或 TeleDrive 管理此磁盘。",
             ),
         ),
+        "pt-BR" to Texts(
+            " (NÃO APAGUE NO TELEGRAM)",
+            "⚠️ Este canal é um disco (Teldra/TeleDrive). Não apague o canal nem as mensagens: os arquivos somem para sempre.",
+            listOf(
+                "📌 Este canal é um DISCO de armazenamento (Teldra / TeleDrive).",
+                "Cada mensagem com arquivo é um arquivo salvo no disco.",
+                "",
+                "⚠️ NÃO APAGUE este canal nem as mensagens dele: os arquivos se perdem para sempre.",
+                "Para gerenciar o disco, use o Teldra ou o TeleDrive.",
+            ),
+        ),
+        "es" to Texts(
+            " (NO BORRAR EN TELEGRAM)",
+            "⚠️ Este canal es un disco (Teldra/TeleDrive). No lo borres ni borres sus mensajes: los archivos se perderían para siempre.",
+            listOf(
+                "📌 Este canal es un DISCO de almacenamiento (Teldra / TeleDrive).",
+                "Cada mensaje con un archivo es un archivo guardado en el disco.",
+                "",
+                "⚠️ NO BORRES este canal ni sus mensajes: los archivos se perderían para siempre.",
+                "Para gestionar el disco, usa Teldra o TeleDrive.",
+            ),
+        ),
+        "it" to Texts(
+            " (NON ELIMINARE SU TELEGRAM)",
+            "⚠️ Questo canale è un disco (Teldra/TeleDrive). Non eliminarlo e non eliminarne i messaggi: i file andrebbero persi per sempre.",
+            listOf(
+                "📌 Questo canale è un DISCO di archiviazione (Teldra / TeleDrive).",
+                "Ogni messaggio con un file è un file salvato sul disco.",
+                "",
+                "⚠️ NON ELIMINARE questo canale né i suoi messaggi: i file andrebbero persi per sempre.",
+                "Per gestire il disco, usa Teldra o TeleDrive.",
+            ),
+        ),
+        "id" to Texts(
+            " (JANGAN HAPUS DI TELEGRAM)",
+            "⚠️ Kanal ini adalah disk (Teldra/TeleDrive). Jangan hapus kanal ini atau pesannya: file akan hilang selamanya.",
+            listOf(
+                "📌 Kanal ini adalah DISK penyimpanan (Teldra / TeleDrive).",
+                "Setiap pesan berisi file adalah file yang disimpan di disk.",
+                "",
+                "⚠️ JANGAN HAPUS kanal ini atau pesan-pesannya: file akan hilang selamanya.",
+                "Untuk mengelola disk, gunakan Teldra atau TeleDrive.",
+            ),
+        ),
+        "ru" to Texts(
+            " (НЕ УДАЛЯТЬ В TELEGRAM)",
+            "⚠️ Этот канал — диск (Teldra/TeleDrive). Не удаляйте его и его сообщения: файлы будут потеряны навсегда.",
+            listOf(
+                "📌 Этот канал — ДИСК для хранения файлов (Teldra / TeleDrive).",
+                "Каждое сообщение с файлом — это файл, сохранённый на диске.",
+                "",
+                "⚠️ НЕ УДАЛЯЙТЕ этот канал и его сообщения: файлы будут потеряны навсегда.",
+                "Для управления диском используйте Teldra или TeleDrive.",
+            ),
+        ),
     )
 
-    /** Língua dos avisos para um código de língua da app («pt-PT», «zh-CN», «es»…): pt, zh ou en. */
+    /** Língua dos avisos para um código de língua da app («pt-PT», «pt-BR», «zh-CN», «es»…): as 8 do Teldra, senão en. */
     fun languageOf(code: String): String {
-        val c = code.lowercase()
+        val c = code.lowercase().replace('_', '-')
         return when {
+            c.startsWith("pt-br") -> "pt-BR"
             c.startsWith("pt") -> "pt"
             c.startsWith("zh") -> "zh"
-            else -> "en"
+            c.startsWith("in") -> "id" // Android antigo usa «in» para indonésio
+            else -> c.take(2).takeIf { it in LANGUAGES } ?: "en"
         }
     }
 

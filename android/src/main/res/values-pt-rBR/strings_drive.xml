@@ -19,4 +19,18 @@
     <string name="drive_no_app">Nenhum app consegue abrir este arquivo</string>
     <string name="drive_title">Google Drive</string>
     <string name="drive_subtitle">Navegar, tocar e editar os arquivos do Drive</string>
+    <string name="gdrive_err_no_credential">Falta a credencial</string>
+    <string name="gdrive_err_no_reply">Sem resposta do Google</string>
+    <string name="gdrive_err_bad_reply">Resposta inválida</string>
+    <string name="gdrive_err_no_code">Sem código de autorização</string>
+    <string name="gdrive_err_exchange">Erro ao trocar o código</string>
+    <string name="gdrive_err_no_refresh">O Google não devolveu o refresh token</string>
+    <string name="gdrive_err_no_session">Sem sessão no Google Drive</string>
+    <string name="gdrive_err_session_expired">Sessão do Google expirada</string>
+    <string name="gdrive_err_no_upload_url">Sem endereço de envio</string>
+    <string name="gdrive_page_ok_title">✓ Teldra conectado ao Google Drive</string>
+    <string name="gdrive_page_fail_title">Não foi possível conectar</string>
+    <string name="gdrive_page_ok_text">Você pode voltar ao app Teldra.</string>
+    <string name="gdrive_page_fail_text">Volte ao app Teldra e tente de novo.</string>
+    <string name="crash_report_subject">Teldra: relatório de erro</string>
 </resources>

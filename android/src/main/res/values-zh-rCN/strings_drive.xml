@@ -19,4 +19,18 @@
     <string name="drive_no_app">没有可以打开此文件的应用</string>
     <string name="drive_title">Google Drive</string>
     <string name="drive_subtitle">浏览、播放和编辑你的 Drive 文件</string>
+    <string name="gdrive_err_no_credential">缺少凭据</string>
+    <string name="gdrive_err_no_reply">Google 没有响应</string>
+    <string name="gdrive_err_bad_reply">响应无效</string>
+    <string name="gdrive_err_no_code">没有授权码</string>
+    <string name="gdrive_err_exchange">交换授权码时出错</string>
+    <string name="gdrive_err_no_refresh">Google 没有返回刷新令牌</string>
+    <string name="gdrive_err_no_session">未登录 Google Drive</string>
+    <string name="gdrive_err_session_expired">Google 会话已过期</string>
+    <string name="gdrive_err_no_upload_url">没有上传地址</string>
+    <string name="gdrive_page_ok_title">✓ Teldra 已连接到 Google Drive</string>
+    <string name="gdrive_page_fail_title">无法连接</string>
+    <string name="gdrive_page_ok_text">你可以返回 Teldra 应用了。</string>
+    <string name="gdrive_page_fail_text">请返回 Teldra 应用并重试。</string>
+    <string name="crash_report_subject">Teldra：错误报告</string>
 </resources>
