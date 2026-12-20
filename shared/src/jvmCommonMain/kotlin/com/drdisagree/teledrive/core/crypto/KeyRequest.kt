@@ -137,6 +137,12 @@ object KeyRequest {
             .toList()
     }
 
+    /**
+     * O número da mensagem que vai no texto é o do Telegram (o mesmo que o PC vê). O TDLib numera as
+     * mensagens de outra forma (número do servidor × 2^20), por isso converte-se sempre aqui.
+     */
+    fun serverMessageId(tdlibMessageId: Long): Long = tdlibMessageId shr 20
+
     fun replyText(requestId: Long, blob: ByteArray?): String =
         if (blob == null) "$REPLY $requestId no" else "$REPLY $requestId ok\n" + Base64.Default.encode(blob)
 

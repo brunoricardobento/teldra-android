@@ -55,4 +55,13 @@ class KeyRequestPcTest {
         assertFalse(no.accepted)
         assertNull(KeyRequest.parseRequest("#teldra-keyrequest pc 1\nAAAA"))
     }
+
+    /** O PC responde com o número do Telegram; o TDLib guarda-o × 2^20 (bug de 20/12: o Aceitar no PC não chegava). */
+    @Test
+    fun replyUsesTelegramMessageNumber() {
+        val tdlibId = 4321L shl 20
+        assertEquals(4321L, KeyRequest.serverMessageId(tdlibId))
+        val pcReply = KeyRequest.parseReply("#teldra-keyreply 4321 no")!!
+        assertEquals(KeyRequest.serverMessageId(tdlibId), pcReply.requestId)
+    }
 }

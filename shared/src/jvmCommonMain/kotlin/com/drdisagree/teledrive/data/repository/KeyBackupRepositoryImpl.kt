@@ -384,7 +384,7 @@ class KeyBackupRepositoryImpl(
     override suspend fun checkKeyRequest(ticket: KeyRequestTicket): AppResult<KeyRequestState> = runTelegram {
         val pair = ownRequests[ticket.messageId] ?: return@runTelegram AppResult.Success(KeyRequestState.Expired)
         val found = recentKeyTexts(ticket.chatId, KeyRequest.REPLY).firstNotNullOfOrNull { t ->
-            KeyRequest.parseReply(t.text)?.takeIf { it.requestId == ticket.messageId }?.let { t.messageId to it }
+            KeyRequest.parseReply(t.text)?.takeIf { it.requestId == KeyRequest.serverMessageId(ticket.messageId) }?.let { t.messageId to it }
         }
         if (found == null) {
             if (ticket.expiresAtMillis < System.currentTimeMillis()) {
@@ -436,7 +436,7 @@ class KeyBackupRepositoryImpl(
         answered += request.messageId
         if (request.expiresAtMillis < System.currentTimeMillis()) return@runTelegram AppResult.Failure(AppError.Timeout("key request"))
         val blob = if (accept) KeyRequest.seal(request.publicKey, keysToGive(request.chatId)) else null
-        telegramClient.sendText(request.chatId, KeyRequest.replyText(request.messageId, blob))
+        telegramClient.sendText(request.chatId, KeyRequest.replyText(KeyRequest.serverMessageId(request.messageId), blob))
         AppResult.Success(Unit)
     }
 
