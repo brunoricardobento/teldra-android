@@ -1121,4 +1121,16 @@
         <item quantity="other">%1$d synced folders</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · previews %2$s · temporary %3$s</string>
+    <string name="key_hint_label">Hint: %1$s</string>
+    <string name="key_hint_none">No hint was saved with this key copy.</string>
+    <string name="disk_key_no_copy">No key copy was found on this disk.</string>
+    <string name="disk_keys_group">Disk keys</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d file still locked · tap to enter the passphrase</item>
+        <item quantity="other">%1$d files still locked · tap to enter the passphrase</item>
+    </plurals>
+    <string name="disk_key_teldra">Teldra Key of this disk is on this device</string>
+    <string name="disk_key_teledrive">TeleDrive Key</string>
+    <string name="disk_key_unlock_title">Unlock «%1$s»</string>
+    <string name="disk_key_unlock_message">Enter the passphrase of this disk\'s Teldra Key (the one chosen on the PC when the key was separated). If the files use the TeleDrive Key or an old key, that passphrase works too.</string>
 </resources>

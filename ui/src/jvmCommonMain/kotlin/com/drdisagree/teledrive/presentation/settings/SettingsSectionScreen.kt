@@ -112,6 +112,12 @@ import com.drdisagree.teledrive.resources.settings_group_files
 import com.drdisagree.teledrive.resources.settings_group_space
 import com.drdisagree.teledrive.resources.settings_group_privacy
 import com.drdisagree.teledrive.resources.settings_group_encryption
+import com.drdisagree.teledrive.resources.disk_key_locked
+import com.drdisagree.teledrive.resources.disk_key_teldra
+import com.drdisagree.teledrive.resources.disk_key_teledrive
+import com.drdisagree.teledrive.resources.disk_key_unlock_message
+import com.drdisagree.teledrive.resources.disk_key_unlock_title
+import com.drdisagree.teledrive.resources.disk_keys_group
 import com.drdisagree.teledrive.resources.settings_group_style
 import com.drdisagree.teledrive.resources.settings_group_layout
 import com.drdisagree.teledrive.resources.settings_group_content
@@ -870,12 +876,28 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
         KeyRestoreDialog(
             working = keyBackupWorking,
             hint = keyHint,
-            onShowHint = viewModel::loadKeyHint,
+            onShowHint = { viewModel.loadKeyHint() },
             onConfirm = { passphrase ->
                 showKeyRestoreDialog = false
                 viewModel.restoreEncryptionKey(passphrase)
             },
             onDismiss = { showKeyRestoreDialog = false }
+        )
+    }
+    val diskKeys by viewModel.diskKeys.collectAsStateWithLifecycle()
+    var unlockDisk by remember { mutableStateOf<DiskKeyRow?>(null) }
+    unlockDisk?.let { disk ->
+        KeyRestoreDialog(
+            working = keyBackupWorking,
+            hint = keyHint,
+            onShowHint = { viewModel.loadKeyHint(disk.chatId) },
+            onConfirm = { passphrase ->
+                unlockDisk = null
+                viewModel.restoreEncryptionKey(passphrase, disk.chatId)
+            },
+            onDismiss = { unlockDisk = null },
+            title = stringResource(Res.string.disk_key_unlock_title, disk.name),
+            message = stringResource(Res.string.disk_key_unlock_message)
         )
     }
 
@@ -991,8 +1013,33 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
             SettingsClickRow(
                 title = stringResource(Res.string.settings_restore_encryption_key),
                 subtitle = stringResource(Res.string.settings_unlock_files_encrypted_earlier),
-                onClick = { showKeyRestoreDialog = true }
+                onClick = {
+                    viewModel.resetKeyHint()
+                    showKeyRestoreDialog = true
+                }
             )
+        }
+    }
+    // Teldra (20/12): cada disco ligado com a chave que usa; tocar pede a frase só desse disco
+    // (a Chave Teldra criada no PC tem a sua própria frase).
+    if (diskKeys.isNotEmpty()) {
+        SettingsGroup(stringResource(Res.string.disk_keys_group)) {
+            diskKeys.forEach { disk ->
+                add {
+                    SettingsClickRow(
+                        title = disk.name,
+                        subtitle = when {
+                            disk.locked > 0 -> pluralStringResource(Res.plurals.disk_key_locked, disk.locked, disk.locked)
+                            disk.teldraKey -> stringResource(Res.string.disk_key_teldra)
+                            else -> stringResource(Res.string.disk_key_teledrive)
+                        },
+                        onClick = {
+                            viewModel.resetKeyHint()
+                            unlockDisk = disk
+                        }
+                    )
+                }
+            }
         }
     }
 }

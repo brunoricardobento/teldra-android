@@ -1214,9 +1214,14 @@ class TdLibTelegramClient(
             "Page from=$fromMessageId messages=${found.messages.size} " +
                     "mapped=${documents.size} next=$oldest"
         )
+        val keyTexts = found.messages.mapNotNull { m ->
+            val text = (m.content as? TdApi.MessageText)?.text?.text ?: return@mapNotNull null
+            if (text.startsWith(RemoteKeyText.MARKER)) RemoteKeyText(m.id, text) else null
+        }
         return RemoteDocumentPage(
             documents = documents,
-            nextFromMessageId = if (found.messages.isEmpty()) 0L else oldest
+            nextFromMessageId = if (found.messages.isEmpty()) 0L else oldest,
+            keyTexts = keyTexts
         )
     }
 

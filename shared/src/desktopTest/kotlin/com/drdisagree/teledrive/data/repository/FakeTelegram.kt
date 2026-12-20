@@ -17,6 +17,8 @@ import kotlinx.serialization.json.Json
 
 internal class FakeTelegram : TelegramClient by unused() {
     var documents: List<RemoteDocument> = emptyList()
+    /** Mensagens de texto com cópias de chave (como as do Teldra do PC); vêm na 1.ª página. */
+    var keyTexts: List<com.drdisagree.teledrive.core.telegram.RemoteKeyText> = emptyList()
     val editedCaptions = mutableMapOf<Long, String>()
     val uploads = mutableListOf<Pair<String, String>>()
     val deletedMessages = mutableListOf<Long>()
@@ -86,7 +88,8 @@ internal class FakeTelegram : TelegramClient by unused() {
             .take(limit)
         return RemoteDocumentPage(
             documents = newestFirst,
-            nextFromMessageId = newestFirst.lastOrNull()?.messageId ?: 0L
+            nextFromMessageId = newestFirst.lastOrNull()?.messageId ?: 0L,
+            keyTexts = if (fromMessageId == 0L) keyTexts else emptyList()
         )
     }
 

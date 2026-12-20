@@ -68,7 +68,8 @@ class HomeViewModel(
     private val channelRepository: ChannelRepository,
     private val powerMonitor: PowerMonitor,
     private val folderDao: FolderDao,
-    private val publishScheduler: PublishScheduler
+    private val publishScheduler: PublishScheduler,
+    private val keyBackupRepository: com.drdisagree.teledrive.domain.repository.KeyBackupRepository
 ) : ViewModel() {
 
     private val missingPermissions = MutableStateFlow(permissionChecker.missingCritical())
@@ -262,6 +263,46 @@ class HomeViewModel(
 
     fun dismissLockedFilesPrompt() {
         lockedPromptDismissed.value = true
+    }
+
+    // Pedido do Bruno (20/12): o cartão «N ficheiros com outra chave» pede a frase aqui mesmo,
+    // para o disco ativo (lê as cópias da Chave Teldra do PC, que são mensagens de texto).
+    private val _unlockHint = MutableStateFlow<com.drdisagree.teledrive.presentation.settings.KeyHint>(
+        com.drdisagree.teledrive.presentation.settings.KeyHint.Unknown
+    )
+    val unlockHint: StateFlow<com.drdisagree.teledrive.presentation.settings.KeyHint> = _unlockHint.asStateFlow()
+    private val _unlocking = MutableStateFlow(false)
+    val unlocking: StateFlow<Boolean> = _unlocking.asStateFlow()
+
+    val activeDriveName: StateFlow<String?> = activeDrive.map { it?.displayName }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun resetUnlockHint() {
+        _unlockHint.value = com.drdisagree.teledrive.presentation.settings.KeyHint.Unknown
+    }
+
+    fun loadUnlockHint() {
+        _unlockHint.value = com.drdisagree.teledrive.presentation.settings.KeyHint.Loading
+        viewModelScope.launch {
+            val chatId = activeChannel.observe().first()
+            _unlockHint.value = when (val result = keyBackupRepository.backupHint(chatId)) {
+                is AppResult.Success -> com.drdisagree.teledrive.presentation.settings.KeyHint.Loaded(result.value)
+                is AppResult.Failure -> com.drdisagree.teledrive.presentation.settings.KeyHint.Missing
+            }
+        }
+    }
+
+    fun unlockActiveDrive(passphrase: String) {
+        if (_unlocking.value) return
+        _unlocking.value = true
+        viewModelScope.launch {
+            val chatId = activeChannel.observe().first()
+            val message = com.drdisagree.teledrive.presentation.settings.unlockWithPassphrase(
+                keyBackupRepository, settingsRepository, syncRepository, passphrase, chatId
+            )
+            _unlocking.value = false
+            _messages.tryEmit(message)
+        }
     }
 
     fun scanNow() {

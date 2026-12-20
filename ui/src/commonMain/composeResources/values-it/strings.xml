@@ -1121,5 +1121,17 @@
         <item quantity="other">%1$d cartelle sincronizzate</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · anteprime %2$s · temporanei %3$s</string>
+    <string name="key_hint_label">Suggerimento: %1$s</string>
+    <string name="key_hint_none">Questa copia della chiave non ha suggerimento.</string>
+    <string name="disk_key_no_copy">Nessuna copia della chiave su questo disco.</string>
+    <string name="disk_keys_group">Chiavi dei dischi</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d file bloccato · tocca per inserire la frase</item>
+        <item quantity="other">%1$d file bloccati · tocca per inserire la frase</item>
+    </plurals>
+    <string name="disk_key_teldra">La Chiave Teldra di questo disco è su questo dispositivo</string>
+    <string name="disk_key_teledrive">Chiave TeleDrive</string>
+    <string name="disk_key_unlock_title">Sblocca «%1$s»</string>
+    <string name="disk_key_unlock_message">Inserisci la frase della Chiave Teldra di questo disco (quella scelta sul PC quando hai separato la chiave). Se i file usano la Chiave TeleDrive o una chiave vecchia, va bene anche quella frase.</string>
 </resources>
 	

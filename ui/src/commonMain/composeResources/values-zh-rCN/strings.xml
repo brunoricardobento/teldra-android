@@ -1106,4 +1106,16 @@
         <item quantity="other">%1$d 个同步文件夹</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · 预览 %2$s · 临时 %3$s</string>
+    <string name="key_hint_label">提示：%1$s</string>
+    <string name="key_hint_none">此密钥副本没有提示。</string>
+    <string name="disk_key_no_copy">此磁盘上没有密钥副本。</string>
+    <string name="disk_keys_group">磁盘密钥</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d 个文件尚未解锁 · 点按输入口令</item>
+        <item quantity="other">%1$d 个文件尚未解锁 · 点按输入口令</item>
+    </plurals>
+    <string name="disk_key_teldra">此磁盘的 Teldra 密钥已在本设备上</string>
+    <string name="disk_key_teledrive">TeleDrive 密钥</string>
+    <string name="disk_key_unlock_title">解锁「%1$s」</string>
+    <string name="disk_key_unlock_message">输入此磁盘 Teldra 密钥的口令（在电脑上分离密钥时设置的口令）。如果文件使用 TeleDrive 密钥或旧密钥，也可输入那个口令。</string>
 </resources>

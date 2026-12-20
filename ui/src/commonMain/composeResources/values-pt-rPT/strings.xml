@@ -1121,4 +1121,16 @@
         <item quantity="other">%1$d pastas sincronizadas</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · pré-visualizações %2$s · temporários %3$s</string>
+    <string name="key_hint_label">Dica: %1$s</string>
+    <string name="key_hint_none">Esta cópia da chave não tem dica.</string>
+    <string name="disk_key_no_copy">Não há nenhuma cópia de chave neste disco.</string>
+    <string name="disk_keys_group">Chaves dos discos</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d ficheiro por abrir · toque para introduzir a frase</item>
+        <item quantity="other">%1$d ficheiros por abrir · toque para introduzir a frase</item>
+    </plurals>
+    <string name="disk_key_teldra">A Chave Teldra deste disco está neste aparelho</string>
+    <string name="disk_key_teledrive">Chave TeleDrive</string>
+    <string name="disk_key_unlock_title">Desbloquear «%1$s»</string>
+    <string name="disk_key_unlock_message">Introduza a frase da Chave Teldra deste disco (a que escolheu no PC ao separar a chave). Se os ficheiros estiverem na Chave TeleDrive ou numa chave antiga, essa frase também serve.</string>
 </resources>

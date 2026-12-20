@@ -11,7 +11,7 @@ import com.drdisagree.teledrive.presentation.components.FocusRingHost
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.home_encrypted_later
 import com.drdisagree.teledrive.resources.home_encrypted_message
-import com.drdisagree.teledrive.resources.home_encrypted_open_settings
+import com.drdisagree.teledrive.resources.locked_files_action
 import com.drdisagree.teledrive.resources.home_encrypted_title
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -30,7 +30,7 @@ fun EncryptedFilesDialog(
         confirmButton = {
             FocusRingHost {
                 Button(onClick = onOpenSettings, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.home_encrypted_open_settings))
+                    Text(stringResource(Res.string.locked_files_action))
                 }
             }
         },

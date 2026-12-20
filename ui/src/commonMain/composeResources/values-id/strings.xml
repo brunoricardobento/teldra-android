@@ -1122,4 +1122,16 @@
         <item quantity="other">%1$d folder tersinkron</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · pratinjau %2$s · sementara %3$s</string>
+    <string name="key_hint_label">Petunjuk: %1$s</string>
+    <string name="key_hint_none">Salinan kunci ini tidak punya petunjuk.</string>
+    <string name="disk_key_no_copy">Tidak ada salinan kunci di disk ini.</string>
+    <string name="disk_keys_group">Kunci disk</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d file masih terkunci · ketuk untuk memasukkan frasa</item>
+        <item quantity="other">%1$d file masih terkunci · ketuk untuk memasukkan frasa</item>
+    </plurals>
+    <string name="disk_key_teldra">Kunci Teldra disk ini ada di perangkat ini</string>
+    <string name="disk_key_teledrive">Kunci TeleDrive</string>
+    <string name="disk_key_unlock_title">Buka «%1$s»</string>
+    <string name="disk_key_unlock_message">Masukkan frasa Kunci Teldra disk ini (yang dipilih di PC saat kunci dipisahkan). Jika file memakai Kunci TeleDrive atau kunci lama, frasa itu juga bisa.</string>
 </resources>

@@ -282,38 +282,50 @@ class SettingsViewModel(
     private val _keyHint = MutableStateFlow<KeyHint>(KeyHint.Unknown)
     val keyHint: StateFlow<KeyHint> = _keyHint.asStateFlow()
 
-    fun loadKeyHint() {
+    /** `chatId` = dica da Chave Teldra desse disco; null = a da Chave TeleDrive. */
+    fun loadKeyHint(chatId: Long? = null) {
         _keyHint.value = KeyHint.Loading
         viewModelScope.launch {
-            _keyHint.value = when (val result = keyBackupRepository.backupHint()) {
+            _keyHint.value = when (val result = keyBackupRepository.backupHint(chatId)) {
                 is AppResult.Success -> KeyHint.Loaded(result.value)
                 is AppResult.Failure -> KeyHint.Missing
             }
         }
     }
 
-    fun restoreEncryptionKey(passphrase: String) {
+    fun resetKeyHint() {
+        _keyHint.value = KeyHint.Unknown
+    }
+
+    /** `chatId` = desbloquear só esse disco (Chave Teldra); null = restaurar em todos os discos ligados. */
+    fun restoreEncryptionKey(passphrase: String, chatId: Long? = null) {
         _keyBackupWorking.value = true
         viewModelScope.launch {
-            val result = keyBackupRepository.restore(passphrase.toCharArray())
+            val message = unlockWithPassphrase(keyBackupRepository, settingsRepository, syncRepository, passphrase, chatId)
             _keyBackupWorking.value = false
-            when (result) {
-                is AppResult.Success -> {
-                    if (result.value) {
-                        settingsRepository.update { it.copy(keyBackupCreated = true) }
-                        _messages.tryEmit(UiText.Resource(Res.string.message_key_restored))
-                        // Fora do ecrã: sair das Definições já não interrompe a reconstrução.
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
-                            .launch { syncRepository.fullResync() }
-                    } else {
-                        _messages.tryEmit(UiText.Resource(Res.string.message_wrong_passphrase))
-                    }
-                }
-
-                is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
-            }
+            keyRingTick.value++
+            _messages.tryEmit(message)
         }
     }
+
+    private val keyRingTick = MutableStateFlow(0)
+
+    /**
+     * Teldra: os discos ligados, cada um com a chave que usa e os ficheiros por abrir,
+     * para gerir a Chave TeleDrive e as Chaves Teldra (como o separador Encriptação do PC).
+     */
+    val diskKeys: StateFlow<List<DiskKeyRow>> = combine(
+        channelRepository.observeChannels(),
+        settingsRepository.preferences.map { listOf(it.storageChatId) + it.extraActiveChats }.distinctUntilChanged(),
+        syncRepository.lockedFileCounts,
+        keyRingTick
+    ) { channels, active, locked, _ ->
+        val withKey = runCatching { com.drdisagree.teledrive.core.crypto.KeyRing.disksWithKey() }.getOrDefault(emptySet())
+        active.filterNotNull().distinct().mapNotNull { id ->
+            val channel = channels.firstOrNull { it.chatId == id } ?: return@mapNotNull null
+            DiskKeyRow(id, channel.displayName, locked[id] ?: 0, id in withKey)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val reclaimableBytes: StateFlow<Long> = fileRepository.observeReclaimableBytes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)

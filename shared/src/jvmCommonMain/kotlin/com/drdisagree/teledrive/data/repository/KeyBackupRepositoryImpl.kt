@@ -10,6 +10,7 @@ import com.drdisagree.teledrive.core.crypto.KeyBackupCodec
 import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
+import com.drdisagree.teledrive.core.telegram.RemoteKeyText
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
 import com.drdisagree.teledrive.core.telegram.TelegramException
@@ -72,26 +73,27 @@ class KeyBackupRepositoryImpl(
      * «#teledrive-keybackup», e as Chaves Teldra, «#teldra-keybackup», incluindo cópias
      * antigas) e guarda todas as que a frase abre. A frase é experimentada como foi escrita
      * e, se nada abrir, com as diferenças típicas do teclado (espaços, maiúscula, acentos).
+     *
+     * 20/12 (pedido do Bruno): a Chave Teldra que o PC cria é uma MENSAGEM DE TEXTO
+     * («#teldra-keybackup» + Base64), não um documento. Antes só se liam documentos, por isso
+     * os ficheiros na Chave Teldra ficavam fechados para sempre no telemóvel.
      */
-    override suspend fun restore(passphrase: CharArray): AppResult<Boolean> = runTelegram {
-        val prefs = settingsRepository.preferences.first()
-        val chats = (listOf(storageChatId()) + prefs.extraActiveChats).distinct()
-        val copies = chats.flatMap { chat -> allBackups(chat).map { chat to it } }
+    override suspend fun restore(passphrase: CharArray, chatId: Long?): AppResult<Boolean> = runTelegram {
+        val chats = if (chatId != null) listOf(chatId) else activeChats()
+        val copies = chats.flatMap { chat -> allCopies(chat) }
         if (copies.isEmpty()) return@runTelegram AppResult.Failure(AppError.NotFound)
-        val blobs = copies.mapNotNull { (chat, doc) -> download(doc)?.let { Triple(chat, doc, it) } }
         var opened = 0
         val tryPhrases = listOf(passphrase) + variants(passphrase).filterNot { it.contentEquals(passphrase) }
         for ((index, phrase) in tryPhrases.withIndex()) {
             // Mais recentes primeiro: a cópia mais nova de cada tipo é a chave em uso.
-            for ((chat, doc, blob) in blobs.sortedByDescending { it.second.messageId }) {
-                val key = keyBackupCodec.decode(blob, phrase) ?: continue
-                val teldra = doc.fileName.equals(TELDRA_FILE, ignoreCase = true) || doc.caption.startsWith(TELDRA_MARKER)
-                if (isTeleDriveDriveKey(doc, blob)) {
+            for (copy in copies.sortedByDescending { it.messageId }) {
+                val key = keyBackupCodec.decode(copy.blob, phrase) ?: continue
+                if (copy.teleDriveDiskKey) {
                     // Chave própria de um disco do TeleDrive 1.8: nunca passa a ser a chave
                     // partilhada; este disco passa a escrever «tdk1:» com ela, como o PC.
-                    KeyRing.setTeleDriveDiskKey(chat, key)
+                    KeyRing.setTeleDriveDiskKey(copy.chatId, key)
                 } else {
-                    KeyRing.learn(key, teleDrive = !teldra, chatId = chat)
+                    KeyRing.learn(key, teleDrive = !copy.teldra, chatId = copy.chatId)
                 }
                 opened++
             }
@@ -100,9 +102,38 @@ class KeyBackupRepositoryImpl(
         AppResult.Success(opened > 0)
     }
 
+    private class Copy(
+        val chatId: Long,
+        val messageId: Long,
+        val blob: ByteArray,
+        val teldra: Boolean,
+        val teleDriveDiskKey: Boolean
+    )
+
+    private suspend fun activeChats(): List<Long> {
+        val prefs = settingsRepository.preferences.first()
+        return (listOf(storageChatId()) + prefs.extraActiveChats).distinct()
+    }
+
+    /** Todas as cópias de chaves de um disco: documentos e mensagens de texto. */
+    private suspend fun allCopies(chatId: Long): List<Copy> {
+        val (documents, texts) = allBackups(chatId)
+        val fromDocs = documents.mapNotNull { doc ->
+            val blob = download(doc) ?: return@mapNotNull null
+            val teldra = doc.fileName.equals(TELDRA_FILE, ignoreCase = true) || doc.caption.startsWith(TELDRA_MARKER)
+            Copy(chatId, doc.messageId, blob, teldra, !teldra && isTeleDriveDriveKey(doc.caption, blob))
+        }
+        val fromTexts = texts.mapNotNull { t ->
+            val blob = t.blob() ?: return@mapNotNull null
+            Copy(chatId, t.messageId, blob, teldra = true, teleDriveDiskKey = false)
+        }
+        return fromDocs + fromTexts
+    }
+
     /** As cópias de chaves de um disco (todas, mais recentes primeiro). */
-    private suspend fun allBackups(chatId: Long): List<RemoteDocument> {
+    private suspend fun allBackups(chatId: Long): Pair<List<RemoteDocument>, List<RemoteKeyText>> {
         val out = ArrayList<RemoteDocument>()
+        val texts = ArrayList<RemoteKeyText>()
         var fromMessageId = 0L
         var pages = 0
         while (pages++ < MAX_PAGES) {
@@ -111,10 +142,11 @@ class KeyBackupRepositoryImpl(
                 it.fileName.equals(KeyBackupCodec.BACKUP_FILE_NAME, true) || it.caption.startsWith(BACKUP_MARKER) ||
                     it.fileName.equals(TELDRA_FILE, true) || it.caption.startsWith(TELDRA_MARKER)
             }
+            texts += page.keyTexts
             if (page.nextFromMessageId == 0L) break
             fromMessageId = page.nextFromMessageId
         }
-        return out
+        return out to texts
     }
 
     private suspend fun download(document: RemoteDocument): ByteArray? {
@@ -146,7 +178,12 @@ class KeyBackupRepositoryImpl(
         return out.filter { it.isNotEmpty() }.take(12).map { it.toCharArray() }
     }
 
-    override suspend fun backupHint(): AppResult<String?> = runTelegram {
+    override suspend fun backupHint(chatId: Long?): AppResult<String?> = runTelegram {
+        if (chatId != null) {
+            // Dica da Chave Teldra mais recente deste disco (a que está em uso), senão a da TeleDrive.
+            val teldra = allCopies(chatId).filter { it.teldra }.maxByOrNull { it.messageId }
+            if (teldra != null) return@runTelegram AppResult.Success(keyBackupCodec.readInfo(teldra.blob)?.hint)
+        }
         val blob = downloadBackupBlob()
             ?: return@runTelegram AppResult.Failure(AppError.NotFound)
         AppResult.Success(keyBackupCodec.readInfo(blob)?.hint)
@@ -198,8 +235,8 @@ class KeyBackupRepositoryImpl(
     }
 
     /** Cópia «#drivekey» do TeleDrive 1.8 (legenda) ou TDKB v2 com âmbito de disco. */
-    private fun isTeleDriveDriveKey(doc: RemoteDocument, blob: ByteArray): Boolean =
-        doc.caption.contains(DRIVE_KEY_MARKER) || keyBackupCodec.isDriveKey(blob)
+    private fun isTeleDriveDriveKey(caption: String, blob: ByteArray): Boolean =
+        caption.contains(DRIVE_KEY_MARKER) || keyBackupCodec.isDriveKey(blob)
 
     companion object {
         private const val DRIVE_KEY_MARKER = "#drivekey"

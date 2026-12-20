@@ -1155,4 +1155,18 @@
         <item quantity="other">%1$d синхронизируемой папки</item>
     </plurals>
     <string name="settings_cache_breakdown">Telegram %1$s · превью %2$s · временные %3$s</string>
+    <string name="key_hint_label">Подсказка: %1$s</string>
+    <string name="key_hint_none">У этой копии ключа нет подсказки.</string>
+    <string name="disk_key_no_copy">На этом диске нет копии ключа.</string>
+    <string name="disk_keys_group">Ключи дисков</string>
+    <plurals name="disk_key_locked">
+        <item quantity="one">%1$d файл заблокирован · нажмите, чтобы ввести фразу</item>
+        <item quantity="few">%1$d файла заблокированы · нажмите, чтобы ввести фразу</item>
+        <item quantity="many">%1$d файлов заблокировано · нажмите, чтобы ввести фразу</item>
+        <item quantity="other">%1$d файла заблокировано · нажмите, чтобы ввести фразу</item>
+    </plurals>
+    <string name="disk_key_teldra">Ключ Teldra этого диска есть на этом устройстве</string>
+    <string name="disk_key_teledrive">Ключ TeleDrive</string>
+    <string name="disk_key_unlock_title">Разблокировать «%1$s»</string>
+    <string name="disk_key_unlock_message">Введите фразу ключа Teldra этого диска (ту, что выбрали на ПК при отделении ключа). Если файлы зашифрованы ключом TeleDrive или старым ключом, подойдёт и эта фраза.</string>
 </resources>
