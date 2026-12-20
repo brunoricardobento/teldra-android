@@ -52,7 +52,10 @@ import com.drdisagree.teledrive.resources.settings_stored_unencrypted_never_put
 fun KeyBackupDialog(
     working: Boolean,
     onConfirm: (passphrase: String, hint: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Teldra (20/12): frase nova da Chave Teldra de um disco, sem a antiga. */
+    title: String? = null,
+    message: String? = null
 ) {
     var passphrase by remember { mutableStateOf("") }
     var repeated by remember { mutableStateOf("") }
@@ -62,12 +65,12 @@ fun KeyBackupDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.settings_back_encryption_key)) },
+        title = { Text(title ?: stringResource(Res.string.settings_back_encryption_key)) },
         text = {
             FocusRingHost {
                 Column {
                     Text(
-                        text = stringResource(Res.string.settings_required_encryption_key_wrapped),
+                        text = message ?: stringResource(Res.string.settings_required_encryption_key_wrapped),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

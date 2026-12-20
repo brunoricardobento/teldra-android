@@ -118,6 +118,14 @@ import com.drdisagree.teledrive.resources.disk_key_teledrive
 import com.drdisagree.teledrive.resources.disk_key_unlock_message
 import com.drdisagree.teledrive.resources.disk_key_unlock_title
 import com.drdisagree.teledrive.resources.disk_keys_group
+import com.drdisagree.teledrive.resources.disk_key_change_message
+import com.drdisagree.teledrive.resources.disk_key_change_title
+import com.drdisagree.teledrive.resources.key_code_recovery
+import com.drdisagree.teledrive.resources.key_code_recovery_subtitle
+import com.drdisagree.teledrive.resources.key_code_transfer
+import com.drdisagree.teledrive.resources.key_code_transfer_subtitle
+import com.drdisagree.teledrive.resources.key_code_use
+import com.drdisagree.teledrive.resources.key_code_use_subtitle
 import com.drdisagree.teledrive.resources.settings_group_style
 import com.drdisagree.teledrive.resources.settings_group_layout
 import com.drdisagree.teledrive.resources.settings_group_content
@@ -886,6 +894,50 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
     }
     val diskKeys by viewModel.diskKeys.collectAsStateWithLifecycle()
     var unlockDisk by remember { mutableStateOf<DiskKeyRow?>(null) }
+    // Esqueci-me da frase (20/12): códigos e frase nova sem a antiga, como no PC.
+    val shownCode by viewModel.shownCode.collectAsStateWithLifecycle()
+    var showUseCode by remember { mutableStateOf(false) }
+    var diskActions by remember { mutableStateOf<DiskKeyRow?>(null) }
+    var changeDiskPhrase by remember { mutableStateOf<DiskKeyRow?>(null) }
+    shownCode?.let { shown ->
+        ShownCodeDialog(
+            shown = shown,
+            onCancelTransfer = { viewModel.cancelTransferCode() },
+            onDismiss = { viewModel.dismissCode() }
+        )
+    }
+    if (showUseCode) {
+        UseCodeDialog(
+            working = keyBackupWorking,
+            onConfirm = { code ->
+                showUseCode = false
+                viewModel.useCode(code)
+            },
+            onDismiss = { showUseCode = false }
+        )
+    }
+    diskActions?.let { disk ->
+        DiskKeyActionsDialog(
+            disk = disk,
+            onChangePhrase = { diskActions = null; changeDiskPhrase = disk },
+            onRecoveryCode = { diskActions = null; viewModel.createRecoveryCode(disk.chatId) },
+            onTransfer = { diskActions = null; viewModel.createTransferCode(disk.chatId) },
+            onUnlock = { diskActions = null; viewModel.resetKeyHint(); unlockDisk = disk },
+            onDismiss = { diskActions = null }
+        )
+    }
+    changeDiskPhrase?.let { disk ->
+        KeyBackupDialog(
+            working = keyBackupWorking,
+            onConfirm = { passphrase, hint ->
+                changeDiskPhrase = null
+                viewModel.changeDiskPassphrase(disk, passphrase, hint)
+            },
+            onDismiss = { changeDiskPhrase = null },
+            title = stringResource(Res.string.disk_key_change_title, disk.name),
+            message = stringResource(Res.string.disk_key_change_message)
+        )
+    }
     unlockDisk?.let { disk ->
         KeyRestoreDialog(
             working = keyBackupWorking,
@@ -1019,6 +1071,27 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
                 }
             )
         }
+        add {
+            SettingsClickRow(
+                title = stringResource(Res.string.key_code_use),
+                subtitle = stringResource(Res.string.key_code_use_subtitle),
+                onClick = { showUseCode = true }
+            )
+        }
+        add(visible = prefs.keyBackupCreated) {
+            SettingsClickRow(
+                title = stringResource(Res.string.key_code_recovery),
+                subtitle = stringResource(Res.string.key_code_recovery_subtitle),
+                onClick = { viewModel.createRecoveryCode(null) }
+            )
+        }
+        add(visible = prefs.keyBackupCreated) {
+            SettingsClickRow(
+                title = stringResource(Res.string.key_code_transfer),
+                subtitle = stringResource(Res.string.key_code_transfer_subtitle),
+                onClick = { viewModel.createTransferCode(null) }
+            )
+        }
     }
     // Teldra (20/12): cada disco ligado com a chave que usa; tocar pede a frase só desse disco
     // (a Chave Teldra criada no PC tem a sua própria frase).
@@ -1034,8 +1107,12 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
                             else -> stringResource(Res.string.disk_key_teledrive)
                         },
                         onClick = {
-                            viewModel.resetKeyHint()
-                            unlockDisk = disk
+                            if (disk.teldraKey) {
+                                diskActions = disk
+                            } else {
+                                viewModel.resetKeyHint()
+                                unlockDisk = disk
+                            }
                         }
                     )
                 }

@@ -157,6 +157,13 @@ interface TelegramClient {
     suspend fun deleteMessages(chatId: Long, messageIds: List<Long>)
 
     /**
+     * Teldra (20/12): envia uma mensagem de texto ao canal (código de recuperação ou código para
+     * passar a chave a outro aparelho) e devolve o id definitivo da mensagem.
+     */
+    suspend fun sendText(chatId: Long, text: String): Long =
+        throw UnsupportedOperationException("sendText")
+
+    /**
      * Leaves out this session's own sends, edits and deletions, unsent messages and cache-only
      * deletions.
      */

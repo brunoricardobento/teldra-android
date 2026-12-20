@@ -15,7 +15,11 @@ import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
 import com.drdisagree.teledrive.core.telegram.TelegramException
 import com.drdisagree.teledrive.core.telegram.TelegramUploadEvent
+import com.drdisagree.teledrive.core.crypto.KeyCodes
+import com.drdisagree.teledrive.domain.repository.CodeOutcome
 import com.drdisagree.teledrive.domain.repository.KeyBackupRepository
+import com.drdisagree.teledrive.domain.repository.TransferCode
+import kotlin.io.encoding.Base64
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.first
 import java.io.File
@@ -123,7 +127,8 @@ class KeyBackupRepositoryImpl(
             val teldra = doc.fileName.equals(TELDRA_FILE, ignoreCase = true) || doc.caption.startsWith(TELDRA_MARKER)
             Copy(chatId, doc.messageId, blob, teldra, !teldra && isTeleDriveDriveKey(doc.caption, blob))
         }
-        val fromTexts = texts.mapNotNull { t ->
+        // Só as cópias da frase: os códigos (#teldra-recovery / #teldra-keytransfer) não abrem com ela.
+        val fromTexts = texts.filter { it.text.startsWith(TELDRA_MARKER) }.mapNotNull { t ->
             val blob = t.blob() ?: return@mapNotNull null
             Copy(chatId, t.messageId, blob, teldra = true, teleDriveDiskKey = false)
         }
@@ -221,6 +226,109 @@ class KeyBackupRepositoryImpl(
             settingsRepository.update { it.copy(storageChatId = chatId) }
         }
         return chatId
+    }
+
+    // ---------------------------------------------------------------- esqueci-me da frase (20/12)
+
+    /** A chave e o âmbito que um disco usa neste aparelho: a Chave Teldra dele, senão a TeleDrive. */
+    private fun scopeFor(chatId: Long?): Pair<String, ByteArray>? {
+        chatId?.let { KeyRing.diskKey(it) }?.let { return KeyCodes.SCOPE_TELDRA to it }
+        val shared = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return null
+        return KeyCodes.SCOPE_TELEDRIVE to shared
+    }
+
+    /** Mensagens de texto de um tipo (código de recuperação ou de passagem), mais recentes primeiro. */
+    private suspend fun codeTexts(chatId: Long, marker: String): List<RemoteKeyText> {
+        val out = ArrayList<RemoteKeyText>()
+        var fromMessageId = 0L
+        var pages = 0
+        // O código de passagem é recente; o de recuperação pode ter meses.
+        val maxPages = if (marker == RemoteKeyText.TRANSFER) 3 else MAX_PAGES
+        while (pages++ < maxPages) {
+            val page = telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
+            out += page.keyTexts.filter { it.text.startsWith(marker) }
+            if (page.nextFromMessageId == 0L) break
+            fromMessageId = page.nextFromMessageId
+        }
+        return out.sortedByDescending { it.messageId }
+    }
+
+    private fun codeMessage(marker: String, scope: String, blob: ByteArray, expires: Long? = null): String =
+        "$marker $scope" + (expires?.let { " $it" } ?: "") + "\n" + Base64.Default.encode(blob)
+
+    override suspend fun createRecoveryCode(chatId: Long?): AppResult<String> = runTelegram {
+        val (scope, key) = scopeFor(chatId) ?: return@runTelegram AppResult.Failure(AppError.KeyUnreadable)
+        // Chave Teldra: só no canal do disco. Chave TeleDrive: em todos os discos que a usam.
+        val chats = if (scope == KeyCodes.SCOPE_TELDRA) listOf(chatId!!)
+        else activeChats().filter { KeyRing.diskKey(it) == null }.ifEmpty { listOf(storageChatId()) }
+        val old = chats.flatMap { chat ->
+            codeTexts(chat, RemoteKeyText.RECOVERY).filter { it.header.getOrNull(1) == scope }.map { chat to it.messageId }
+        }
+        val code = KeyCodes.newCode(KeyCodes.RECOVERY_LENGTH)
+        val text = codeMessage(RemoteKeyText.RECOVERY, scope, keyBackupCodec.encode(key, code.toCharArray(), null))
+        for (chat in chats) telegramClient.sendText(chat, text)
+        // Só depois de as novas estarem no canal: o código anterior deixa de servir.
+        old.groupBy({ it.first }, { it.second }).forEach { (chat, ids) ->
+            runCatching { telegramClient.deleteMessages(chat, ids) }
+        }
+        AppResult.Success(KeyCodes.display(code))
+    }
+
+    override suspend fun createTransferCode(chatId: Long?): AppResult<TransferCode> = runTelegram {
+        val (scope, key) = scopeFor(chatId) ?: return@runTelegram AppResult.Failure(AppError.KeyUnreadable)
+        val chat = chatId ?: storageChatId()
+        val code = KeyCodes.newCode(KeyCodes.TRANSFER_LENGTH)
+        val expires = System.currentTimeMillis() + KeyCodes.TRANSFER_MILLIS
+        val text = codeMessage(RemoteKeyText.TRANSFER, scope, keyBackupCodec.encode(key, code.toCharArray(), null), expires)
+        val messageId = telegramClient.sendText(chat, text)
+        AppResult.Success(TransferCode(KeyCodes.display(code), expires, chat, messageId))
+    }
+
+    override suspend fun cancelTransferCode(code: TransferCode) {
+        runCatching { telegramClient.deleteMessages(code.chatId, listOf(code.messageId)) }
+    }
+
+    override suspend fun useCode(code: String): AppResult<CodeOutcome> = runTelegram {
+        val clean = KeyCodes.normalize(code)
+        val marker = when (clean.length) {
+            KeyCodes.RECOVERY_LENGTH -> RemoteKeyText.RECOVERY
+            KeyCodes.TRANSFER_LENGTH -> RemoteKeyText.TRANSFER
+            else -> return@runTelegram AppResult.Success(CodeOutcome.Incomplete)
+        }
+        val transfer = marker == RemoteKeyText.TRANSFER
+        var expired = 0
+        for (chat in activeChats()) {
+            for (t in codeTexts(chat, marker)) {
+                val expires = t.header.getOrNull(2)?.toLongOrNull()
+                if (expires != null && expires < System.currentTimeMillis()) {
+                    expired++
+                    runCatching { telegramClient.deleteMessages(chat, listOf(t.messageId)) }
+                    continue
+                }
+                val blob = t.blob() ?: continue
+                val key = keyBackupCodec.decode(blob, clean.toCharArray()) ?: continue
+                val teldra = t.header.getOrNull(1) == KeyCodes.SCOPE_TELDRA
+                KeyRing.learn(key, teleDrive = !teldra, chatId = chat)
+                if (transfer) runCatching { telegramClient.deleteMessages(chat, listOf(t.messageId)) }
+                return@runTelegram AppResult.Success(CodeOutcome.Opened(teldra, chat))
+            }
+        }
+        AppResult.Success(if (transfer && expired > 0) CodeOutcome.Expired else CodeOutcome.WrongCode)
+    }
+
+    override suspend fun changeDiskPassphrase(
+        chatId: Long,
+        passphrase: CharArray,
+        hint: String?,
+        removeOld: Boolean
+    ): AppResult<Unit> = runTelegram {
+        val key = KeyRing.diskKey(chatId) ?: return@runTelegram AppResult.Failure(AppError.KeyUnreadable)
+        val old = if (removeOld) allCopies(chatId).filter { it.teldra && !it.teleDriveDiskKey }.map { it.messageId } else emptyList()
+        val blob = keyBackupCodec.encode(key, passphrase, hint)
+        val id = telegramClient.sendText(chatId, "$TELDRA_MARKER\n" + Base64.Default.encode(blob))
+        val gone = old.filter { it != id }
+        if (gone.isNotEmpty()) runCatching { telegramClient.deleteMessages(chatId, gone) }
+        AppResult.Success(Unit)
     }
 
     private suspend fun <T> runTelegram(block: suspend () -> AppResult<T>): AppResult<T> = try {

@@ -28,6 +28,12 @@ import com.drdisagree.teledrive.presentation.common.UiText
 import com.drdisagree.teledrive.presentation.common.toUiText
 import com.drdisagree.teledrive.presentation.files.ShareRequest
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.key_code_cancelled
+import com.drdisagree.teledrive.resources.key_code_expired
+import com.drdisagree.teledrive.resources.key_code_incomplete
+import com.drdisagree.teledrive.resources.key_code_opened
+import com.drdisagree.teledrive.resources.key_code_wrong
+import com.drdisagree.teledrive.domain.repository.CodeOutcome
 import com.drdisagree.teledrive.resources.about_no_update
 import com.drdisagree.teledrive.resources.files_removed_local_copies
 import com.drdisagree.teledrive.resources.message_backing_up_new_folder
@@ -42,7 +48,10 @@ import com.drdisagree.teledrive.resources.settings_debug_log_empty
 import com.drdisagree.teledrive.resources.settings_free_up_none
 import com.drdisagree.teledrive.resources.settings_free_up_space_started
 import com.drdisagree.teledrive.resources.settings_nothing_to_remove
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -249,6 +258,7 @@ class SettingsViewModel(
     fun backUpEncryptionKey(passphrase: String, hint: String, enableEncryption: Boolean) {
         _keyBackupWorking.value = true
         viewModelScope.launch {
+            val firstBackup = !settingsRepository.preferences.first().keyBackupCreated
             val result = keyBackupRepository.createBackup(
                 passphrase.toCharArray(),
                 hint.takeIf { it.isNotBlank() }
@@ -263,10 +273,103 @@ class SettingsViewModel(
                         )
                     }
                     _messages.tryEmit(UiText.Resource(Res.string.message_key_backup_saved))
+                    // Chave nova (20/12): o código de recuperação aparece logo, uma só vez.
+                    if (firstBackup) createRecoveryCode(null)
                 }
 
                 is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- esqueci-me da frase (20/12)
+
+    private val _shownCode = MutableStateFlow<ShownCode?>(null)
+    /** Código à vista (recuperação ou passagem); o Teldra não o guarda. */
+    val shownCode: StateFlow<ShownCode?> = _shownCode.asStateFlow()
+
+    /** `chatId` = Chave Teldra desse disco; null = Chave TeleDrive. */
+    fun createRecoveryCode(chatId: Long?) {
+        _keyBackupWorking.value = true
+        viewModelScope.launch {
+            val result = keyBackupRepository.createRecoveryCode(chatId)
+            _keyBackupWorking.value = false
+            when (result) {
+                is AppResult.Success -> _shownCode.value = ShownCode.Recovery(result.value)
+                is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
+            }
+        }
+    }
+
+    fun createTransferCode(chatId: Long?) {
+        _keyBackupWorking.value = true
+        viewModelScope.launch {
+            val result = keyBackupRepository.createTransferCode(chatId)
+            _keyBackupWorking.value = false
+            when (result) {
+                is AppResult.Success -> {
+                    val shown = ShownCode.Transfer(result.value)
+                    _shownCode.value = shown
+                    // Passados os 10 minutos sai do ecrã e do canal (quem o usa já o apagou).
+                    delay((result.value.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0))
+                    if (_shownCode.value == shown) _shownCode.value = null
+                    keyBackupRepository.cancelTransferCode(result.value)
+                }
+                is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
+            }
+        }
+    }
+
+    fun cancelTransferCode() {
+        val shown = _shownCode.value as? ShownCode.Transfer ?: return
+        _shownCode.value = null
+        viewModelScope.launch {
+            keyBackupRepository.cancelTransferCode(shown.code)
+            _messages.tryEmit(UiText.Resource(Res.string.key_code_cancelled))
+        }
+    }
+
+    fun dismissCode() {
+        _shownCode.value = null
+    }
+
+    fun useCode(code: String) {
+        _keyBackupWorking.value = true
+        viewModelScope.launch {
+            val result = keyBackupRepository.useCode(code)
+            _keyBackupWorking.value = false
+            keyRingTick.value++
+            val message = when (result) {
+                is AppResult.Failure -> result.error.toUiText()
+                is AppResult.Success -> when (val outcome = result.value) {
+                    is CodeOutcome.Opened -> {
+                        if (!outcome.teldraKey) settingsRepository.update { it.copy(keyBackupCreated = true) }
+                        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { syncRepository.fullResync() }
+                        UiText.Resource(Res.string.key_code_opened)
+                    }
+                    CodeOutcome.Incomplete -> UiText.Resource(Res.string.key_code_incomplete)
+                    CodeOutcome.Expired -> UiText.Resource(Res.string.key_code_expired)
+                    CodeOutcome.WrongCode -> UiText.Resource(Res.string.key_code_wrong)
+                }
+            }
+            _messages.tryEmit(message)
+        }
+    }
+
+    /** Frase nova da Chave Teldra de um disco sem a antiga; as cópias antigas saem se nada ficar por abrir. */
+    fun changeDiskPassphrase(disk: DiskKeyRow, passphrase: String, hint: String) {
+        _keyBackupWorking.value = true
+        viewModelScope.launch {
+            val result = keyBackupRepository.changeDiskPassphrase(
+                disk.chatId, passphrase.toCharArray(), hint.takeIf { it.isNotBlank() }, removeOld = disk.locked == 0
+            )
+            _keyBackupWorking.value = false
+            _messages.tryEmit(
+                when (result) {
+                    is AppResult.Success -> UiText.Resource(Res.string.message_key_backup_saved)
+                    is AppResult.Failure -> result.error.toUiText()
+                }
+            )
         }
     }
 

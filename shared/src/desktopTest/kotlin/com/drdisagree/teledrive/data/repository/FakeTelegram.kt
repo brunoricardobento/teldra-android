@@ -135,6 +135,14 @@ internal class FakeTelegram : TelegramClient by unused() {
     override suspend fun deleteMessages(chatId: Long, messageIds: List<Long>) {
         deletedMessages += messageIds
         storedFiles.keys.removeAll { it.messageId in messageIds }
+        keyTexts = keyTexts.filterNot { it.messageId in messageIds }
+    }
+
+    /** Teldra: códigos da chave em mensagens de texto; ficam visíveis em keyTexts. */
+    override suspend fun sendText(chatId: Long, text: String): Long {
+        val id = nextMessageId++
+        keyTexts = listOf(com.drdisagree.teledrive.core.telegram.RemoteKeyText(id, text)) + keyTexts
+        return id
     }
 
     override suspend fun getDocument(chatId: Long, messageId: Long): RemoteDocument? =

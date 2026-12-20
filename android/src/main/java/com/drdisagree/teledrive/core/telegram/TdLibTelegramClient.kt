@@ -996,6 +996,37 @@ class TdLibTelegramClient(
         }
     }.buffer(capacity = 64)
 
+    /** Teldra: mensagem de texto (códigos da chave); devolve o id definitivo depois de o Telegram a confirmar. */
+    override suspend fun sendText(chatId: Long, text: String): Long {
+        val content = TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, false)
+        val subscribed = CompletableDeferred<Unit>()
+        val pendingMessageId = CompletableDeferred<Long>()
+        val sent = coroutineScope {
+            val outcome = async {
+                withTimeoutOrNull(COPY_TIMEOUT_MS.milliseconds) {
+                    updates.onSubscription { subscribed.complete(Unit) }.first { update ->
+                        val pendingId = pendingMessageId.await()
+                        (update is TdApi.UpdateMessageSendSucceeded &&
+                                update.oldMessageId == pendingId) ||
+                                (update is TdApi.UpdateMessageSendFailed &&
+                                        update.oldMessageId == pendingId)
+                    }
+                }
+            }
+            subscribed.await()
+            val pending: TdApi.Message =
+                paced { send(TdApi.SendMessage(chatId, null, null, null, null, content)) }
+            pendingMessageId.complete(pending.id)
+            outcome.await()
+        }
+        return when (sent) {
+            is TdApi.UpdateMessageSendSucceeded -> sent.message.id
+            is TdApi.UpdateMessageSendFailed ->
+                throw TelegramException.from(sent.error.code, sent.error.message)
+            else -> throw TelegramException(500, "Message not confirmed")
+        }
+    }
+
     override suspend fun copyDocument(
         chatId: Long,
         remoteFileId: String,
@@ -1216,7 +1247,7 @@ class TdLibTelegramClient(
         )
         val keyTexts = found.messages.mapNotNull { m ->
             val text = (m.content as? TdApi.MessageText)?.text?.text ?: return@mapNotNull null
-            if (text.startsWith(RemoteKeyText.MARKER)) RemoteKeyText(m.id, text) else null
+            if (RemoteKeyText.isTeldraKeyText(text)) RemoteKeyText(m.id, text) else null
         }
         return RemoteDocumentPage(
             documents = documents,
