@@ -802,6 +802,8 @@
     <string name="settings_retry_attempts">Tentativi di riprova</string>
     <string name="settings_transfers_wi_fi_only">Trasferisci solo tramite Wi-Fi</string>
     <string name="settings_transfers_wi_fi_only_summary">Si applica ai caricamenti e ai download avviati dall'utente</string>
+    <string name="settings_offline_refresh_metered">Aggiorna i file offline con i dati mobili</string>
+    <string name="settings_offline_refresh_metered_summary">Le copie offline cambiate su un altro dispositivo e i nuovi file delle cartelle offline si scaricano da soli. Per impostazione predefinita, solo con Wi-Fi.</string>
 
     <!-- Exclusions -->
     <string name="exclusions_change_file">Cambia file</string>

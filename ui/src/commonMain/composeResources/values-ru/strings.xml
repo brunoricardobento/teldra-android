@@ -827,6 +827,8 @@
     <string name="settings_retry_attempts">Количество повторов</string>
     <string name="settings_transfers_wi_fi_only">Передача только по Wi-Fi</string>
     <string name="settings_transfers_wi_fi_only_summary">Применяется к вручную запущенным загрузкам и скачиваниям</string>
+    <string name="settings_offline_refresh_metered">Обновлять офлайн-файлы по мобильной сети</string>
+    <string name="settings_offline_refresh_metered_summary">Офлайн-копии, измененные на другом устройстве, и новые файлы в офлайн-папках загружаются автоматически. По умолчанию только по Wi-Fi.</string>
 
     <!-- Exclusions -->
     <string name="exclusions_change_file">Изменить файл</string>

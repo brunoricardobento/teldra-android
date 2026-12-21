@@ -75,4 +75,9 @@ class DesktopDownloadWriter(
     private companion object {
         const val ROOT_DIR = "TeleDrive"
     }
+
+    override fun isDownloadedCopy(path: String): Boolean = runCatching {
+        val root = directoryFor(null).canonicalPath + File.separator
+        File(path).canonicalPath.startsWith(root)
+    }.getOrDefault(false)
 }

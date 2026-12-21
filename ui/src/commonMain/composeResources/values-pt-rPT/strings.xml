@@ -801,6 +801,8 @@
     <string name="settings_retry_attempts">Tentativas</string>
     <string name="settings_transfers_wi_fi_only">Transferir apenas por Wi-Fi</string>
     <string name="settings_transfers_wi_fi_only_summary">Aplica-se a envios e transferências iniciados por si</string>
+    <string name="settings_offline_refresh_metered">Atualizar ficheiros off-line com dados móveis</string>
+    <string name="settings_offline_refresh_metered_summary">As cópias off-line que mudaram noutro aparelho e os ficheiros novos das pastas off-line são descarregados sozinhos. Por omissão, só com Wi-Fi.</string>
 
     <!-- Exclusions -->
     <string name="exclusions_change_file">Alterar ficheiro</string>

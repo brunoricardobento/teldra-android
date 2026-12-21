@@ -227,6 +227,8 @@ import com.drdisagree.teledrive.resources.settings_theme
 import com.drdisagree.teledrive.resources.settings_theme_color
 import com.drdisagree.teledrive.resources.settings_tighter_list_rows_without
 import com.drdisagree.teledrive.resources.settings_transfers_wi_fi_only
+import com.drdisagree.teledrive.resources.settings_offline_refresh_metered
+import com.drdisagree.teledrive.resources.settings_offline_refresh_metered_summary
 import com.drdisagree.teledrive.resources.settings_transfers_wi_fi_only_summary
 import com.drdisagree.teledrive.resources.settings_turn_off_app_lock
 import com.drdisagree.teledrive.resources.settings_unlock_files_encrypted_earlier
@@ -1307,6 +1309,16 @@ private fun AdvancedSection(
                 checked = !prefs.allowMeteredTransfers,
                 onChange = { value ->
                     viewModel.update { it.copy(allowMeteredTransfers = !value) }
+                }
+            )
+        }
+        add {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.settings_offline_refresh_metered),
+                subtitle = stringResource(Res.string.settings_offline_refresh_metered_summary),
+                checked = prefs.offlineRefreshOnMetered,
+                onChange = { value ->
+                    viewModel.update { it.copy(offlineRefreshOnMetered = value) }
                 }
             )
         }

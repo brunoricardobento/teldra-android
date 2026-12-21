@@ -804,6 +804,8 @@
     <string name="settings_retry_attempts">Retry attempts</string>
     <string name="settings_transfers_wi_fi_only">Transfer on Wi-Fi only</string>
     <string name="settings_transfers_wi_fi_only_summary">Applies to uploads and downloads you start yourself</string>
+    <string name="settings_offline_refresh_metered">Update offline files on mobile data</string>
+    <string name="settings_offline_refresh_metered_summary">Offline copies that changed on another device, and new files in offline folders, download on their own. By default only on Wi-Fi.</string>
 
     <!-- Exclusions -->
     <string name="exclusions_change_file">Change file</string>

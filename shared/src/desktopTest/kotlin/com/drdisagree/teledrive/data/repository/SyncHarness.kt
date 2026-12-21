@@ -5,7 +5,12 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
+import com.drdisagree.teledrive.core.files.DownloadWriter
+import com.drdisagree.teledrive.core.files.LocalCleanup
+import com.drdisagree.teledrive.core.files.LocalCopyDeleter
 import com.drdisagree.teledrive.core.files.NoteStore
+import com.drdisagree.teledrive.core.files.PartialDownload
+import java.io.OutputStream
 import com.drdisagree.teledrive.data.local.database.TeleDriveDatabase
 import com.drdisagree.teledrive.data.remote.telegram.ManifestCodec
 import com.drdisagree.teledrive.data.remote.telegram.RemoteFileManifest
@@ -57,6 +62,25 @@ internal class SyncHarness : AutoCloseable {
     val indexSnapshot = IndexSnapshot(storagePaths, telegram, folderState)
     val noteStore = NoteStore(storagePaths)
 
+    /** Where this app's downloads go in the tests: copies there may be replaced, others never. */
+    val downloadsDir: File = kotlin.io.path.createTempDirectory("teldra-downloads").toFile()
+    val downloadWriter = object : DownloadWriter {
+        override fun write(fileName: String, mimeType: String, folderPath: String?, body: (OutputStream) -> Unit): String? =
+            File(downloadsDir, fileName).also { f -> f.outputStream().use(body) }.absolutePath
+        override fun openPartial(fileName: String, mimeType: String, folderPath: String?, token: String?): PartialDownload? = null
+        override fun freeBytes(folderPath: String?): Long? = null
+        override fun isDownloadedCopy(path: String): Boolean =
+            File(path).canonicalPath.startsWith(downloadsDir.canonicalPath + File.separator)
+    }
+    val localCopyDeleter = object : LocalCopyDeleter {
+        override fun delete(paths: List<String>): LocalCleanup {
+            paths.forEach { File(it).delete() }
+            return LocalCleanup(paths.size)
+        }
+        override fun needsUserConsent(): Boolean = false
+        override fun isGone(path: String): Boolean = !File(path).exists()
+    }
+
     fun newSync() = SyncRepositoryImpl(
         telegramClient = telegram,
         fileDao = database.fileDao(),
@@ -78,7 +102,9 @@ internal class SyncHarness : AutoCloseable {
         settingsRepository = settings,
         noteStore = noteStore,
         transferDao = database.transferDao(),
-        database = database
+        database = database,
+        downloadWriter = downloadWriter,
+        localCopyDeleter = localCopyDeleter
     )
 
     fun caption(manifest: RemoteFileManifest) = codec.encode(manifest, encrypt = false)
@@ -89,5 +115,6 @@ internal class SyncHarness : AutoCloseable {
         telegram.cleanUp()
         storagePaths.cacheDir.deleteRecursively()
         storagePaths.filesDir.deleteRecursively()
+        downloadsDir.deleteRecursively()
     }
 }

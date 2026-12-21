@@ -5,6 +5,8 @@ import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.KeyBackupCodec
 import com.drdisagree.teledrive.core.files.MimeTypes
+import com.drdisagree.teledrive.core.files.DownloadWriter
+import com.drdisagree.teledrive.core.files.LocalCopyDeleter
 import com.drdisagree.teledrive.core.files.NoteStore
 import com.drdisagree.teledrive.core.publish.PublishScheduler
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
@@ -66,7 +68,9 @@ class SyncRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val noteStore: NoteStore,
     private val transferDao: TransferDao,
-    private val database: TeleDriveDatabase
+    private val database: TeleDriveDatabase,
+    private val downloadWriter: DownloadWriter,
+    private val localCopyDeleter: LocalCopyDeleter
 ) : SyncRepository {
 
     private val _syncing = MutableStateFlow(false)
@@ -551,6 +555,17 @@ class SyncRepositoryImpl(
                     noteStore.holds(path) && !transferDao.hasPendingUpload(existing.id)
         }
 
+        // «Available offline» copy that another device changed (the PC writes no content hash, so a
+        // new Telegram document also counts): the old copy goes and OfflineAutoRefresher downloads
+        // the new one. Only copies this app downloaded; the user's own files are never touched.
+        val staleOffline = existing?.localPath?.takeIf { path ->
+            staleNote == null && !laterPart &&
+                    contentChanged(existing, manifest, document.uniqueFileId) &&
+                    downloadWriter.isDownloadedCopy(path) &&
+                    !transferDao.hasPendingUpload(existing.id) &&
+                    fileDao.keptOfflineIds(listOf(existing.id)).isNotEmpty()
+        }
+
         val now = System.currentTimeMillis()
         val trashedAt = when {
             local != null && choice.keepsLocal { it.trashedAt } -> local.trashedAt
@@ -566,7 +581,7 @@ class SyncRepositoryImpl(
             sizeBytes = manifest?.sizeBytes ?: document.sizeBytes,
             mimeType = mime,
             category = FileCategory.fromMimeType(mime),
-            localPath = existing?.localPath?.takeIf { staleNote == null },
+            localPath = existing?.localPath?.takeIf { staleNote == null && staleOffline == null },
             contentHash = manifest?.contentHash ?: existing?.contentHash,
             chatId = document.chatId,
             messageId = document.messageId,
@@ -622,6 +637,7 @@ class SyncRepositoryImpl(
         }
 
         staleNote?.let { File(it).delete() }
+        staleOffline?.let { path -> runCatching { localCopyDeleter.delete(listOf(path)) } }
         return when {
             existing == null -> {
                 fileDao.upsert(entity)
@@ -677,4 +693,18 @@ class SyncRepositoryImpl(
         private const val CATCH_UP_INTERVAL_MS = 60_000L
         private const val LIVE_BATCH_MS = 2_000L
     }
+
+    /** The file on Telegram is not the one the local copy was made from. */
+    private fun contentChanged(
+        existing: FileEntity,
+        manifest: RemoteFileManifest?,
+        remoteUniqueId: String?
+    ): Boolean {
+        val newHash = manifest?.contentHash
+        val oldHash = existing.contentHash
+        if (newHash != null && oldHash != null) return newHash != oldHash
+        return existing.remoteUniqueId != null && remoteUniqueId != null &&
+                remoteUniqueId != existing.remoteUniqueId
+    }
+
 }

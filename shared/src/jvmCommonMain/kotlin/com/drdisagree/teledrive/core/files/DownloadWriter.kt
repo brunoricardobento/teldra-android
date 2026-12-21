@@ -26,4 +26,10 @@ interface DownloadWriter {
         sizeBytes: Long,
         contentHash: String
     ): String? = null
+
+    /**
+     * True when [path] is a copy this app downloaded (its download folder), never a file of the
+     * user's own: only those may be replaced when the file changes on another device.
+     */
+    fun isDownloadedCopy(path: String): Boolean = false
 }

@@ -208,6 +208,8 @@ class SettingsRepositoryImpl(
                 ?: defaults.transferRetryCount,
             allowMeteredTransfers = this[PreferenceKeys.ALLOW_METERED_TRANSFERS]
                 ?: defaults.allowMeteredTransfers,
+            offlineRefreshOnMetered = this[PreferenceKeys.OFFLINE_REFRESH_ON_METERED]
+                ?: defaults.offlineRefreshOnMetered,
             debugLogging = this[PreferenceKeys.DEBUG_LOGGING] ?: defaults.debugLogging
         )
     }
@@ -285,6 +287,7 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.TRANSFER_CONCURRENCY] = prefs.transferConcurrency
         this[PreferenceKeys.TRANSFER_RETRY_COUNT] = prefs.transferRetryCount
         this[PreferenceKeys.ALLOW_METERED_TRANSFERS] = prefs.allowMeteredTransfers
+        this[PreferenceKeys.OFFLINE_REFRESH_ON_METERED] = prefs.offlineRefreshOnMetered
         this[PreferenceKeys.DEBUG_LOGGING] = prefs.debugLogging
     }
 

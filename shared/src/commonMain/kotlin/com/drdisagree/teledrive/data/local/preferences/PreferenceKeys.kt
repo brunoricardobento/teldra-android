@@ -82,5 +82,6 @@ object PreferenceKeys {
     val TRANSFER_CONCURRENCY = intPreferencesKey("transfer_concurrency")
     val TRANSFER_RETRY_COUNT = intPreferencesKey("transfer_retry_count")
     val ALLOW_METERED_TRANSFERS = booleanPreferencesKey("allow_metered_transfers")
+    val OFFLINE_REFRESH_ON_METERED = booleanPreferencesKey("offline_refresh_on_metered")
     val DEBUG_LOGGING = booleanPreferencesKey("debug_logging")
 }

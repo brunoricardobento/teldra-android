@@ -15,4 +15,5 @@ val transferEngineModule = module {
     singleOf(::MediaSourceFactory)
     singleOf(::TransferExecutor)
     singleOf(::TransferQueueDrainer)
+    singleOf(::OfflineAutoRefresher)
 }

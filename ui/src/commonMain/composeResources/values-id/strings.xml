@@ -797,6 +797,8 @@
     <string name="settings_retry_attempts">Jumlah percobaan ulang (retry)</string>
     <string name="settings_transfers_wi_fi_only">Transfer hanya pakai Wi-Fi</string>
     <string name="settings_transfers_wi_fi_only_summary">Hanya berlaku pada unduhan dan unggahan yang Anda mulai secara manual</string>
+    <string name="settings_offline_refresh_metered">Perbarui file offline dengan data seluler</string>
+    <string name="settings_offline_refresh_metered_summary">Salinan offline yang berubah di perangkat lain dan file baru di folder offline diunduh otomatis. Secara bawaan hanya lewat Wi-Fi.</string>
 
     <!-- Exclusions -->
     <string name="exclusions_change_file">Ubah file</string>

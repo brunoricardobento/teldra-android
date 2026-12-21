@@ -57,6 +57,8 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
 
     private val telegramClient: TelegramClient by inject()
 
+    private val offlineAutoRefresher: com.drdisagree.teledrive.core.transfer.OfflineAutoRefresher by inject()
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
@@ -82,6 +84,8 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
             reconnect = telegramClient::reconnect
         ).register(this)
         debugLogController.start(applicationScope, alwaysVerbose = BuildConfig.DEBUG)
+        // Offline copies that changed elsewhere download again on their own (Wi-Fi only by default).
+        offlineAutoRefresher.start(applicationScope)
         applicationScope.launch {
             transferRepository.recoverOrphanedTransfers()
             fileRepository.sweepImportOrphans()

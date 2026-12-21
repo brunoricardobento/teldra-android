@@ -178,6 +178,11 @@ class MediaStoreDownloadWriter(
         }
     }
 
+    override fun isDownloadedCopy(path: String): Boolean {
+        val root = directoryFor(null).absolutePath.trimEnd('/') + "/"
+        return path.startsWith(root) || path.contains("/${Environment.DIRECTORY_DOWNLOADS}/$FOLDER_NAME/")
+    }
+
     private fun directoryFor(folderPath: String?): File {
         val root = File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),

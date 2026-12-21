@@ -69,6 +69,8 @@ data class UserPreferences(
     val transferConcurrency: Int = 2,
     val transferRetryCount: Int = 3,
     val allowMeteredTransfers: Boolean = true,
+    /** Offline copies that changed (and new files in offline folders) also download on mobile data. */
+    val offlineRefreshOnMetered: Boolean = false,
     val debugLogging: Boolean = false,
 
     val updateCheckEnabled: Boolean = true,

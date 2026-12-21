@@ -802,6 +802,8 @@
     <string name="settings_retry_attempts">Intentos de reintento</string>
     <string name="settings_transfers_wi_fi_only">Transferir solo con Wi-Fi</string>
     <string name="settings_transfers_wi_fi_only_summary">Se aplica a las subidas y descargas que inicias tú</string>
+    <string name="settings_offline_refresh_metered">Actualizar archivos sin conexión con datos móviles</string>
+    <string name="settings_offline_refresh_metered_summary">Las copias sin conexión que cambiaron en otro dispositivo y los archivos nuevos de las carpetas sin conexión se descargan solos. Por defecto, solo con Wi-Fi.</string>
 
     <!-- Exclusions -->
     <string name="exclusions_change_file">Cambiar archivo</string>
