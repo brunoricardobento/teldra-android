@@ -51,6 +51,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -102,9 +103,71 @@ private enum class DriveView { MINE, SHARED }
 fun DriveScreen(onBack: () -> Unit) = ProvideMusicLanguage {
     val auth = koinInject<GDriveAuth>()
     val account by auth.account.collectAsState()
+    // Chave recusada: volta ao ecrã da credencial; «voltar» regressa à lista.
+    var changingKey by remember { mutableStateOf(false) }
+    LaunchedEffect(account.signedIn, account.refused) { if (account.signedIn && account.refused == null) changingKey = false }
+    BackHandler(enabled = changingKey) { changingKey = false }
     when {
-        !account.hasCredential || !account.signedIn -> DriveSetup(account, auth, onBack)
-        else -> DriveBrowser(auth, onBack)
+        // Um só DriveSetup: guardar a chave nova apaga a sessão antiga, e o login em curso não pode ser interrompido.
+        !account.hasCredential || !account.signedIn || changingKey ->
+            DriveSetup(account, auth, onBack = { if (changingKey) changingKey = false else onBack() })
+        account.paused -> DrivePaused(auth, onBack)
+        else -> DriveBrowser(auth, onChangeKey = { changingKey = true }, onBack = onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DrivePaused(auth: GDriveAuth, onBack: () -> Unit) {
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Google Drive") },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, musicString(R.string.music_back)) } },
+        )
+    }) { pad ->
+        Column(
+            Modifier.padding(pad).fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(musicString(R.string.drive_paused_text), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = { auth.setPaused(false) }) { Text(musicString(R.string.drive_resume)) }
+        }
+    }
+}
+
+/** A Google recusou a conta: diz porquê, em vez de mostrar a última lista como se estivesse ligado. */
+@Composable
+private fun DriveRefused(refused: String, auth: GDriveAuth, onChangeKey: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val color = MaterialTheme.colorScheme.onErrorContainer
+        Text(musicString(R.string.drive_refused_title), color = color, style = MaterialTheme.typography.titleSmall)
+        Text(
+            musicString(if (refused == GDriveAuth.REFUSED_KEY) R.string.drive_refused_key else R.string.drive_refused_session) +
+                " " + musicString(R.string.drive_refused_list),
+            color = color, style = MaterialTheme.typography.bodySmall,
+        )
+        error?.let { Text(it, color = color, style = MaterialTheme.typography.bodySmall, maxLines = 4) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled = !busy,
+                onClick = {
+                    if (refused == GDriveAuth.REFUSED_KEY) onChangeKey()
+                    else {
+                        busy = true; error = null
+                        scope.launch { error = auth.signIn(); busy = false }
+                    }
+                },
+            ) { Text(musicString(R.string.drive_reconnect)) }
+            OutlinedButton(onClick = { auth.setPaused(true) }) { Text(musicString(R.string.drive_pause), color = color) }
+        }
+        if (busy) Text(musicString(R.string.drive_waiting_browser), color = color, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -168,7 +231,7 @@ private data class Crumb(val id: String, val name: String)
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DriveBrowser(auth: GDriveAuth, onBack: () -> Unit) {
+private fun DriveBrowser(auth: GDriveAuth, onChangeKey: () -> Unit, onBack: () -> Unit) {
     val api = koinInject<GDriveApi>()
     val music = koinInject<MusicController>()
     val context = LocalContext.current
@@ -183,13 +246,15 @@ private fun DriveBrowser(auth: GDriveAuth, onBack: () -> Unit) {
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var reload by remember { mutableStateOf(0) }
+    var stale by remember { mutableStateOf(false) }
     var video by remember { mutableStateOf<Pair<GDriveItem, List<Pair<String, String>>>?>(null) }
     var image by remember { mutableStateOf<File?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val current = stack.last()
-    LaunchedEffect(view, current.id, reload, if (searching) query else "") {
+    LaunchedEffect(view, current.id, reload, if (searching) query else "", account.refreshToken) {
         error = null
+        stale = false
         // Pasta já vista: mostra logo a última lista e atualiza por baixo (antes, cada pasta e cada
         // «voltar atrás» esperava pela Internet com o ecrã vazio).
         val plainFolder = !searching && !(view == DriveView.SHARED && stack.size == 1)
@@ -204,7 +269,10 @@ private fun DriveBrowser(auth: GDriveAuth, onBack: () -> Unit) {
                 }
             }
         }
-        result.onSuccess { items = it }.onFailure { if (items == null) error = it.message ?: it.toString() }
+        result.onSuccess { items = it }.onFailure {
+            // Com a última lista no ecrã, diz que não foi possível atualizá-la.
+            if (items == null) error = it.message ?: it.toString() else stale = true
+        }
     }
 
     BackHandler(enabled = searching || stack.size > 1) {
@@ -214,6 +282,8 @@ private fun DriveBrowser(auth: GDriveAuth, onBack: () -> Unit) {
     fun openItem(item: GDriveItem, siblings: List<GDriveItem>) {
         when {
             item.isFolder -> stack += Crumb(item.targetId, item.name)
+            account.refused != null && !item.isGoogleDoc ->
+                Toast.makeText(context, R.string.drive_refused_title, Toast.LENGTH_SHORT).show()
             item.isGoogleDoc -> item.webViewLink?.let { open(context, Uri.parse(it)) }
             MusicTrack.isAudio(item.name) -> {
                 val tracks = siblings.filter { !it.isFolder && MusicTrack.isAudio(it.name) }.map { s ->
@@ -285,6 +355,12 @@ private fun DriveBrowser(auth: GDriveAuth, onBack: () -> Unit) {
         )
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
+            val refused = account.refused
+            if (refused != null) DriveRefused(refused, auth, onChangeKey)
+            else if (stale) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(musicString(R.string.drive_error), Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { reload++ }) { Text(musicString(R.string.drive_retry)) }
+            }
             if (!searching && stack.size == 1) {
                 TabRow(selectedTabIndex = view.ordinal) {
                     Tab(view == DriveView.MINE, { view = DriveView.MINE }, text = { Text(myDrive) })

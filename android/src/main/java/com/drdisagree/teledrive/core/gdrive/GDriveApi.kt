@@ -91,7 +91,15 @@ class GDriveApi(private val auth: GDriveAuth) {
             val url = "$API/files?q=${enc(q)}&pageSize=1000&orderBy=folder,name_natural" +
                 "&supportsAllDrives=true&includeItemsFromAllDrives=true" +
                 "&fields=nextPageToken,files($FIELDS)" + (page?.let { "&pageToken=${enc(it)}" } ?: "")
-            val list = json.decodeFromString(FileList.serializer(), getJson(url, auth.accessToken()))
+            // 401 com um token ainda dentro do prazo: a conta foi desligada na Google. Renovar diz porquê.
+            val text = try {
+                getJson(url, auth.accessToken())
+            } catch (e: GDriveException) {
+                if (e.code != 401 || !auth.account.value.usable) throw e
+                auth.expireAccess()
+                getJson(url, auth.accessToken())
+            }
+            val list = json.decodeFromString(FileList.serializer(), text)
             list.files.forEach { cache[it.id] = it }
             out += list.files
             page = list.nextPageToken

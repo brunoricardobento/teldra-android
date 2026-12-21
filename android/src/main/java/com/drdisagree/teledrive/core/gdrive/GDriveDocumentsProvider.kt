@@ -53,7 +53,7 @@ class GDriveDocumentsProvider : DocumentsProvider() {
 
     override fun queryRoots(projection: Array<out String>?): Cursor {
         val c = MatrixCursor(projection ?: ROOT_COLUMNS)
-        if (GlobalContext.getOrNull() == null || !auth.account.value.signedIn) return c
+        if (GlobalContext.getOrNull() == null || !auth.account.value.usable) return c
         c.newRow().apply {
             add(Root.COLUMN_ROOT_ID, "gdrive")
             add(Root.COLUMN_DOCUMENT_ID, ROOT)

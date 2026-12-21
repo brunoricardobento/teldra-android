@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.core.gdrive
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -43,9 +44,15 @@ class GDriveAuth(private val context: Context) {
         val accessToken: String? = null,
         val expiresAtMs: Long = 0,
         val email: String? = null,
+        /** A Google deixou de aceitar a conta: [REFUSED_KEY] ou [REFUSED_SESSION]. Null = aceite. */
+        val refused: String? = null,
+        /** Desativado pelo utilizador: a conta fica guardada, os ficheiros não aparecem. */
+        val paused: Boolean = false,
     ) {
         val hasCredential: Boolean get() = clientId.isNotBlank() && clientSecret.isNotBlank()
         val signedIn: Boolean get() = refreshToken != null
+        /** Ligado de verdade: com sessão, aceite pela Google e não desativado. */
+        val usable: Boolean get() = signedIn && refused == null && !paused
     }
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -63,8 +70,23 @@ class GDriveAuth(private val context: Context) {
         val tmp = File(file.path + ".tmp")
         tmp.writeText(json.encodeToString(Account.serializer(), a))
         tmp.renameTo(file)
+        val rootChanged = _account.value.usable != a.usable
         _account.value = a
+        // O Google Drive aparece ou sai do seletor de ficheiros do Android.
+        if (rootChanged) runCatching {
+            context.contentResolver.notifyChange(DocumentsContract.buildRootsUri(GDriveDocumentsProvider.authority(context)), null)
+        }
     }
+
+    fun setPaused(paused: Boolean) = save(_account.value.copy(paused = paused))
+
+    /** A API recusou o access token (401): o próximo pedido tem de renovar a sessão. */
+    fun expireAccess() = save(_account.value.copy(accessToken = null, expiresAtMs = 0))
+
+    /** Mensagem para uma recusa da Google ([Account.refused]). */
+    fun refusedText(refused: String): String = context.getString(
+        if (refused == REFUSED_KEY) R.string.drive_refused_key else R.string.drive_refused_session
+    )
 
     fun setCredential(clientId: String, clientSecret: String) {
         val a = _account.value
@@ -120,12 +142,18 @@ class GDriveAuth(private val context: Context) {
                     "code" to code, "client_id" to a.clientId, "client_secret" to a.clientSecret,
                     "redirect_uri" to redirect, "grant_type" to "authorization_code", "code_verifier" to verifier,
                 )
-            }.getOrElse { return@withContext it.message ?: context.getString(R.string.gdrive_err_exchange) }
+            }.getOrElse {
+                if (refusal(it) == REFUSED_KEY) return@withContext refusedText(REFUSED_KEY)
+                return@withContext it.message ?: context.getString(R.string.gdrive_err_exchange)
+            }
             val obj = json.parseToJsonElement(token).jsonObject
             val refresh = obj["refresh_token"]?.jsonPrimitive?.content ?: return@withContext context.getString(R.string.gdrive_err_no_refresh)
             val access = obj["access_token"]?.jsonPrimitive?.content
             val expires = obj["expires_in"]?.jsonPrimitive?.longOrNull ?: 3600
-            var next = a.copy(refreshToken = refresh, accessToken = access, expiresAtMs = System.currentTimeMillis() + expires * 1000)
+            var next = a.copy(
+                refreshToken = refresh, accessToken = access, expiresAtMs = System.currentTimeMillis() + expires * 1000,
+                refused = null, paused = false,
+            )
             save(next)
             runCatching {
                 val about = GDriveApi.getJson("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", access!!)
@@ -136,21 +164,37 @@ class GDriveAuth(private val context: Context) {
         }
     }
 
-    /** Um access token válido (renova-o quando falta menos de um minuto). */
+    private var refusedAtMs = 0L
+
+    /**
+     * Um access token válido (renova-o quando falta menos de um minuto).
+     *
+     * Se a Google recusar a chave ou a sessão, isso fica em [Account.refused] para a app o dizer; durante um
+     * minuto os pedidos seguintes falham logo, sem voltar a perguntar.
+     */
     @Synchronized
     fun accessToken(): String {
         val a = _account.value
         val refresh = a.refreshToken ?: throw GDriveException(401, context.getString(R.string.gdrive_err_no_session))
+        if (a.paused) throw GDriveException(401, context.getString(R.string.drive_paused))
         if (a.accessToken != null && System.currentTimeMillis() < a.expiresAtMs - 60_000) return a.accessToken
-        val body = post(
-            TOKEN_URL,
-            "client_id" to a.clientId, "client_secret" to a.clientSecret,
-            "refresh_token" to refresh, "grant_type" to "refresh_token",
-        )
+        if (a.refused != null && System.currentTimeMillis() - refusedAtMs < 60_000) throw GDriveException(401, refusedText(a.refused))
+        val body = try {
+            post(
+                TOKEN_URL,
+                "client_id" to a.clientId, "client_secret" to a.clientSecret,
+                "refresh_token" to refresh, "grant_type" to "refresh_token",
+            )
+        } catch (e: GDriveException) {
+            val refused = refusal(e) ?: throw e
+            refusedAtMs = System.currentTimeMillis()
+            save(a.copy(accessToken = null, expiresAtMs = 0, refused = refused))
+            throw GDriveException(401, refusedText(refused))
+        }
         val obj = json.parseToJsonElement(body).jsonObject
         val access = obj["access_token"]?.jsonPrimitive?.content ?: throw GDriveException(401, context.getString(R.string.gdrive_err_session_expired))
         val expires = obj["expires_in"]?.jsonPrimitive?.long ?: 3600
-        save(a.copy(accessToken = access, expiresAtMs = System.currentTimeMillis() + expires * 1000))
+        save(a.copy(accessToken = access, expiresAtMs = System.currentTimeMillis() + expires * 1000, refused = null))
         return access
     }
 
@@ -206,6 +250,18 @@ class GDriveAuth(private val context: Context) {
     companion object {
         const val SCOPE = "https://www.googleapis.com/auth/drive"
         private const val TOKEN_URL = "https://oauth2.googleapis.com/token"
+        const val REFUSED_KEY = "key"
+        const val REFUSED_SESSION = "session"
+
+        /** Recusa que não se resolve a tentar outra vez (como RECUSAS_GOOGLE no gdrive.js do PC); null = outro erro. */
+        internal fun refusal(e: Throwable): String? {
+            if (e !is GDriveException || e.code !in 400..499) return null
+            return when (Regex("\"error\"\\s*:\\s*\"([a-z_]+)\"").find(e.message.orEmpty())?.groupValues?.get(1)) {
+                "invalid_client", "unauthorized_client", "deleted_client", "disabled_client" -> REFUSED_KEY
+                "invalid_grant", "admin_policy_enforced", "access_denied" -> REFUSED_SESSION
+                else -> null
+            }
+        }
     }
 }
 

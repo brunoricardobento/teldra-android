@@ -33,4 +33,13 @@
     <string name="gdrive_page_ok_text">Você pode voltar ao app Teldra.</string>
     <string name="gdrive_page_fail_text">Volte ao app Teldra e tente de novo.</string>
     <string name="crash_report_subject">Teldra: relatório de erro</string>
+    <string name="drive_refused_title">Google Drive sem conexão</string>
+    <string name="drive_refused_key">O Google recusou a chave (Client ID ou Client secret) salva no Teldra.</string>
+    <string name="drive_refused_session">A sessão da conta Google terminou ou foi revogada.</string>
+    <string name="drive_refused_list">A lista é a última cópia vista: não dá para abrir, enviar nem alterar nada.</string>
+    <string name="drive_reconnect">Conectar novamente</string>
+    <string name="drive_pause">Desativar temporariamente</string>
+    <string name="drive_paused">O Google Drive está desativado</string>
+    <string name="drive_paused_text">Google Drive desativado: os arquivos não aparecem no app nem no seletor de arquivos do Android. A conta continua salva.</string>
+    <string name="drive_resume">Reativar</string>
 </resources>

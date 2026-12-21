@@ -33,4 +33,13 @@
     <string name="gdrive_page_ok_text">Anda bisa kembali ke aplikasi Teldra.</string>
     <string name="gdrive_page_fail_text">Kembali ke aplikasi Teldra lalu coba lagi.</string>
     <string name="crash_report_subject">Teldra: laporan galat</string>
+    <string name="drive_refused_title">Google Drive tidak terhubung</string>
+    <string name="drive_refused_key">Google menolak kunci (Client ID atau Client secret) yang tersimpan di Teldra.</string>
+    <string name="drive_refused_session">Sesi akun Google telah berakhir atau dicabut.</string>
+    <string name="drive_refused_list">Daftar ini adalah salinan terakhir: tidak ada yang bisa dibuka, dikirim, atau diubah.</string>
+    <string name="drive_reconnect">Hubungkan lagi</string>
+    <string name="drive_pause">Nonaktifkan sementara</string>
+    <string name="drive_paused">Google Drive dinonaktifkan</string>
+    <string name="drive_paused_text">Google Drive dinonaktifkan: file tidak muncul di aplikasi maupun di pemilih file Android. Akun tetap tersimpan.</string>
+    <string name="drive_resume">Aktifkan lagi</string>
 </resources>

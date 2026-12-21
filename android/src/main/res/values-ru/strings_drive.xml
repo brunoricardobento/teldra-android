@@ -33,4 +33,13 @@
     <string name="gdrive_page_ok_text">Можно вернуться в приложение Teldra.</string>
     <string name="gdrive_page_fail_text">Вернитесь в приложение Teldra и попробуйте ещё раз.</string>
     <string name="crash_report_subject">Teldra: отчёт об ошибке</string>
+    <string name="drive_refused_title">Google Drive не подключён</string>
+    <string name="drive_refused_key">Google отклонил ключ (Client ID или Client secret), сохранённый в Teldra.</string>
+    <string name="drive_refused_session">Сеанс аккаунта Google завершён или отозван.</string>
+    <string name="drive_refused_list">Показан последний сохранённый список: открыть, отправить или изменить ничего нельзя.</string>
+    <string name="drive_reconnect">Подключить снова</string>
+    <string name="drive_pause">Временно отключить</string>
+    <string name="drive_paused">Google Drive отключён</string>
+    <string name="drive_paused_text">Google Drive отключён: файлы не видны ни в приложении, ни в средстве выбора файлов Android. Аккаунт сохранён.</string>
+    <string name="drive_resume">Включить снова</string>
 </resources>

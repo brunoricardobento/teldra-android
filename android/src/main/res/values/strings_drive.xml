@@ -36,4 +36,13 @@
     <string name="gdrive_page_ok_text">You can go back to the Teldra app.</string>
     <string name="gdrive_page_fail_text">Go back to the Teldra app and try again.</string>
     <string name="crash_report_subject">Teldra: error report</string>
+    <string name="drive_refused_title">Google Drive not connected</string>
+    <string name="drive_refused_key">Google refused the key (Client ID or Client secret) saved in Teldra.</string>
+    <string name="drive_refused_session">The Google account session ended or was revoked.</string>
+    <string name="drive_refused_list">The list is the last copy seen: nothing can be opened, sent or changed.</string>
+    <string name="drive_reconnect">Connect again</string>
+    <string name="drive_pause">Turn off for now</string>
+    <string name="drive_paused">Google Drive is turned off</string>
+    <string name="drive_paused_text">Google Drive is turned off: its files do not appear in the app or in the Android file picker. The account stays saved.</string>
+    <string name="drive_resume">Turn back on</string>
 </resources>

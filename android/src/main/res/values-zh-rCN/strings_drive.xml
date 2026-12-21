@@ -33,4 +33,13 @@
     <string name="gdrive_page_ok_text">你可以返回 Teldra 应用了。</string>
     <string name="gdrive_page_fail_text">请返回 Teldra 应用并重试。</string>
     <string name="crash_report_subject">Teldra：错误报告</string>
+    <string name="drive_refused_title">Google Drive 未连接</string>
+    <string name="drive_refused_key">Google 拒绝了 Teldra 中保存的密钥（Client ID 或 Client secret）。</string>
+    <string name="drive_refused_session">Google 账号会话已结束或被撤销。</string>
+    <string name="drive_refused_list">列表是上次看到的副本：无法打开、上传或更改任何内容。</string>
+    <string name="drive_reconnect">重新连接</string>
+    <string name="drive_pause">暂时停用</string>
+    <string name="drive_paused">Google Drive 已停用</string>
+    <string name="drive_paused_text">Google Drive 已停用：文件不会出现在应用或 Android 文件选择器中。账号仍保留。</string>
+    <string name="drive_resume">重新启用</string>
 </resources>

@@ -63,7 +63,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     val gdriveApi = org.koin.compose.koinInject<com.drdisagree.teledrive.core.gdrive.GDriveApi>()
     val driveStatus = remember(gdriveAuth, gdriveApi) {
         object : com.drdisagree.teledrive.presentation.platform.DriveStatus {
-            override val connected = gdriveAuth.account.map { it.signedIn }
+            override val connected = gdriveAuth.account.map { it.usable }
             override suspend fun quota(): Pair<Long, Long>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { gdriveApi.quota() }.getOrNull()
             }
