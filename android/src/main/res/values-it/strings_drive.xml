@@ -2,7 +2,7 @@
 <!-- Textos do Google Drive do Teldra. -->
 <resources>
     <string name="drive_intro">Collega il tuo Google Drive con la tua credenziale Google (tipo \"App desktop\"), la stessa che usi in Teldra sul PC. Bastano pochi minuti e solo tu hai accesso.</string>
-    <string name="drive_steps">1. Apri console.cloud.google.com e crea un progetto (o usa quello di Teldra sul PC).\n2. API e servizi → Libreria → attiva \"Google Drive API\".\n3. Google Auth Platform → Pubblico → aggiungi la tua email come utente di test.\n4. Client → Crea client → tipo \"App desktop\".\n5. Scarica il file JSON di quel client e importalo qui, oppure copia l\'ID client e il client secret.</string>
+    <string name="drive_steps">1. Apri console.cloud.google.com e crea un progetto (o usa quello di Teldra sul PC).\n2. API e servizi → Libreria → attiva \"Google Drive API\".\n3. Google Auth Platform → Pubblico → aggiungi la tua email come utente di test.\n4. Client → Crea client → tipo \"App desktop\".\n5. Scarica subito il file JSON (Google mostra il segreto completo solo alla creazione del client) e importalo qui.</string>
     <string name="drive_copy_steps">Copia i passaggi</string>
     <string name="drive_open_console">Apri Google Cloud</string>
     <string name="drive_sign_in">Accedi con Google</string>
@@ -43,8 +43,12 @@
     <string name="drive_paused_text">Google Drive disattivato: i file non compaiono nell\'app né nel selettore di file di Android. L\'account resta salvato.</string>
     <string name="drive_resume">Riattiva</string>
     <string name="drive_import_json">Importa file JSON da Google Cloud</string>
-    <string name="drive_paste_below">o incolla manualmente qui sotto:</string>
     <string name="drive_json_invalid">Questo file non è una credenziale Google Cloud di tipo \"App desktop\". Scarica il JSON di quel client e riprova.</string>
     <string name="drive_signing_in">Accesso all\'account Google in corso. Può richiedere un po\' di tempo, attendi…</string>
     <string name="drive_loading">Lettura di Google Drive in corso. Può richiedere un po\' di tempo, attendi…</string>
+    <string name="drive_paste_json">o incolla qui il contenuto del JSON</string>
+    <string name="drive_json_incomplete">Questo non è il JSON completo di un client \"App desktop\". Copia l\'intero file, da { a }.</string>
+    <string name="drive_enter_manually">Inserisci a mano</string>
+    <string name="drive_manual_hint">Google mostra il Client secret completo solo alla creazione del client. Dopo appare troncato e non funziona: crea un nuovo segreto e scarica il JSON.</string>
+    <string name="drive_key_ready">✓ Chiave pronta. Ora accedi con Google.</string>
 </resources>

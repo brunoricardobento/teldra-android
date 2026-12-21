@@ -2,7 +2,7 @@
 <!-- Textos do Google Drive do Teldra. -->
 <resources>
     <string name="drive_intro">Hubungkan Google Drive Anda dengan kredensial Google Anda sendiri (jenis \"Aplikasi desktop\"), sama dengan yang Anda pakai di Teldra di PC. Hanya perlu beberapa menit dan hanya Anda yang punya akses.</string>
-    <string name="drive_steps">1. Buka console.cloud.google.com dan buat proyek (atau pakai proyek dari Teldra di PC).\n2. API &amp; Layanan → Library → aktifkan \"Google Drive API\".\n3. Google Auth Platform → Audiens → tambahkan email Anda sebagai pengguna uji.\n4. Klien → Buat klien → jenis \"Aplikasi desktop\".\n5. Unduh file JSON klien tersebut dan impor di sini, atau salin Client ID dan Client secret.</string>
+    <string name="drive_steps">1. Buka console.cloud.google.com dan buat proyek (atau pakai proyek dari Teldra di PC).\n2. API &amp; Layanan → Library → aktifkan \"Google Drive API\".\n3. Google Auth Platform → Audiens → tambahkan email Anda sebagai pengguna uji.\n4. Klien → Buat klien → jenis \"Aplikasi desktop\".\n5. Segera unduh file JSON (Google hanya menampilkan rahasia lengkap saat klien dibuat) dan impor di sini.</string>
     <string name="drive_copy_steps">Salin langkah</string>
     <string name="drive_open_console">Buka Google Cloud</string>
     <string name="drive_sign_in">Masuk dengan Google</string>
@@ -43,8 +43,12 @@
     <string name="drive_paused_text">Google Drive dinonaktifkan: file tidak muncul di aplikasi maupun di pemilih file Android. Akun tetap tersimpan.</string>
     <string name="drive_resume">Aktifkan lagi</string>
     <string name="drive_import_json">Impor file JSON dari Google Cloud</string>
-    <string name="drive_paste_below">atau tempel manual di bawah:</string>
     <string name="drive_json_invalid">File ini bukan kredensial Google Cloud jenis \"Aplikasi desktop\". Unduh JSON klien tersebut lalu coba lagi.</string>
     <string name="drive_signing_in">Sedang masuk ke akun Google. Ini bisa memakan waktu, harap tunggu…</string>
     <string name="drive_loading">Sedang membaca Google Drive. Ini bisa memakan waktu, harap tunggu…</string>
+    <string name="drive_paste_json">atau tempel isi JSON di sini</string>
+    <string name="drive_json_incomplete">Ini bukan JSON lengkap dari klien \"Aplikasi desktop\". Salin seluruh file, dari { sampai }.</string>
+    <string name="drive_enter_manually">Masukkan manual</string>
+    <string name="drive_manual_hint">Google hanya menampilkan Client secret lengkap saat klien dibuat. Setelah itu tampil terpotong dan tidak bisa dipakai: buat rahasia baru dan unduh JSON-nya.</string>
+    <string name="drive_key_ready">✓ Kunci siap. Sekarang masuk dengan Google.</string>
 </resources>

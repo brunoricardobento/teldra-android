@@ -2,7 +2,7 @@
 <!-- Textos do Google Drive do Teldra. -->
 <resources>
     <string name="drive_intro">Conecta tu Google Drive con tu propia credencial de Google (tipo \"App de escritorio\"), la misma que usas en Teldra en el PC. Solo lleva unos minutos y solo tú tienes acceso.</string>
-    <string name="drive_steps">1. Abre console.cloud.google.com y crea un proyecto (o usa el de Teldra en el PC).\n2. APIs y servicios → Biblioteca → habilita \"Google Drive API\".\n3. Google Auth Platform → Público → añade tu correo como usuario de prueba.\n4. Clientes → Crear cliente → tipo \"App de escritorio\".\n5. Descarga el archivo JSON de ese cliente e impórtalo aquí, o copia el ID de cliente y el secreto del cliente.</string>
+    <string name="drive_steps">1. Abre console.cloud.google.com y crea un proyecto (o usa el de Teldra en el PC).\n2. APIs y servicios → Biblioteca → habilita \"Google Drive API\".\n3. Google Auth Platform → Público → añade tu correo como usuario de prueba.\n4. Clientes → Crear cliente → tipo \"App de escritorio\".\n5. Descarga enseguida el archivo JSON (Google solo muestra el secreto completo al crear el cliente) e impórtalo aquí.</string>
     <string name="drive_copy_steps">Copiar pasos</string>
     <string name="drive_open_console">Abrir Google Cloud</string>
     <string name="drive_sign_in">Iniciar sesión con Google</string>
@@ -43,8 +43,12 @@
     <string name="drive_paused_text">Google Drive desactivado: los archivos no aparecen en la app ni en el selector de archivos de Android. La cuenta sigue guardada.</string>
     <string name="drive_resume">Reactivar</string>
     <string name="drive_import_json">Importar archivo JSON de Google Cloud</string>
-    <string name="drive_paste_below">o pega manualmente abajo:</string>
     <string name="drive_json_invalid">Este archivo no es una credencial de Google Cloud del tipo \"App de escritorio\". Descarga el JSON de ese cliente e inténtalo de nuevo.</string>
     <string name="drive_signing_in">Iniciando sesión en la cuenta de Google. Puede tardar un poco, espera…</string>
     <string name="drive_loading">Leyendo Google Drive. Puede tardar un poco, espera…</string>
+    <string name="drive_paste_json">o pega aquí el contenido del JSON</string>
+    <string name="drive_json_incomplete">Esto no es el JSON completo de un cliente \"App de escritorio\". Copia el archivo entero, de { a }.</string>
+    <string name="drive_enter_manually">Introducir a mano</string>
+    <string name="drive_manual_hint">Google solo muestra el Client secret completo al crear el cliente. Después aparece cortado y no sirve: crea un secreto nuevo y descarga el JSON.</string>
+    <string name="drive_key_ready">✓ Clave lista. Ahora inicia sesión con Google.</string>
 </resources>

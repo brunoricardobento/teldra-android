@@ -178,8 +178,12 @@ private fun DriveRefused(refused: String, auth: GDriveAuth, onChangeKey: () -> U
 private fun DriveSetup(account: GDriveAuth.Account, auth: GDriveAuth, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var clientId by remember { mutableStateOf(account.clientId) }
-    var secret by remember { mutableStateOf(account.clientSecret) }
+    // A refused key is not offered again.
+    val keyRefused = remember { account.refused == GDriveAuth.REFUSED_KEY }
+    var clientId by remember { mutableStateOf(if (keyRefused) "" else account.clientId) }
+    var secret by remember { mutableStateOf(if (keyRefused) "" else account.clientSecret) }
+    var jsonText by remember { mutableStateOf("") }
+    var manual by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val steps = musicString(R.string.drive_steps)
@@ -202,7 +206,7 @@ private fun DriveSetup(account: GDriveAuth.Account, auth: GDriveAuth, onBack: ()
                 }.getOrNull()
             }
             if (credential == null) error = badJson
-            else { clientId = credential.first; secret = credential.second; error = null }
+            else { clientId = credential.first; secret = credential.second; jsonText = ""; error = null }
         }
     }
 
@@ -231,9 +235,30 @@ private fun DriveSetup(account: GDriveAuth.Account, auth: GDriveAuth, onBack: ()
             OutlinedButton(enabled = !busy, onClick = { runCatching { pickJson.launch(arrayOf("*/*")) } }, modifier = Modifier.fillMaxWidth()) {
                 Text(musicString(R.string.drive_import_json))
             }
-            Text(musicString(R.string.drive_paste_below), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(clientId, { clientId = it }, label = { Text("Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(secret, { secret = it }, label = { Text("Client secret") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                jsonText,
+                { text ->
+                    jsonText = text
+                    error = null
+                    GDriveAuth.credentialFromJson(text)?.let { (id, key) -> clientId = id; secret = key }
+                },
+                enabled = !busy,
+                label = { Text(musicString(R.string.drive_paste_json)) },
+                isError = jsonText.isNotBlank() && GDriveAuth.credentialFromJson(jsonText) == null,
+                supportingText = if (jsonText.isNotBlank() && GDriveAuth.credentialFromJson(jsonText) == null) {
+                    { Text(musicString(R.string.drive_json_incomplete)) }
+                } else null,
+                minLines = 3, maxLines = 6,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(onClick = { manual = !manual }) { Text((if (manual) "▾ " else "▸ ") + musicString(R.string.drive_enter_manually)) }
+            if (manual) {
+                Text(musicString(R.string.drive_manual_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(clientId, { clientId = it }, enabled = !busy, label = { Text("Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(secret, { secret = it }, enabled = !busy, label = { Text("Client secret") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            } else if (clientId.isNotBlank() && secret.isNotBlank()) {
+                Text(musicString(R.string.drive_key_ready), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Button(
                 enabled = !busy && clientId.isNotBlank() && secret.isNotBlank(),
