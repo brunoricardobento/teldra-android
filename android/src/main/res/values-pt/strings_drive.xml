@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="drive_intro">Liga o teu Google Drive com a tua própria credencial Google (tipo «App para computador»), a mesma que usas no Teldra do PC. Demora poucos minutos e só tu tens acesso.</string>
-    <string name="drive_steps">1. Abre console.cloud.google.com e cria um projeto (ou usa o do Teldra do PC).
-2. APIs e serviços → Biblioteca → ativa a «Google Drive API».
-3. Google Auth Platform → Público → junta o teu email como utilizador de teste.
-4. Clientes → Criar cliente → tipo «App para computador».
-5. Copia para aqui o ID de cliente e o segredo do cliente.</string>
+    <string name="drive_steps">1. Abre console.cloud.google.com e cria um projeto (ou usa o do Teldra do PC).\n2. APIs e serviços → Biblioteca → ativa a «Google Drive API».\n3. Google Auth Platform → Público → junta o teu email como utilizador de teste.\n4. Clientes → Criar cliente → tipo «App para computador».\n5. Transfere o ficheiro JSON desse cliente e importa-o aqui, ou copia o ID de cliente e o segredo do cliente.</string>
     <string name="drive_copy_steps">Copiar passos</string>
     <string name="drive_open_console">Abrir o Google Cloud</string>
     <string name="drive_sign_in">Entrar com o Google</string>
@@ -45,4 +41,9 @@
     <string name="drive_paused">O Google Drive está desativado</string>
     <string name="drive_paused_text">Google Drive desativado: os ficheiros não aparecem na app nem no seletor de ficheiros do Android. A conta continua guardada.</string>
     <string name="drive_resume">Reativar</string>
+    <string name="drive_import_json">Importar ficheiro JSON da Google Cloud</string>
+    <string name="drive_paste_below">ou cola manualmente abaixo:</string>
+    <string name="drive_json_invalid">Este ficheiro não é uma credencial da Google Cloud do tipo «App para computador». Transfere o JSON desse cliente e tenta outra vez.</string>
+    <string name="drive_signing_in">A fazer login na conta Google. Pode demorar algum tempo, aguarda…</string>
+    <string name="drive_loading">A ler o Google Drive. Pode demorar algum tempo, aguarda…</string>
 </resources>

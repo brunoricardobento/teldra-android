@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -59,6 +61,10 @@ class GDriveAuth(private val context: Context) {
     private val file = File(context.filesDir, "gdrive/conta.json")
     private val _account = MutableStateFlow(load())
     val account: StateFlow<Account> = _account.asStateFlow()
+
+    private val _awaitingBrowser = MutableStateFlow(false)
+    /** During [signIn]: true until the browser sends the answer; then the account is still being connected. */
+    val awaitingBrowser: StateFlow<Boolean> = _awaitingBrowser.asStateFlow()
 
     private fun load(): Account = runCatching {
         json.decodeFromString(Account.serializer(), file.readText())
@@ -115,7 +121,7 @@ class GDriveAuth(private val context: Context) {
             Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
         )
         val state = randomToken(16)
-        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+        ServerSocket(0, 8, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 5 * 60_000
             val redirect = "http://127.0.0.1:${server.localPort}"
             val url = "https://accounts.google.com/o/oauth2/v2/auth?" + form(
@@ -132,7 +138,14 @@ class GDriveAuth(private val context: Context) {
             withContext(Dispatchers.Main) {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            val params = runCatching { awaitRedirect(server) }.getOrElse { return@withContext context.getString(R.string.gdrive_err_no_reply) }
+            _awaitingBrowser.value = true
+            val params = try {
+                awaitRedirect(server)
+            } catch (_: IOException) {
+                return@withContext context.getString(R.string.gdrive_err_no_reply)
+            } finally {
+                _awaitingBrowser.value = false
+            }
             if (params["state"] != state) return@withContext context.getString(R.string.gdrive_err_bad_reply)
             params["error"]?.let { return@withContext it }
             val code = params["code"] ?: return@withContext context.getString(R.string.gdrive_err_no_code)
@@ -201,14 +214,21 @@ class GDriveAuth(private val context: Context) {
     private fun awaitRedirect(server: ServerSocket): Map<String, String> {
         while (true) {
             server.accept().use { client ->
-                val line = client.getInputStream().bufferedReader().readLine().orEmpty()
+                // Browsers also open spare connections and send nothing on them: without this limit the real
+                // answer waited behind one of those until the browser closed it (the slow sign-in).
+                client.soTimeout = 1_500
+                val line = try {
+                    client.getInputStream().bufferedReader().readLine().orEmpty()
+                } catch (_: IOException) {
+                    return@use
+                }
                 val target = line.split(' ').getOrNull(1).orEmpty()
                 val query = target.substringAfter('?', "")
                 val params = query.split('&').filter { '=' in it }.associate {
                     Uri.decode(it.substringBefore('=')) to Uri.decode(it.substringAfter('=').replace('+', ' '))
                 }
                 if (params.isEmpty()) {
-                    client.getOutputStream().write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                    runCatching { client.getOutputStream().write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".toByteArray()) }
                     return@use
                 }
                 val ok = params["code"] != null
@@ -217,9 +237,12 @@ class GDriveAuth(private val context: Context) {
                     |<h2>${if (ok) context.getString(R.string.gdrive_page_ok_title) else context.getString(R.string.gdrive_page_fail_title)}</h2>
                     |<p>${if (ok) context.getString(R.string.gdrive_page_ok_text) else context.getString(R.string.gdrive_page_fail_text)}</p></body>""".trimMargin()
                 val bytes = page.toByteArray()
-                client.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray() + bytes
-                )
+                // The answer is already here: a browser that hangs up early must not lose the sign-in.
+                runCatching {
+                    client.getOutputStream().write(
+                        ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray() + bytes
+                    )
+                }
                 return params
             }
         }
@@ -252,6 +275,19 @@ class GDriveAuth(private val context: Context) {
         private const val TOKEN_URL = "https://oauth2.googleapis.com/token"
         const val REFUSED_KEY = "key"
         const val REFUSED_SESSION = "session"
+
+        /**
+         * Client ID and Client secret from the JSON file downloaded from Google Cloud, or null if it has none.
+         * Only "Desktop app" credentials: "Web application" ones do not accept the phone's sign-in address.
+         */
+        internal fun credentialFromJson(text: String): Pair<String, String>? = runCatching {
+            val root = Json.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject
+            if (root["web"] != null) return@runCatching null
+            val client = root["installed"]?.jsonObject ?: root
+            val id = client["client_id"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+            val secret = client["client_secret"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+            if (id.isEmpty() || secret.isEmpty()) null else id to secret
+        }.getOrNull()
 
         /** Recusa que não se resolve a tentar outra vez (como RECUSAS_GOOGLE no gdrive.js do PC); null = outro erro. */
         internal fun refusal(e: Throwable): String? {

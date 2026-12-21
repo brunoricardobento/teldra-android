@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -167,7 +169,7 @@ private fun DriveRefused(refused: String, auth: GDriveAuth, onChangeKey: () -> U
             ) { Text(musicString(R.string.drive_reconnect)) }
             OutlinedButton(onClick = { auth.setPaused(true) }) { Text(musicString(R.string.drive_pause), color = color) }
         }
-        if (busy) Text(musicString(R.string.drive_waiting_browser), color = color, style = MaterialTheme.typography.bodySmall)
+        if (busy) SigningIn(auth, color)
     }
 }
 
@@ -181,6 +183,28 @@ private fun DriveSetup(account: GDriveAuth.Account, auth: GDriveAuth, onBack: ()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val steps = musicString(R.string.drive_steps)
+    val badJson = musicString(R.string.drive_json_invalid)
+    val pickJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val credential = withContext(Dispatchers.IO) {
+                runCatching {
+                    // The credential file has less than 1 KB: never load a big file picked by mistake.
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        var size = 0
+                        while (size < buffer.size) {
+                            val n = input.read(buffer, size, buffer.size - size)
+                            if (n < 0) break
+                            size += n
+                        }
+                        GDriveAuth.credentialFromJson(String(buffer, 0, size))
+                    }
+                }.getOrNull()
+            }
+            if (credential == null) error = badJson
+            else { clientId = credential.first; secret = credential.second; error = null }
+        }
+    }
 
     Scaffold(topBar = {
         TopAppBar(
@@ -203,6 +227,11 @@ private fun DriveSetup(account: GDriveAuth.Account, auth: GDriveAuth, onBack: ()
                     open(context, Uri.parse("https://console.cloud.google.com/apis/credentials"))
                 }) { Text(musicString(R.string.drive_open_console)) }
             }
+            // Some file managers do not know the .json type, so every file can be picked.
+            OutlinedButton(enabled = !busy, onClick = { runCatching { pickJson.launch(arrayOf("*/*")) } }, modifier = Modifier.fillMaxWidth()) {
+                Text(musicString(R.string.drive_import_json))
+            }
+            Text(musicString(R.string.drive_paste_below), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedTextField(clientId, { clientId = it }, label = { Text("Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(secret, { secret = it }, label = { Text("Client secret") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -221,9 +250,17 @@ private fun DriveSetup(account: GDriveAuth.Account, auth: GDriveAuth, onBack: ()
                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else Text(musicString(R.string.drive_sign_in))
             }
-            if (busy) Text(musicString(R.string.drive_waiting_browser), style = MaterialTheme.typography.bodySmall)
+            if (busy) SigningIn(auth)
         }
     }
+}
+
+/** While the sign-in lasts: what is happening, and what is left to do in the browser. */
+@Composable
+private fun SigningIn(auth: GDriveAuth, color: Color = Color.Unspecified) {
+    val awaitingBrowser by auth.awaitingBrowser.collectAsState()
+    Text(musicString(R.string.drive_signing_in), color = color, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    if (awaitingBrowser) Text(musicString(R.string.drive_waiting_browser), color = color, style = MaterialTheme.typography.bodySmall)
 }
 
 private data class Crumb(val id: String, val name: String)
@@ -385,7 +422,14 @@ private fun DriveBrowser(auth: GDriveAuth, onChangeKey: () -> Unit, onBack: () -
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = { reload++ }) { Text(musicString(R.string.drive_retry)) }
                     }
-                    list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    list == null -> Column(
+                        Modifier.align(Alignment.Center).padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        CircularProgressIndicator()
+                        Text(musicString(R.string.drive_loading), style = MaterialTheme.typography.bodySmall)
+                    }
                     list.isEmpty() -> Text(
                         musicString(if (searching) R.string.drive_search_empty else R.string.drive_empty),
                         Modifier.align(Alignment.Center).padding(24.dp),

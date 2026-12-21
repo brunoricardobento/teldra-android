@@ -2,7 +2,7 @@
 <!-- Textos do Google Drive do Teldra. -->
 <resources>
     <string name="drive_intro">Подключите Google Drive с помощью собственных учётных данных Google (тип «Приложение для ПК») — тех же, что вы используете в Teldra на компьютере. Это займёт несколько минут, и доступ будет только у вас.</string>
-    <string name="drive_steps">1. Откройте console.cloud.google.com и создайте проект (или используйте проект Teldra на компьютере).\n2. API и сервисы → Библиотека → включите «Google Drive API».\n3. Google Auth Platform → Аудитория → добавьте свою почту как тестового пользователя.\n4. Клиенты → Создать клиент → тип «Приложение для ПК».\n5. Скопируйте сюда идентификатор клиента и секрет клиента.</string>
+    <string name="drive_steps">1. Откройте console.cloud.google.com и создайте проект (или используйте проект Teldra на компьютере).\n2. API и сервисы → Библиотека → включите «Google Drive API».\n3. Google Auth Platform → Аудитория → добавьте свою почту как тестового пользователя.\n4. Клиенты → Создать клиент → тип «Приложение для ПК».\n5. Скачайте JSON-файл этого клиента и импортируйте его сюда или скопируйте идентификатор и секрет клиента.</string>
     <string name="drive_copy_steps">Скопировать шаги</string>
     <string name="drive_open_console">Открыть Google Cloud</string>
     <string name="drive_sign_in">Войти через Google</string>
@@ -42,4 +42,9 @@
     <string name="drive_paused">Google Drive отключён</string>
     <string name="drive_paused_text">Google Drive отключён: файлы не видны ни в приложении, ни в средстве выбора файлов Android. Аккаунт сохранён.</string>
     <string name="drive_resume">Включить снова</string>
+    <string name="drive_import_json">Импортировать JSON-файл из Google Cloud</string>
+    <string name="drive_paste_below">или вставьте вручную ниже:</string>
+    <string name="drive_json_invalid">Этот файл не является учётными данными Google Cloud типа «Приложение для ПК». Скачайте JSON этого клиента и повторите попытку.</string>
+    <string name="drive_signing_in">Выполняется вход в аккаунт Google. Это может занять некоторое время, подождите…</string>
+    <string name="drive_loading">Чтение Google Drive. Это может занять некоторое время, подождите…</string>
 </resources>

@@ -2,7 +2,7 @@
 <!-- Textos do Google Drive do Teldra. -->
 <resources>
     <string name="drive_intro">使用你自己的 Google 凭据（类型为“桌面应用”）连接 Google Drive，与电脑版 Teldra 使用的凭据相同。只需几分钟，且只有你本人可以访问。</string>
-    <string name="drive_steps">1. 打开 console.cloud.google.com 并创建一个项目（或使用电脑版 Teldra 的项目）。\n2. API 和服务 → 库 → 启用“Google Drive API”。\n3. Google Auth Platform → 目标对象 → 将你的邮箱添加为测试用户。\n4. 客户端 → 创建客户端 → 类型选“桌面应用”。\n5. 将客户端 ID 和客户端密钥复制到这里。</string>
+    <string name="drive_steps">1. 打开 console.cloud.google.com 并创建一个项目（或使用电脑版 Teldra 的项目）。\n2. API 和服务 → 库 → 启用“Google Drive API”。\n3. Google Auth Platform → 目标对象 → 将你的邮箱添加为测试用户。\n4. 客户端 → 创建客户端 → 类型选“桌面应用”。\n5. 下载该客户端的 JSON 文件并在此导入，或复制客户端 ID 和客户端密钥。</string>
     <string name="drive_copy_steps">复制步骤</string>
     <string name="drive_open_console">打开 Google Cloud</string>
     <string name="drive_sign_in">使用 Google 登录</string>
@@ -42,4 +42,9 @@
     <string name="drive_paused">Google Drive 已停用</string>
     <string name="drive_paused_text">Google Drive 已停用：文件不会出现在应用或 Android 文件选择器中。账号仍保留。</string>
     <string name="drive_resume">重新启用</string>
+    <string name="drive_import_json">从 Google Cloud 导入 JSON 文件</string>
+    <string name="drive_paste_below">或在下方手动粘贴：</string>
+    <string name="drive_json_invalid">此文件不是“桌面应用”类型的 Google Cloud 凭据。请下载该客户端的 JSON 后重试。</string>
+    <string name="drive_signing_in">正在登录 Google 账号，可能需要一些时间，请稍候…</string>
+    <string name="drive_loading">正在读取 Google Drive，可能需要一些时间，请稍候…</string>
 </resources>

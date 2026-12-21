@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class GDriveRefusalTest {
+class GDriveAuthTest {
 
     private fun refusal(code: Int, body: String) = GDriveAuth.refusal(GDriveException(code, body))
 
@@ -39,5 +39,20 @@ class GDriveRefusalTest {
         assertFalse(ok.copy(refused = GDriveAuth.REFUSED_KEY).usable)
         assertFalse(ok.copy(paused = true).usable)
         assertFalse(GDriveAuth.Account("id", "secret").usable)
+    }
+
+    @Test
+    fun `the JSON of a desktop client gives the ID and the secret`() {
+        assertEquals("id" to "secret", GDriveAuth.credentialFromJson("""{"installed":{"client_id":" id ","client_secret":"secret","project_id":"p"}}"""))
+        assertEquals("id" to "secret", GDriveAuth.credentialFromJson("\uFEFF{\"client_id\":\"id\",\"client_secret\":\"secret\"}"))
+    }
+
+    @Test
+    fun `other files are rejected`() {
+        assertNull(GDriveAuth.credentialFromJson("""{"web":{"client_id":"id","client_secret":"secret"}}"""))
+        assertNull(GDriveAuth.credentialFromJson("""{"installed":{"client_id":"id"}}"""))
+        assertNull(GDriveAuth.credentialFromJson("""{"type":"service_account","client_id":"1"}"""))
+        assertNull(GDriveAuth.credentialFromJson("not json"))
+        assertNull(GDriveAuth.credentialFromJson(""))
     }
 }
