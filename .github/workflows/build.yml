@@ -39,6 +39,10 @@ jobs:
       - name: Testes
         run: ./gradlew testDebugUnitTest
 
+      # Sincronização com a base de dados real (só existem no alvo desktop): cópias off-line e notas.
+      - name: Testes da sincronização (off-line e notas)
+        run: ./gradlew :shared:desktopTest --tests '*OfflineRefreshSyncTest' --tests '*NoteEditSyncTest'
+
       - name: Descodificador de áudio FFmpeg
         uses: ./.github/actions/build-ffmpeg-decoder
 
