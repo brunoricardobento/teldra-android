@@ -62,6 +62,21 @@ jobs:
           rm -f "$KEYSTORE_FILE"
           cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" Teldra-Android.apk
 
+      # libVLC finds these classes by name from native code: if R8 strips or renames one,
+      # the app dies when it opens an .avi/.rmvb, and nothing else in the build notices.
+      - name: Check that R8 kept the libVLC classes
+        run: |
+          mkdir -p "$RUNNER_TEMP/dex"
+          unzip -qo Teldra-Android.apk 'classes*.dex' -d "$RUNNER_TEMP/dex"
+          missing=0
+          for c in Dialog Media VLCObject MediaPlayer 'MediaPlayer$Title' 'MediaPlayer$Chapter' \
+            'MediaPlayer$TrackDescription' 'MediaPlayer$Equalizer' MediaDiscoverer 'MediaDiscoverer$Description' \
+            RendererDiscoverer 'RendererDiscoverer$Description' RendererItem \
+            'interfaces/IMedia$Track' 'interfaces/IMedia$Slave' 'interfaces/IMedia$Stats'; do
+            grep -aqF "Lorg/videolan/libvlc/$c;" "$RUNNER_TEMP"/dex/*.dex || { echo "::error::Missing from the APK: org/videolan/libvlc/$c"; missing=1; }
+          done
+          exit $missing
+
       # Release em RASCUNHO (não pública): só o dono do repositório a vê e descarrega.
       # O APK público vai à mão para as releases vX.Y.Z do Teldra e deste repositório.
       # Fica só o rascunho mais recente.

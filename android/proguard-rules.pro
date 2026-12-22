@@ -9,6 +9,11 @@
     native <methods>;
 }
 
+# libVLC looks its classes, fields and methods up by name from native code, and its AAR
+# ships no consumer rules. Without this, opening any video in the VLC player (.avi, .rmvb…)
+# aborts the whole app as soon as the native library loads.
+-keep class org.videolan.** { *; }
+
 # Room entities are constructed reflectively by generated code.
 -keep class com.drdisagree.teledrive.data.local.entity.** { *; }
 -keep class com.drdisagree.teledrive.data.local.dao.** { *; }
