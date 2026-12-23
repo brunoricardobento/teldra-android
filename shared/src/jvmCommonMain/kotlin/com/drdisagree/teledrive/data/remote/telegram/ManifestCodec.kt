@@ -72,7 +72,9 @@ class ManifestCodec(
                 // experimenta-se a TeleDrive primeiro e depois as outras chaves do chaveiro.
                 val sealed = Base64.decode(caption.substringAfter(':'))
                 val first = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: KeyRing.primary() ?: return null
-                val (key, plaintext) = KeyRing.withKeys(first, null) { it to streamCrypto.decryptBytes(it, sealed) }
+                val (key, plaintext) = KeyRing.withKeys(first, null) {
+                    it to streamCrypto.decryptBytesExact(it, sealed)
+                }
                 OpenedCaption(parse(String(plaintext, Charsets.UTF_8)), KeyRing.idOf(key))
             }
 
