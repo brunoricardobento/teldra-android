@@ -76,9 +76,10 @@ class TransferRepositoryImpl(
      * dropped.
      */
     override suspend fun enqueuePendingUploads(): AppResult<Int> {
-        val chatId = settingsRepository.preferences.first().storageChatId
-        val pending = fileDao.localOnlyFileIds(chatId)
-        val orphaned = fileDao.queuedWithoutTransferFileIds(chatId)
+        val prefs = settingsRepository.preferences.first()
+        val chats = (listOf(prefs.storageChatId) + prefs.extraActiveChats).distinct()
+        val pending = chats.flatMap { fileDao.localOnlyFileIds(it) }
+        val orphaned = chats.flatMap { fileDao.queuedWithoutTransferFileIds(it) }
         val requeue = mutableListOf<String>()
         if (orphaned.isNotEmpty()) {
             val phantoms = mutableListOf<String>()

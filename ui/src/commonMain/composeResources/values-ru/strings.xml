@@ -1234,4 +1234,10 @@
         <item quantity="many">Ключ открылся, но %1$d файлов этого диска по-прежнему закрыты: они в другом ключе (например, в Ключе Teldra диска с другой фразой).</item>
         <item quantity="other">Ключ открылся, но %1$d файла этого диска по-прежнему закрыты: они в другом ключе (например, в Ключе Teldra диска с другой фразой).</item>
     </plurals>
+    <string name="info_disk">Диск</string>
+    <string name="files_destination">Назначение: %1$s</string>
+    <string name="files_destination_title">Отправлять новые файлы на</string>
+    <string name="key_kind_teledrive">Ключ TeleDrive</string>
+    <string name="key_kind_teldra">Ключ Teldra</string>
+    <string name="key_kind_retired">Старый ключ</string>
 </resources>

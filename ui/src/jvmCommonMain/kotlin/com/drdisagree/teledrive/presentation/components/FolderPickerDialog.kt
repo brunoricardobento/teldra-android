@@ -59,6 +59,8 @@ fun FolderPickerDialog(
     nameOf: (String) -> String,
     parentOf: (String) -> String?,
     excludedFolderIds: Set<String> = emptySet(),
+    /** Nome mostrado na raiz (o disco de destino, quando há vários). */
+    rootLabel: String? = null,
     onCreateFolder: ((parentId: String?, name: String) -> Unit)? = null,
     onConfirm: (String?) -> Unit,
     onDismiss: () -> Unit
@@ -107,7 +109,7 @@ fun FolderPickerDialog(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = currentId?.let(nameOf) ?: stringResource(Res.string.common_drive_root),
+                            text = currentId?.let(nameOf) ?: rootLabel ?: stringResource(Res.string.common_drive_root),
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -148,8 +150,17 @@ fun FolderPickerDialog(
                                             text = folder.name,
                                             style = MaterialTheme.typography.bodyLarge,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
+                                        diskLabel(folder.chatId)?.let { disk ->
+                                            Text(
+                                                text = " \u00b7 $disk",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = TelegramDiskColor,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
                             }

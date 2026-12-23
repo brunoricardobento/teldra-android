@@ -20,6 +20,7 @@ import com.drdisagree.teledrive.domain.model.FileQuerySpec
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.SortDirection
 import com.drdisagree.teledrive.domain.model.UserPreferences
+import com.drdisagree.teledrive.domain.repository.ChannelRepository
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.domain.repository.SyncRepository
@@ -92,6 +93,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
+/** [options] vazio: o destino é o da pasta aberta e não se muda. */
+data class UploadDestination(
+    val chatId: Long,
+    val name: String,
+    val options: List<Pair<Long, String>>
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class FilesViewModel(
     savedStateHandle: SavedStateHandle,
@@ -105,10 +113,35 @@ class FilesViewModel(
     private val makeAvailableOffline: MakeAvailableOfflineUseCase,
     private val clipboard: FileClipboard,
     private val notices: UserNotices,
-    private val mergedFolders: MergedFolders
+    private val mergedFolders: MergedFolders,
+    private val channelRepository: ChannelRepository
 ) : ViewModel() {
 
     private val folderId: String? = savedStateHandle.toRoute<Route.Files>().folderId
+
+    /**
+     * Para que disco vão os envios daqui: numa pasta, o disco dela; na raiz, o principal,
+     * que se pode mudar. Nulo com um só disco (não há nada a escolher).
+     */
+    val destination: StateFlow<UploadDestination?> = combine(
+        channelRepository.observeChannels(),
+        folderId?.let { fileRepository.observeFolder(it) } ?: flowOf(null)
+    ) { disks, folder ->
+        val target = disks.firstOrNull { it.chatId == folder?.chatId } ?: disks.firstOrNull { it.isActive }
+        if (disks.size < 2 || target == null) null
+        else UploadDestination(
+            chatId = target.chatId,
+            name = target.displayName,
+            options = if (folderId == null) disks.map { it.chatId to it.displayName } else emptyList()
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setDestination(chatId: Long) {
+        viewModelScope.launch {
+            val result = channelRepository.switchTo(chatId)
+            if (result is AppResult.Failure) _messages.tryEmit(result.error.toUiText())
+        }
+    }
 
     val listPosition = ListPosition(savedStateHandle)
 
@@ -743,7 +776,7 @@ class FilesViewModel(
                 failed++
                 continue
             }
-            val existing = fileRepository.findDuplicate(file.path)
+            val existing = fileRepository.findDuplicate(file.path, destination)
             if (existing != null) {
                 if (existing.folderId == destination) {
                     duplicates++

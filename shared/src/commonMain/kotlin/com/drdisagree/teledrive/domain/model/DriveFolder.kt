@@ -12,7 +12,9 @@ data class DriveFolder(
     val createdAt: Long,
     val modifiedAt: Long,
     val fileCount: Int = 0,
-    val folderCount: Int = 0
+    val folderCount: Int = 0,
+    /** Disco a que a pasta pertence. */
+    val chatId: Long? = null
 ) {
     val isTrashed: Boolean get() = trashedAt != null
 }

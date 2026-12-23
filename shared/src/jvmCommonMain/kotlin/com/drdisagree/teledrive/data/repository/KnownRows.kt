@@ -9,7 +9,9 @@ internal data class KnownRows(
     val byId: Map<String, FileEntity>,
     val byMessage: Map<Pair<Long?, Long?>, FileEntity>,
     val splitCounts: Map<String, Int>,
-    val firstPartStored: Set<String>
+    val firstPartStored: Set<String>,
+    /** Key that opened each encrypted caption. */
+    val keyIds: Map<RemoteDocument, String?> = emptyMap()
 ) {
     fun sameMessage(document: RemoteDocument): FileEntity? =
         byMessage[document.chatId to document.messageId]

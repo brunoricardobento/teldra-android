@@ -135,7 +135,8 @@ interface FileRepository {
 
     suspend fun linkPreview(url: String): LinkMetadata?
 
-    suspend fun findDuplicate(localPath: String): DriveFile?
+    /** Looks in the drive that owns [folderId], or in the main drive at the root. */
+    suspend fun findDuplicate(localPath: String, folderId: String? = null): DriveFile?
 
     suspend fun sweepImportOrphans()
 

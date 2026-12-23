@@ -126,12 +126,10 @@ fun FileGridItem(
                     }
                 }
                 androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    DetailLine(
                         text = Formatters.bytes(file.sizeBytes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        chatId = file.chatId,
+                        file = file,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     IncompletePartsBadge(file.id, Modifier.padding(start = 4.dp))

@@ -14,7 +14,8 @@ fun FolderEntity.toDomain(): DriveFolder = DriveFolder(
     isAvailableOffline = isAvailableOffline,
     trashedAt = trashedAt,
     createdAt = createdAt,
-    modifiedAt = modifiedAt
+    modifiedAt = modifiedAt,
+    chatId = chatId
 )
 
 fun FolderWithCount.toDomain(): DriveFolder = folder.toDomain().copy(

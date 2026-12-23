@@ -1196,5 +1196,11 @@
         <item quantity="one">La chiave si è aperta, ma %1$d file di questo disco resta bloccato: usa un'altra chiave (ad esempio la Chiave Teldra del disco, con un'altra frase).</item>
         <item quantity="other">La chiave si è aperta, ma %1$d file di questo disco restano bloccati: usano un'altra chiave (ad esempio la Chiave Teldra del disco, con un'altra frase).</item>
     </plurals>
+    <string name="info_disk">Disco</string>
+    <string name="files_destination">Destinazione: %1$s</string>
+    <string name="files_destination_title">Invia i nuovi file a</string>
+    <string name="key_kind_teledrive">Chiave TeleDrive</string>
+    <string name="key_kind_teldra">Chiave Teldra</string>
+    <string name="key_kind_retired">Chiave ritirata</string>
 </resources>
 	

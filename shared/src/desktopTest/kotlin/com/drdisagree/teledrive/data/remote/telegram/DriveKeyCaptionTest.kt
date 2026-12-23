@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.data.remote.telegram
 
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
+import com.drdisagree.teledrive.core.crypto.KeyKind
 import com.drdisagree.teledrive.core.crypto.KeyRing
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
@@ -52,6 +53,25 @@ class DriveKeyCaptionTest {
     @Test
     fun `tdk1 with an unknown key stays locked`() {
         assertNull(codec.decode(tdk1(ByteArray(32) { 5 })))
+    }
+
+    @Test
+    fun `each file says which key opens it and keeps it when the caption is rewritten`() {
+        val teldra = ByteArray(32) { 3 }
+        val old = ByteArray(32) { 4 }
+        KeyRing.setDiskKey(7, old)
+        KeyRing.setDiskKey(7, teldra)
+        fun kind(id: String?) = KeyRing.kindOf(id, 7)
+
+        val sharedId = codec.open(codec.encode(manifest, encrypt = true, chatId = 7))?.keyId
+        assertEquals(KeyKind.TELEDRIVE, kind(sharedId))
+        assertNull(codec.open(codec.encode(manifest, encrypt = false))?.keyId)
+
+        for ((key, expected) in listOf(teldra to KeyKind.TELDRA, old to KeyKind.RETIRED)) {
+            val rewritten = codec.encode(manifest, encrypt = true, chatId = 7, keyId = KeyRing.idOf(key))
+            assertEquals(expected, kind(codec.open(rewritten)?.keyId))
+        }
+        assertNull(kind("unknown"))
     }
 
     @Test

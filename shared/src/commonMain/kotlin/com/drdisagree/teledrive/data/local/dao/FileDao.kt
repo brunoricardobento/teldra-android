@@ -369,7 +369,7 @@ interface FileDao {
         """UPDATE files SET chatId = :chatId, messageId = :messageId,
            remoteFileId = :remoteFileId, remoteUniqueId = :remoteUniqueId,
            iconFileId = COALESCE(:iconFileId, iconFileId),
-           isEncrypted = :encrypted,
+           isEncrypted = :encrypted, keyId = :keyId,
            backupState = :state WHERE id = :id"""
     )
     suspend fun setRemoteMapping(
@@ -380,8 +380,21 @@ interface FileDao {
         remoteUniqueId: String?,
         state: BackupState,
         encrypted: Boolean,
-        iconFileId: String? = null
+        iconFileId: String? = null,
+        keyId: String? = null
     )
+
+    @Query("UPDATE files SET keyId = :keyId WHERE id = :id AND messageId = :messageId")
+    suspend fun setKeyId(id: String, messageId: Long, keyId: String)
+
+    /** Encrypted before the key was recorded; newest first. */
+    @Query(
+        """SELECT * FROM files
+           WHERE isEncrypted = 1 AND keyId IS NULL AND messageId IS NOT NULL
+             AND chatId IN (:chatIds)
+           ORDER BY messageId DESC LIMIT :limit"""
+    )
+    suspend fun encryptedWithoutKeyId(chatIds: List<Long>, limit: Int): List<FileEntity>
 
     @Query(
         """UPDATE files

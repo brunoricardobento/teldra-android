@@ -101,6 +101,23 @@ class SyncRepositoryImpl(
             prefs.extraActiveChats.filter { it != prefs.storageChatId }.forEach { extra ->
                 runCatching { syncChannel(extra) }
             }
+            runCatching { fillMissingKeyIds() }
+                .onFailure { SafeLog.w(TAG, "Reading the file keys failed", it) }
+        }
+    }
+
+    /**
+     * Files indexed before the key was recorded: reads their captions again, a few at a time so
+     * Telegram is never flooded. What is left continues on the next start.
+     */
+    private suspend fun fillMissingKeyIds() {
+        for (file in fileDao.encryptedWithoutKeyId(activeChannel.observeShown().first(), KEY_FILL_LIMIT)) {
+            val chatId = file.chatId ?: continue
+            val messageId = file.messageId ?: continue
+            val caption = telegramClient.getDocument(chatId, messageId)?.caption
+            caption?.let { manifestCodec.open(it)?.keyId }
+                ?.let { fileDao.setKeyId(file.id, messageId, it) }
+            delay(KEY_FILL_PAUSE_MS.milliseconds)
         }
     }
 
@@ -411,7 +428,8 @@ class SyncRepositoryImpl(
     }
 
     private suspend fun existingForPage(documents: List<RemoteDocument>): KnownRows {
-        val manifests = documents.associateWith { manifestCodec.decode(it.caption) }
+        val opened = documents.associateWith { manifestCodec.open(it.caption) }
+        val manifests = opened.mapValues { it.value?.manifest }
         val fileIds = manifests.values.mapNotNull { it?.fileId }.distinct()
         val uniqueIds = documents.map { it.uniqueFileId }.distinct()
         val byId = if (fileIds.isEmpty()) {
@@ -430,7 +448,8 @@ class SyncRepositoryImpl(
             byId = byId,
             byMessage = byMessage,
             splitCounts = splitCounts(manifests.values, byId, parts),
-            firstPartStored = parts.filter { it.partIndex == 0 }.map { it.fileId }.toSet()
+            firstPartStored = parts.filter { it.partIndex == 0 }.map { it.fileId }.toSet(),
+            keyIds = opened.mapValues { it.value?.keyId }
         )
     }
 
@@ -621,7 +640,8 @@ class SyncRepositoryImpl(
             } else {
                 existing?.manifestExtra
             },
-            remoteBase = manifest?.let { FileBase.of(it).toText() } ?: existing?.remoteBase
+            remoteBase = manifest?.let { FileBase.of(it).toText() } ?: existing?.remoteBase,
+            keyId = known.keyIds[document] ?: existing?.keyId.takeIf { manifest == null }
         )
 
         if (laterPart) {
@@ -684,6 +704,8 @@ class SyncRepositoryImpl(
     }
 
     companion object {
+        private const val KEY_FILL_LIMIT = 500
+        private const val KEY_FILL_PAUSE_MS = 60L
         private const val TAG = "SyncRepository"
         private const val KEY_BACKUP_MARKER = "#teledrive-keybackup"
         private const val ICON_MARKER = "#teledrive-icon"

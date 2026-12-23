@@ -142,6 +142,21 @@ object KeyRing {
     fun idOf(key: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(key).joinToString("") { "%02x".format(it) }.take(12)
 
+    /** De quem é a chave [keyId], para o selo dos ficheiros (como tipoChave no PC). */
+    fun kindOf(keyId: String?, chatId: Long?): KeyKind? {
+        if (keyId == null) return null
+        fun isId(k: ByteArray?) = k != null && idOf(k) == keyId
+        return when {
+            isId(content()) -> KeyKind.TELEDRIVE
+            chatId != null && (isId(diskKey(chatId)) || isId(teleDriveDiskKey(chatId))) -> KeyKind.TELDRA
+            all().any { isId(it) } -> KeyKind.RETIRED
+            else -> null
+        }
+    }
+
+    /** A chave deste aparelho com o identificador [keyId]. */
+    fun byId(keyId: String?): ByteArray? = keyId?.let { id -> all().firstOrNull { idOf(it) == id } }
+
     // ---------------------------------------------------------------- decifrar
 
     private fun saltKey(salt: ByteArray) = salt.joinToString("") { "%02x".format(it) }

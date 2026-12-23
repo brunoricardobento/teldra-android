@@ -1386,11 +1386,14 @@ private fun VideoListRow(
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(
-                Formatters.bytes(file.sizeBytes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.drdisagree.teledrive.presentation.components.KeySeal(file, Modifier.padding(end = 4.dp))
+                Text(
+                    Formatters.bytes(file.sizeBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             com.drdisagree.teledrive.presentation.components.IncompletePartsBadge(file.id, Modifier.padding(top = 2.dp))
         }
     }
