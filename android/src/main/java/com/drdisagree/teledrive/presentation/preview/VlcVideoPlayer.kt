@@ -51,6 +51,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.drdisagree.teledrive.R
+import com.drdisagree.teledrive.core.media.PipController
+import com.drdisagree.teledrive.core.media.PipVideo
 import com.drdisagree.teledrive.core.music.CastStreamServer
 import com.drdisagree.teledrive.core.video.SidecarSubtitles
 import com.drdisagree.teledrive.domain.repository.FileRepository
@@ -97,6 +99,7 @@ fun VlcVideoPlayer(
     audioIndex: Int = -1,
     /** Mostra/esconde a barra de cima do ecrã (título) junto com os botões do VLC. */
     onControlsVisibilityChanged: (Boolean) -> Unit = {},
+    session: PlayerSession? = null,
 ) {
     val context = LocalContext.current
     // Vídeo e música não tocam ao mesmo tempo: ao mostrar o vídeo, a música fica em pausa.
@@ -172,10 +175,24 @@ fun VlcVideoPlayer(
         onDispose { player.setEventListener(null) }
     }
 
-    DisposableEffect(layout) {
+    // Android destroys the surface when the app leaves the screen and VLC lets go of it, so it is
+    // attached again on every return (otherwise only the sound comes back). Not in PiP: no stop there.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val preferences by koinInject<com.drdisagree.teledrive.domain.repository.SettingsRepository>().preferences.collectAsState(null)
+    DisposableEffect(layout, lifecycleOwner) {
         val l = layout ?: return@DisposableEffect onDispose { }
-        player.attachViews(l, null, true, false)
-        onDispose { player.detachViews() }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> player.attachViews(l, null, true, false)
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                    if (castTarget == null && preferences?.backgroundPlayback != true) { guard.cancelLoading(); player.pause() }
+                    player.detachViews()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer); player.detachViews() }
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -240,6 +257,31 @@ fun VlcVideoPlayer(
     }
 
     LaunchedEffect(isActivePage) { if (!isActivePage && castTarget == null) player.pause() }
+
+    // The same floating window as the normal player, with its own pause button (VLC has no media session).
+    val pipController = koinInject<PipController>()
+    val inPipMode by pipController.inPipMode.collectAsState()
+    val pipOwner = remember { Any() }
+    var videoRatio by remember(fileId) { mutableStateOf<android.util.Rational?>(null) }
+    val pauseHere = { if (castTarget == null) { guard.cancelLoading(); player.pause() } }
+    DisposableEffect(isActivePage, castTarget, videoRatio, playing, guard.loading) {
+        val ratio = videoRatio.takeIf { isActivePage && castTarget == null }
+        pipController.offerVideo(
+            pipOwner,
+            ratio?.let {
+                PipVideo(
+                    it, playing = playing || guard.loading, pause = pauseHere,
+                    toggle = { if (player.isPlaying || guard.loading) pauseHere() else player.play() },
+                )
+            }
+        )
+        onDispose { }
+    }
+    DisposableEffect(Unit) { onDispose { pipController.offerVideo(pipOwner, null) } }
+    DisposableEffect(session, isActivePage) {
+        val unregister = if (isActivePage) session?.onPauseLocal(pauseHere) else null
+        onDispose { unregister?.invoke() }
+    }
     // A transmitir pelo VLC: serviço em primeiro plano + locks, para o Android não matar a app com o ecrã bloqueado.
     DisposableEffect(castTarget) {
         val t = castTarget
@@ -256,6 +298,7 @@ fun VlcVideoPlayer(
             playing = player.isPlaying
             position = player.time.coerceAtLeast(0)
             length = player.length.coerceAtLeast(0)
+            if (videoRatio == null && playing) videoRatio = player.videoRatio()
             // O VLC continua «a tocar» enquanto espera por dados: o sinal é o Buffering < 100 %.
             val stalled = !guard.loading && stall.update(
                 System.currentTimeMillis(), position,
@@ -272,6 +315,7 @@ fun VlcVideoPlayer(
                     val ok = com.drdisagree.teledrive.core.video.prefetchAhead(guard, server, fileId, at, total)
                     if (ok && guard.loading) { guard.loading = false; player.play() }
                 }
+                guard.cancel = { prefetchJob?.cancel() }
                 guard.resumeNow = { prefetchJob?.cancel(); player.play() }
             }
             delay(400)
@@ -308,22 +352,24 @@ fun VlcVideoPlayer(
         AndroidView(factory = { VLCVideoLayout(it).also { v -> layout = v } }, modifier = Modifier.fillMaxSize())
 
         val docked = LocalVideoDocked.current
+        // In the system's floating window only the picture shows.
+        val bare = docked || inPipMode
         // A barra de cima do ecrã (título, voltar) acompanha sempre os botões do VLC:
         // antes cada uma tinha o seu estado e os botões ficavam escondidos por baixo dela.
         LaunchedEffect(controls, docked, locked) { notifyChrome(controls && !docked && !locked) }
         LaunchedEffect(unlockHint) { if (unlockHint) { delay(3000); unlockHint = false } }
-        if (docked || !controls) {
+        if (!inPipMode && (docked || !controls)) {
             ThinVideoProgress(position = { position }, duration = { length }, withNavigationPadding = !docked)
         }
-        if (docked) {
+        if (docked && !inPipMode) {
             DockedVideoControls(playing = playing, onTogglePlay = { if (player.isPlaying) player.pause() else player.play() })
         }
-        if (locked && unlockHint && !docked) {
+        if (locked && unlockHint && !bare) {
             VlcRoundButton(Icons.Filled.LockOpen, null, Modifier.align(Alignment.CenterStart).padding(start = 24.dp)) {
                 locked = false; unlockHint = false; controls = true; controlsTick++
             }
         }
-        if (controls && !docked && !locked) {
+        if (controls && !bare && !locked) {
             // Pedido do Bruno: a MESMA barra de botões do leitor normal (mesma posição, ordem,
             // ícones e «mais/menos» à direita). O que o VLC não tem (PiP, enquadrar, repetir,
             // temporizador) fica de fora; «VLC» à esquerda diz em que modo está.
@@ -590,6 +636,16 @@ private fun clock(ms: Long): String {
     val t = (ms / 1000).coerceAtLeast(0)
     val h = t / 3600; val m = (t % 3600) / 60; val s = t % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+/** Shape of the picture as shown (square pixels, rotation applied); null while VLC does not know it. */
+private fun MediaPlayer.videoRatio(): android.util.Rational? {
+    val track = runCatching { currentVideoTrack }.getOrNull() ?: return null
+    if (track.width <= 0 || track.height <= 0) return null
+    val width = if (track.sarNum > 0 && track.sarDen > 0) track.width * track.sarNum / track.sarDen else track.width
+    // Orientations from LeftTop on are turned by 90 degrees.
+    return if (track.orientation >= IMedia.VideoTrack.Orientation.LeftTop) android.util.Rational(track.height, width)
+    else android.util.Rational(width, track.height)
 }
 
 /** Botão redondo como os do leitor normal (fundo escuro, contorno). */

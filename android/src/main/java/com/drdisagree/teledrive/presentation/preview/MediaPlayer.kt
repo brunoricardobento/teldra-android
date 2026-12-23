@@ -94,6 +94,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.drdisagree.teledrive.core.media.PipController
+import com.drdisagree.teledrive.core.media.PipVideo
 import com.drdisagree.teledrive.core.media.TelegramDataSourceFactory
 import com.drdisagree.teledrive.core.media.ThumbnailModel
 import com.drdisagree.teledrive.presentation.platform.rememberIsTv
@@ -347,6 +348,12 @@ fun MediaPlayer(
         active = isActivePage,
         maxBufferBytes = STREAM_BUFFER_BYTES,
     )
+    val pauseHere = { streamGuard.cancelLoading(); player?.pause(); Unit }
+    DisposableEffect(player, session, isActivePage) {
+        val unregister = if (player != null && isActivePage) session.onPauseLocal(pauseHere) else null
+        onDispose { unregister?.invoke() }
+    }
+
     val castAvailable = remember {
         runCatching { Cast.getSingletonInstance(context).castContextLoadFailure == null }.getOrDefault(false)
     }
@@ -364,6 +371,8 @@ fun MediaPlayer(
     var resizeMode by session::resizeMode
     LaunchedEffect(player) { player?.setPlaybackSpeed(session.speed) }
     var playing by remember(player) { mutableStateOf(player?.isPlaying == true) }
+    // Playing or waiting for data: leaving the app then keeps the video in a floating window.
+    var running by remember(player) { mutableStateOf(player?.playWhenReady == true) }
     var sized by remember(player) { mutableStateOf((player?.videoSize?.width ?: 0) > 0) }
     var videoRatio by remember(player) {
         mutableStateOf(player?.videoSize?.toRational())
@@ -395,6 +404,11 @@ fun MediaPlayer(
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                running = player.playWhenReady &&
+                        (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -475,10 +489,16 @@ fun MediaPlayer(
     val pipAvailable by pipController.available.collectAsStateWithLifecycle()
 
     val pipOwner = remember { Any() }
-    DisposableEffect(pipController, pipOwner, videoRatio, activePage, audioOnly) {
-        pipController.offerVideo(pipOwner, videoRatio.takeIf { activePage && !audioOnly })
-        onDispose { pipController.offerVideo(pipOwner, null) }
+    DisposableEffect(pipController, pipOwner, player, videoRatio, activePage, audioOnly, useVlc, running, streamGuard.loading) {
+        val ratio = videoRatio.takeIf { activePage && !audioOnly && !useVlc }
+        pipController.offerVideo(
+            pipOwner,
+            ratio?.let { PipVideo(it, playing = running || streamGuard.loading, pause = pauseHere) }
+        )
+        onDispose { }
     }
+
+    DisposableEffect(Unit) { onDispose { pipController.offerVideo(pipOwner, null) } }
 
     val activity = LocalActivity.current
     val glass = LocalLiquidGlass.current
@@ -619,6 +639,7 @@ fun MediaPlayer(
                 openCastPicker = vlcCastPicker && vlcHandoff == null,
                 castTo = vlcHandoff?.first, startAtMs = vlcHandoff?.second ?: 0L, audioIndex = vlcHandoff?.third ?: -1,
                 onControlsVisibilityChanged = { notifyControls(it) },
+                session = session,
             )
             AnimatedVisibility(
                 visible = compatNotice,
