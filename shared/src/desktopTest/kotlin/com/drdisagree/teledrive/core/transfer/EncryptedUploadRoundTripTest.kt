@@ -1,5 +1,7 @@
 package com.drdisagree.teledrive.core.transfer
 
+import com.drdisagree.teledrive.core.crypto.CryptoKeys
+import com.drdisagree.teledrive.core.crypto.KeyRing
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
 import com.drdisagree.teledrive.core.dispatchers.DispatcherProvider
@@ -56,9 +58,18 @@ class EncryptedUploadRoundTripTest {
     private val key = ByteArray(32) { it.toByte() }
     private val deleted = mutableListOf<Long>()
     private var corruptUpload = false
+    private val stored = HashMap<String, ByteArray>().apply { put(CryptoKeys.CONTENT, key) }
+    private val keys = object : WrappedKeyRepository {
+        override fun getOrCreate(name: String, sizeBytes: Int) = stored.getOrPut(name) { ByteArray(sizeBytes) }
+        override fun wasRecreated(name: String) = false
+        override fun get(name: String) = stored[name]
+        override fun exists(name: String) = name in stored
+        override fun store(name: String, key: ByteArray) { stored[name] = key }
+    }
 
     @After
     fun tearDown() {
+        KeyRing.repository = null
         harness.close()
         workDir.deleteRecursively()
     }
@@ -73,6 +84,28 @@ class EncryptedUploadRoundTripTest {
             assertEquals(TransferOutcome.Completed, executor.execute(byId("up")))
             assertTrue(database.fileDao().byId("f1")!!.isEncrypted)
 
+            database.fileDao().setLocalPath("f1", null)
+            transfer("down", TransferType.DOWNLOAD)
+            assertEquals(TransferOutcome.Completed, executor.execute(byId("down")))
+
+            assertArrayEquals(original, saved.readBytes())
+        }
+
+    @Test
+    fun `an upload to a disk with a Teldra key is sealed with it and downloads as the original`() =
+        runBlocking {
+            val teldra = ByteArray(32) { (it * 5 + 2).toByte() }
+            KeyRing.repository = keys
+            KeyRing.setDiskKey(1, teldra)
+            record()
+            transfer("up", TransferType.UPLOAD)
+            val executor = executor()
+
+            assertEquals(TransferOutcome.Completed, executor.execute(byId("up")))
+            assertEquals(KeyRing.idOf(teldra), database.fileDao().byId("f1")!!.keyId)
+
+            // Without the shared key at hand, only the disk's key can open the stored bytes.
+            stored.remove(CryptoKeys.CONTENT)
             database.fileDao().setLocalPath("f1", null)
             transfer("down", TransferType.DOWNLOAD)
             assertEquals(TransferOutcome.Completed, executor.execute(byId("down")))
@@ -155,13 +188,6 @@ class EncryptedUploadRoundTripTest {
         val settings = FakeSettings(
             UserPreferences(storageChatId = 1, encryptFiles = true, keyBackupCreated = true)
         )
-        val keys = object : WrappedKeyRepository {
-            override fun getOrCreate(name: String, sizeBytes: Int) = key
-            override fun wasRecreated(name: String) = false
-            override fun get(name: String) = key
-            override fun exists(name: String) = true
-            override fun store(name: String, key: ByteArray) = Unit
-        }
         val codec = ManifestCodec(StreamCrypto(), keys)
         val telegram = object : TelegramClient by unused() {
             override suspend fun getLimits() = TelegramLimits.REGULAR

@@ -58,6 +58,26 @@ class TeldraTextKeyBackupTest {
     }
 
     @Test
+    fun `a key changed on the PC replaces the one this device held`() = runBlocking {
+        val before = ByteArray(32) { 9 }
+        KeyRing.setDiskKey(TEST_CHAT, before)
+        val oldCopy = RemoteKeyText(
+            messageId = 400L,
+            text = "#teldra-keybackup\n" +
+                Base64.Default.encode(codec.encode(before, "frase antiga".toCharArray(), null))
+        )
+        telegram.keyTexts = listOf(oldCopy, pcTextCopy("frase do disco", null))
+
+        repo.restore("frase do disco".toCharArray(), TEST_CHAT)
+        assertArrayEquals(teldraKey, KeyRing.diskKey(TEST_CHAT))
+
+        // The retired key's phrase must not bring the retired key back into use.
+        repo.restore("frase antiga".toCharArray(), TEST_CHAT)
+        assertArrayEquals(teldraKey, KeyRing.diskKey(TEST_CHAT))
+        assertTrue(KeyRing.all().any { it.contentEquals(before) })
+    }
+
+    @Test
     fun `restore of all disks also reads text copies`() = runBlocking {
         telegram.keyTexts = listOf(pcTextCopy("frase do disco", null))
         val result = repo.restore("frase do disco".toCharArray())

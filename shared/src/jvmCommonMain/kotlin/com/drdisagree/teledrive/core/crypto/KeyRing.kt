@@ -97,14 +97,14 @@ object KeyRing {
         bySalt.clear()
     }
 
-    /** A chave com que os corpos de um disco são cifrados: a do TeleDrive 1.8 do disco, senão a TeleDrive. */
-    fun bodyKeyFor(chatId: Long?, fallback: () -> ByteArray): ByteArray = teleDriveDiskKey(chatId) ?: fallback()
+    /** The key that belongs to this disk alone: its TeleDrive 1.8 key or its Teldra key. */
+    fun ownKeyFor(chatId: Long?): ByteArray? = teleDriveDiskKey(chatId) ?: chatId?.let(::diskKey)
+
+    /** The key that seals new uploads to a disk: its own key, otherwise [fallback] (the shared one). */
+    fun bodyKeyFor(chatId: Long?, fallback: () -> ByteArray): ByteArray = ownKeyFor(chatId) ?: fallback()
 
     /** Discos com Chave Teldra neste aparelho. */
     fun disksWithKey(): Set<Long> = entries().filter { it.type == DISK }.map { it.chatId }.toSet()
-
-    /** A chave com que um disco cifra: a Chave Teldra dele, senão a TeleDrive. */
-    fun encryptionKeyFor(chatId: Long?): ByteArray? = chatId?.let(::diskKey) ?: content()
 
     /** Dá (ou troca) a Chave Teldra de um disco; a anterior fica como retirada. */
     @Synchronized
@@ -114,6 +114,7 @@ object KeyRing {
         val previous = list.firstOrNull { it.type == DISK && it.chatId == chatId }
         if (previous != null && previous.key.contentEquals(key)) return
         list.removeAll { it.type == DISK && it.chatId == chatId }
+        list.removeAll { it.type == OLD && it.key.contentEquals(key) }
         previous?.let { p -> if (list.none { it.key.contentEquals(p.key) }) list += Entry(OLD, 0, p.key) }
         list += Entry(DISK, chatId, key)
         save(list)
@@ -128,10 +129,15 @@ object KeyRing {
         save(entries() + Entry(OLD, 0, key))
     }
 
-    /** Guarda uma chave descoberta: TeleDrive se ainda não houver, senão retirada. */
-    fun learn(key: ByteArray, teleDrive: Boolean, chatId: Long?) {
+    /**
+     * Guarda uma chave descoberta: TeleDrive se ainda não houver, senão retirada.
+     * [current]: this is known to be the Teldra key the disk uses now, so it replaces the one held
+     * here. New uploads are sealed with the disk's key, and must not keep using a retired one.
+     */
+    fun learn(key: ByteArray, teleDrive: Boolean, chatId: Long?, current: Boolean = false) {
         val repo = repository ?: return
         when {
+            !teleDrive && chatId != null && current -> setDiskKey(chatId, key)
             teleDrive && !repo.exists(CryptoKeys.CONTENT) -> repo.store(CryptoKeys.CONTENT, key)
             !teleDrive && chatId != null && diskKey(chatId) == null -> setDiskKey(chatId, key)
             else -> addOld(key)

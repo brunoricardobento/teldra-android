@@ -26,6 +26,7 @@ class ManifestCodec(
     /**
      * [chatId]: o disco onde a legenda fica. Num disco com chave do TeleDrive 1.8 (restaurada de
      * «#drivekey») a legenda sai em «tdk1:» com essa chave, como no PC e no TeleDrive 1.8.
+     * Num disco com Chave Teldra, uma legenda nova sai em «tde1:» com a Chave Teldra dele.
      * [keyId]: a chave que já cifra o conteúdo; a legenda reescrita fica na mesma, como no PC.
      */
     fun encode(
@@ -50,7 +51,8 @@ class ManifestCodec(
                 streamCrypto.encryptBytes(driveKey, payload.toByteArray(Charsets.UTF_8))
             )
         } else if (encrypt) {
-            val key = ownKey ?: wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT)
+            val key = ownKey
+                ?: KeyRing.bodyKeyFor(chatId) { wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT) }
             PREFIX_ENCRYPTED + Base64.encode(
                 streamCrypto.encryptBytes(key, payload.toByteArray(Charsets.UTF_8))
             )

@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.data.repository
 
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
+import com.drdisagree.teledrive.core.crypto.KeyRing
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
 import com.drdisagree.teledrive.core.files.AppStoragePaths
@@ -78,7 +79,7 @@ class FolderStateSynchronizer(
         val payload = FolderStateCodec.encode(state).toByteArray(Charsets.UTF_8)
         val prefs = settingsRepository.preferences.first()
         staging.writeBytes(
-            if (prefs.encryptFiles && prefs.keyBackupCreated) seal(payload) else payload
+            if (prefs.encryptFiles && prefs.keyBackupCreated) seal(payload, chatId) else payload
         )
         try {
             telegramClient.uploadDocument(
@@ -101,11 +102,13 @@ class FolderStateSynchronizer(
     }
 
     /**
-     * Sealed with the content key when encryption is on; older plaintext documents stay readable by
+     * Sealed with the disk's own key, or the shared one, when encryption is on; older plaintext documents stay readable by
      * the magic header.
      */
-    private fun seal(payload: ByteArray): ByteArray {
-        val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return payload
+    private fun seal(payload: ByteArray, chatId: Long): ByteArray {
+        val key = KeyRing.ownKeyFor(chatId)
+            ?: wrappedKeyRepository.get(CryptoKeys.CONTENT)
+            ?: return payload
         return MAGIC + streamCrypto.encryptBytes(key, payload)
     }
 
@@ -113,7 +116,7 @@ class FolderStateSynchronizer(
         if (!blob.copyOfRange(0, minOf(MAGIC.size, blob.size)).contentEquals(MAGIC)) {
             return String(blob, Charsets.UTF_8)
         }
-        val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: com.drdisagree.teledrive.core.crypto.KeyRing.primary() ?: return null
+        val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: KeyRing.primary() ?: return null
         return runCatching {
             String(
                 streamCrypto.decryptBytes(key, blob.copyOfRange(MAGIC.size, blob.size)),
