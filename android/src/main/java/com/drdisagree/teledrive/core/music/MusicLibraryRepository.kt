@@ -10,9 +10,16 @@ import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.domain.repository.TransferRepository
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,22 +54,36 @@ class MusicLibraryRepository(
 ) {
     private val folderPaths = ConcurrentHashMap<String, String>()
 
+    /**
+     * One library for the music service and the Music tab: with tens of thousands of songs, each
+     * extra copy costs tens of MB.
+     */
+    private val shared: Flow<MusicLibraryState> = flow { emitAll(build()) }
+        .shareIn(
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0),
+            replay = 1
+        )
+
+    fun observe(): Flow<MusicLibraryState> = shared
+
     @OptIn(kotlinx.coroutines.FlowPreview::class)
-    fun observe(): Flow<MusicLibraryState> {
+    private fun build(): Flow<MusicLibraryState> {
         // Os .m3u8 não têm categoria própria: procuram-se pelo nome.
-        val audio = fileRepository.observeFiles(FileQuerySpec(categories = listOf(FileCategory.AUDIO), sortField = FileSortField.NAME))
+        val audio = fileRepository.observeAudio(FileQuerySpec(categories = listOf(FileCategory.AUDIO), sortField = FileSortField.NAME))
         val lists = fileRepository.observeFiles(FileQuerySpec(nameQuery = ".m3u", sortField = FileSortField.NAME))
         // Bateria (13/12): o índice muda muitas vezes seguidas (sincronização, envios) e o
         // Room repete listas iguais; só se refaz a biblioteca quando muda de facto, e no
         // máximo uma vez a cada 2 s (a primeira vez logo).
         var first = true
-        return combine(audio, lists, store.tags, store.history) { files, playlistFiles, tags, history ->
-            LibraryInputs(files, playlistFiles, tags, history)
+        return combine(audio, lists, store.tags, store.history) { songs, playlistFiles, tags, history ->
+            LibraryInputs(songs, playlistFiles, tags, history)
         }.distinctUntilChanged()
             .debounce { if (first) { first = false; 0L } else 2_000L }
-            .map { (files, playlistFiles, tags, history) ->
-            val tracks = files.filter(MusicItems::isMusic).map { f ->
-                val base = MusicItems.fromFile(f, pathOf(f.folderId))
+            .conflate()
+            .map { (songs, playlistFiles, tags, history) ->
+            val tracks = songs.map { f ->
+                val base = MusicItems.fromRow(f, pathOf(f.folderId))
                 tags[f.id]?.let { t -> base.mergeTags(t) } ?: base
             }
             val byId = tracks.associateBy { it.id }
@@ -77,10 +98,10 @@ class MusicLibraryRepository(
                 recent = history.recent(30).mapNotNull(byId::get),
                 mostPlayed = history.mostPlayed(30).mapNotNull(byId::get),
             )
-        }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+        }
     }
 
-    private data class LibraryInputs<A, B, C, D>(val files: A, val playlistFiles: B, val tags: C, val history: D)
+    private data class LibraryInputs<A, B, C, D>(val songs: A, val playlistFiles: B, val tags: C, val history: D)
 
     /** Lê uma lista .m3u8 e devolve as músicas que ainda existem no disco. */
     suspend fun open(playlist: PlaylistFile, all: List<MusicTrack>): List<MusicTrack> {

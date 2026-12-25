@@ -13,6 +13,10 @@ class MusicLibrary(tracks: List<MusicTrack>) {
 
     val tracks: List<MusicTrack> = tracks.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
 
+    private val byId by lazy { this.tracks.associateBy { it.id } }
+
+    fun track(id: String): MusicTrack? = byId[id]
+
     val albums: List<Album> = tracks
         .groupBy { (it.album?.trim()?.ifEmpty { null } ?: it.folder.substringAfterLast('/').ifEmpty { UNKNOWN }) to it.groupArtist?.lowercase() }
         .map { (key, list) ->

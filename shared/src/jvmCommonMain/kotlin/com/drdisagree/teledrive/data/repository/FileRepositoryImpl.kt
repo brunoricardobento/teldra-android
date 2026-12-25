@@ -1,5 +1,10 @@
 package com.drdisagree.teledrive.data.repository
 
+import com.drdisagree.teledrive.domain.model.FolderFileCount
+import com.drdisagree.teledrive.domain.model.AudioRow
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.delay
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -58,6 +63,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileRepositoryImpl(
@@ -170,7 +176,26 @@ class FileRepositoryImpl(
         scoped(spec).flatMapLatest { scopedSpec ->
             fileDao.observeList(FileQueryBuilder.build(scopedSpec))
                 .map { list -> list.map { it.toDomain() } }
-        }
+        }.conflate()
+
+    override fun observeAudio(spec: FileQuerySpec): Flow<List<AudioRow>> =
+        scoped(spec).flatMapLatest { scopedSpec ->
+            fileDao.observeAudio(FileQueryBuilder.buildAudio(scopedSpec)).restBetweenReads()
+        }.conflate()
+
+    override fun observeFolderCounts(spec: FileQuerySpec): Flow<List<FolderFileCount>> =
+        scoped(spec).flatMapLatest { scopedSpec ->
+            fileDao.observeFolderCounts(FileQueryBuilder.buildFolderCounts(scopedSpec)).restBetweenReads()
+        }.conflate()
+
+    /**
+     * Indexing a drive writes several times a second and each write re-reads the query. Holding the
+     * reader back joins those writes in one read; the last one is never lost.
+     */
+    private fun <T> Flow<T>.restBetweenReads(): Flow<T> = transform {
+        emit(it)
+        delay(READ_REST_MS.milliseconds)
+    }
 
     override suspend fun fileIdsInTree(folderId: String): List<String> {
         val ids = mutableListOf<String>()
@@ -821,6 +846,7 @@ class FileRepositoryImpl(
     }
 
     companion object {
+        const val READ_REST_MS = 5_000L
         private const val MAX_FOLDER_DEPTH = 64
         private const val SQL_BATCH = 500
         private const val FOLDER_SEARCH_LIMIT = 200

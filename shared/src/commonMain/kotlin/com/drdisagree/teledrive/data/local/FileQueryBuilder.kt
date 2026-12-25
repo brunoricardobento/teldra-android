@@ -31,6 +31,16 @@ object FileQueryBuilder {
 
     fun buildIds(spec: FileQuerySpec): RoomRawQuery = query("id", spec)
 
+    fun buildAudio(spec: FileQuerySpec): RoomRawQuery = query("id, name, folderId, durationMs", spec)
+
+    fun buildFolderCounts(spec: FileQuerySpec): RoomRawQuery {
+        val filters = filters(spec)
+        val prefix = if (filters.trees.isEmpty()) "" else "WITH RECURSIVE ${filters.trees.joinToString(", ")} "
+        val sql = prefix + "SELECT folderId, COUNT(*) AS fileCount FROM files " +
+                "WHERE ${filters.where} AND folderId IS NOT NULL GROUP BY folderId"
+        return raw(sql, filters.args)
+    }
+
     fun buildGalleryDays(spec: FileQuerySpec): RoomRawQuery {
         val filters = filters(spec)
         val tables = filters.trees + galleryBase(spec, filters)

@@ -15,7 +15,10 @@ import com.drdisagree.teledrive.data.local.entity.GalleryDayRow
 import com.drdisagree.teledrive.data.local.entity.GalleryRowEntity
 import com.drdisagree.teledrive.data.local.entity.HomeAggregates
 import com.drdisagree.teledrive.data.local.entity.LocalCopyRef
+import com.drdisagree.teledrive.data.local.entity.RemoteRef
+import com.drdisagree.teledrive.domain.model.AudioRow
 import com.drdisagree.teledrive.domain.model.BackupState
+import com.drdisagree.teledrive.domain.model.FolderFileCount
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -120,6 +123,12 @@ interface FileDao {
 
     @RawQuery(observedEntities = [FileEntity::class, FolderEntity::class])
     fun observeList(query: RoomRawQuery): Flow<List<FileEntity>>
+
+    @RawQuery(observedEntities = [FileEntity::class, FolderEntity::class])
+    fun observeAudio(query: RoomRawQuery): Flow<List<AudioRow>>
+
+    @RawQuery(observedEntities = [FileEntity::class, FolderEntity::class])
+    fun observeFolderCounts(query: RoomRawQuery): Flow<List<FolderFileCount>>
 
     @RawQuery
     suspend fun idList(query: RoomRawQuery): List<String>
@@ -480,8 +489,8 @@ interface FileDao {
     @Query("SELECT COUNT(*) FROM files WHERE folderId = :folderId OR preTrashFolderId = :folderId")
     suspend fun countInFolder(folderId: String): Int
 
-    @Query("SELECT * FROM files WHERE messageId IS NOT NULL")
-    suspend fun filesWithRemote(): List<FileEntity>
+    @Query("SELECT id, messageId FROM files WHERE messageId IS NOT NULL AND chatId = :chatId")
+    suspend fun remoteRefs(chatId: Long): List<RemoteRef>
 
     @Query("SELECT localPath FROM files WHERE localPath IS NOT NULL")
     suspend fun allLocalPaths(): List<String>

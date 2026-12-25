@@ -1,5 +1,16 @@
 package com.drdisagree.teledrive.data.repository
 
+import com.drdisagree.teledrive.data.local.entity.FolderEntity
+import com.drdisagree.teledrive.domain.model.FolderFileCount
+import com.drdisagree.teledrive.domain.model.FileQuerySpec
+import com.drdisagree.teledrive.domain.model.AudioRow
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.data.local.database.inImmediateTransaction
@@ -42,6 +53,41 @@ class LargeIdListTest {
         assertEquals(COUNT, repository.getFiles(ids).count { it.isFavorite })
         assertEquals(COUNT, repository.observeFilesByIds(ids).first().size)
         assertTrue(repository.moveFiles(ids, null) is AppResult.Success)
+    }
+
+    @Test
+    fun `lists of a big drive do not pile up in memory behind a slow reader`() = runBlocking {
+        insertAll()
+        val received = Channel<Int>(Channel.UNLIMITED)
+        val slow = CompletableDeferred<Unit>()
+        val reader = launch(Dispatchers.Default) {
+            repository().observeFiles(FileQuerySpec()).collect {
+                received.send(it.size)
+                slow.await()
+            }
+        }
+        assertEquals(COUNT, received.receive())
+        repeat(8) { extra ->
+            database.fileDao().upsert(row("extra$extra", COUNT + 1L + extra))
+            delay(300)
+        }
+        slow.complete(Unit)
+
+        val sizes = mutableListOf<Int>()
+        withTimeout(20_000) { do sizes += received.receive() while (sizes.last() < COUNT + 8) }
+        assertTrue("Lists kept waiting: $sizes", sizes.size <= 2)
+        reader.cancelAndJoin()
+    }
+
+    @Test
+    fun `songs and folder counts come from the shown drives`() = runBlocking {
+        database.folderDao().upsert(FolderEntity(id = "x", parentId = null, name = "Album", createdAt = 1, modifiedAt = 1, chatId = TEST_CHAT))
+        database.fileDao().upsert(row("a", 1).copy(folderId = "x", name = "a.mp3", category = FileCategory.AUDIO, durationMs = 5))
+        database.fileDao().upsert(row("b", 2).copy(folderId = "x"))
+        val audio = FileQuerySpec(categories = listOf(FileCategory.AUDIO))
+
+        assertEquals(listOf(AudioRow("a", "a.mp3", "x", 5)), repository().observeAudio(audio).first())
+        assertEquals(listOf(FolderFileCount("x", 1)), repository().observeFolderCounts(audio).first())
     }
 
     private suspend fun insertAll() {

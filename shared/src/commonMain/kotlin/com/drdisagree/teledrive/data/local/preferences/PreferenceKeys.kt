@@ -51,6 +51,7 @@ object PreferenceKeys {
     val GALLERY_VIDEO_VIEW_MODE = stringPreferencesKey("gallery_video_view_mode")
     val DISK_TELEGRAM_ACTIVE = booleanPreferencesKey("disk_telegram_active")
     val EXTRA_ACTIVE_CHATS = stringSetPreferencesKey("extra_active_chats")
+    val FULLY_INDEXED_CHATS = stringSetPreferencesKey("fully_indexed_chats")
     val DISK_DRIVE_ACTIVE = booleanPreferencesKey("disk_drive_active")
     val ALBUM_GRID_SIZE = intPreferencesKey("album_grid_size")
     val LAYOUT_DENSITY = stringPreferencesKey("layout_density")
