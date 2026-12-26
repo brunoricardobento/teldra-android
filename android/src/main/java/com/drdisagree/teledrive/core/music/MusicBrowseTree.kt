@@ -74,7 +74,7 @@ class MusicBrowseTree(private val context: Context) {
     fun search(query: String): List<MediaItem> =
         state.library.search(query).take(MAX_SEARCH).map { playable(CAT_SONGS, it) }
 
-    fun track(id: String): MusicTrack? = state.library.tracks.firstOrNull { it.id == id }
+    fun track(id: String): MusicTrack? = state.library.track(id)
 
     fun item(mediaId: String): MediaItem? {
         if (mediaId == ROOT) return root()

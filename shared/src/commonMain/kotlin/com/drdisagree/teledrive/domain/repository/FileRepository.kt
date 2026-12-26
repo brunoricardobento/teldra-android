@@ -3,7 +3,9 @@ package com.drdisagree.teledrive.domain.repository
 import androidx.paging.PagingData
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.files.LocalCleanup
+import com.drdisagree.teledrive.domain.model.AudioRow
 import com.drdisagree.teledrive.domain.model.DriveFile
+import com.drdisagree.teledrive.domain.model.FolderFileCount
 import com.drdisagree.teledrive.domain.model.DriveFolder
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
 import com.drdisagree.teledrive.domain.model.FileSortField
@@ -23,7 +25,14 @@ interface FileRepository {
 
     fun galleryDays(spec: FileQuerySpec): Flow<List<GalleryDay>>
 
+    /** Only the newest list matters: a slow collector skips the ones in between. */
     fun observeFiles(spec: FileQuerySpec): Flow<List<DriveFile>>
+
+    /** Every song matching [spec], re-read at most every few seconds while the index changes. */
+    fun observeAudio(spec: FileQuerySpec): Flow<List<AudioRow>>
+
+    /** Files matching [spec] per folder, re-read at most every few seconds while the index changes. */
+    fun observeFolderCounts(spec: FileQuerySpec): Flow<List<FolderFileCount>>
 
     suspend fun fileIdsInTree(folderId: String): List<String>
 
@@ -135,7 +144,8 @@ interface FileRepository {
 
     suspend fun linkPreview(url: String): LinkMetadata?
 
-    suspend fun findDuplicate(localPath: String): DriveFile?
+    /** Looks in the drive that owns [folderId], or in the main drive at the root. */
+    suspend fun findDuplicate(localPath: String, folderId: String? = null): DriveFile?
 
     suspend fun sweepImportOrphans()
 

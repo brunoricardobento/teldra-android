@@ -26,6 +26,8 @@ data class DriveFile(
     val iconFileId: String? = null,
     /** Teldra: em quantas partes foi dividido no Telegram (0/1 = inteiro). */
     val partCount: Int = 0,
+    /** Teldra: identificador curto da chave que abre o ficheiro (nulo = ainda não se sabe). */
+    val keyId: String? = null,
     val createdAt: Long,
     val modifiedAt: Long,
     val addedAt: Long

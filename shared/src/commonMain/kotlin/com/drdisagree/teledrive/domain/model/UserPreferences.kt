@@ -44,6 +44,8 @@ data class UserPreferences(
     val diskTelegramActive: Boolean = true,
     /** Teldra: outros discos Telegram ativos ao mesmo tempo (o conteúdo junta-se na Galeria e na Música). */
     val extraActiveChats: Set<Long> = emptySet(),
+    /** Drives read to the end at least once; the others are read in full, not only the new messages. */
+    val fullyIndexedChats: Set<Long> = emptySet(),
     val diskDriveActive: Boolean = true,
     val albumGridSize: Int = 3,
     val layoutDensity: LayoutDensity = LayoutDensity.COMFORTABLE,

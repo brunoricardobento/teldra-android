@@ -1197,4 +1197,10 @@
         <item quantity="one">Kunci terbuka, tetapi %1$d file di disk ini masih terkunci: menggunakan kunci lain (misalnya Kunci Teldra disk ini, dengan frasa lain).</item>
         <item quantity="other">Kunci terbuka, tetapi %1$d file di disk ini masih terkunci: menggunakan kunci lain (misalnya Kunci Teldra disk ini, dengan frasa lain).</item>
     </plurals>
+    <string name="info_disk">Disk</string>
+    <string name="files_destination">Tujuan: %1$s</string>
+    <string name="files_destination_title">Kirim file baru ke</string>
+    <string name="key_kind_teledrive">Kunci TeleDrive</string>
+    <string name="key_kind_teldra">Kunci Teldra</string>
+    <string name="key_kind_retired">Kunci lama</string>
 </resources>

@@ -1196,4 +1196,10 @@
         <item quantity="one">A chave abriu, mas %1$d ficheiro deste disco continua fechado: está noutra chave (por exemplo a Chave Teldra do disco, com outra frase).</item>
         <item quantity="other">A chave abriu, mas %1$d ficheiros deste disco continuam fechados: estão noutra chave (por exemplo a Chave Teldra do disco, com outra frase).</item>
     </plurals>
+    <string name="info_disk">Disco</string>
+    <string name="files_destination">Destino: %1$s</string>
+    <string name="files_destination_title">Enviar os ficheiros novos para</string>
+    <string name="key_kind_teledrive">Chave TeleDrive</string>
+    <string name="key_kind_teldra">Chave Teldra</string>
+    <string name="key_kind_retired">Chave retirada</string>
 </resources>

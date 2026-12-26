@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.core.music
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import com.drdisagree.teledrive.domain.model.AudioRow
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.FileCategory
 import kotlinx.serialization.json.Json
@@ -19,10 +20,14 @@ object MusicItems {
      * [folderPath] é o caminho da pasta no disco («/Música/Álbum»); serve para as
      * listas .m3u8 e para encontrar o .lrc e a capa ao lado da música.
      */
-    fun fromFile(file: DriveFile, folderPath: String): MusicTrack = MusicTrack(
-        id = file.id,
-        path = folderPath.trimEnd('/') + "/" + file.name,
-        durationMs = file.durationMs,
+    fun fromFile(file: DriveFile, folderPath: String): MusicTrack = track(file.id, file.name, file.durationMs, folderPath)
+
+    fun fromRow(row: AudioRow, folderPath: String): MusicTrack = track(row.id, row.name, row.durationMs, folderPath)
+
+    private fun track(id: String, name: String, durationMs: Long?, folderPath: String) = MusicTrack(
+        id = id,
+        path = folderPath.trimEnd('/') + "/" + name,
+        durationMs = durationMs,
     )
 
     fun toMediaItem(track: MusicTrack): MediaItem {

@@ -1,5 +1,10 @@
 package com.drdisagree.teledrive.data.repository
 
+import com.drdisagree.teledrive.domain.model.FolderFileCount
+import com.drdisagree.teledrive.domain.model.AudioRow
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.delay
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -58,6 +63,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileRepositoryImpl(
@@ -81,8 +87,19 @@ class FileRepositoryImpl(
         if (relativePath.isBlank()) {
             parentId
         } else {
-            folderPathResolver.resolveOrCreate(relativePath, startParentId = parentId)
+            folderPathResolver.resolveOrCreate(
+                relativePath,
+                startParentId = parentId,
+                chatId = driveOf(parentId)
+            )
         }
+
+    /**
+     * The drive that owns [folderId]; at the root (or for folders without one), the main drive.
+     * With several drives shown at once, the open folder may belong to another drive.
+     */
+    private suspend fun driveOf(folderId: String?): Long? =
+        folderId?.let { folderDao.byId(it)?.chatId } ?: activeChannel.id()
 
     override suspend fun sweepImportOrphans() {
         fileDao.reclaimableLocalCopies()
@@ -159,13 +176,32 @@ class FileRepositoryImpl(
         scoped(spec).flatMapLatest { scopedSpec ->
             fileDao.observeList(FileQueryBuilder.build(scopedSpec))
                 .map { list -> list.map { it.toDomain() } }
-        }
+        }.conflate()
+
+    override fun observeAudio(spec: FileQuerySpec): Flow<List<AudioRow>> =
+        scoped(spec).flatMapLatest { scopedSpec ->
+            fileDao.observeAudio(FileQueryBuilder.buildAudio(scopedSpec)).restBetweenReads()
+        }.conflate()
+
+    override fun observeFolderCounts(spec: FileQuerySpec): Flow<List<FolderFileCount>> =
+        scoped(spec).flatMapLatest { scopedSpec ->
+            fileDao.observeFolderCounts(FileQueryBuilder.buildFolderCounts(scopedSpec)).restBetweenReads()
+        }.conflate()
+
+    /**
+     * Indexing a drive writes several times a second and each write re-reads the query. Holding the
+     * reader back joins those writes in one read; the last one is never lost.
+     */
+    private fun <T> Flow<T>.restBetweenReads(): Flow<T> = transform {
+        emit(it)
+        delay(READ_REST_MS.milliseconds)
+    }
 
     override suspend fun fileIdsInTree(folderId: String): List<String> {
         val ids = mutableListOf<String>()
         var frontier = listOf(folderId)
         var guard = 0
-        val chatId = activeChannel.id()
+        val chatId = driveOf(folderId)
         while (frontier.isNotEmpty() && guard++ < MAX_FOLDER_DEPTH) {
             for (id in frontier) {
                 ids += fileDao.filesInFolder(id, chatId).map { it.id }
@@ -295,21 +331,22 @@ class FileRepositoryImpl(
         }
 
     override suspend fun folderNamesIn(parentId: String?): List<String> =
-        folderDao.namesIn(parentId, activeChannel.id())
+        folderDao.namesIn(parentId, driveOf(parentId))
 
     override suspend fun fileIdsNamed(folderId: String?, name: String): List<String> =
-        fileDao.idsNamedInFolder(folderId, name, activeChannel.id())
+        fileDao.idsNamedInFolder(folderId, name, driveOf(folderId))
 
     override suspend fun createFolder(parentId: String?, name: String): AppResult<DriveFolder> {
         val sanitized = FileNameUtils.sanitize(name)
-        val siblings = folderDao.namesIn(parentId, activeChannel.id())
+        val chatId = driveOf(parentId)
+        val siblings = folderDao.namesIn(parentId, chatId)
         if (siblings.any { it.equals(sanitized, ignoreCase = true) }) {
             return AppResult.Failure(AppError.FolderNameTaken)
         }
         val now = System.currentTimeMillis()
         val folder = FolderEntity(
             id = UUID.randomUUID().toString(),
-            chatId = activeChannel.id(),
+            chatId = chatId,
             parentId = parentId,
             name = sanitized,
             createdAt = now,
@@ -351,7 +388,7 @@ class FileRepositoryImpl(
         if (sanitized == folder.name) return AppResult.Success(Unit)
         val siblings = folderDao.namesInExcluding(
             folder.parentId,
-            activeChannel.id(),
+            folder.chatId ?: activeChannel.id(),
             id
         )
         if (siblings.any { it.equals(sanitized, ignoreCase = true) }) {
@@ -458,7 +495,7 @@ class FileRepositoryImpl(
             remoteFileId = remoteFileId,
             fileName = if (copy.isEncrypted) "${copy.id}.tde" else copy.name,
             mimeType = if (copy.isEncrypted) "application/octet-stream" else copy.mimeType,
-            caption = manifestCodec.encode(manifest, copy.isEncrypted)
+            caption = manifestCodec.encode(manifest, copy.isEncrypted, chatId, copy.keyId)
         )
         AppResult.Success(
             copy.copy(
@@ -521,12 +558,13 @@ class FileRepositoryImpl(
      * without blocking the caller.
      */
     private suspend fun markFolderContentsDirty(folderId: String) {
+        val chatId = driveOf(folderId)
         var frontier = listOf(folderId)
         var guard = 0
         while (frontier.isNotEmpty() && guard++ < MAX_FOLDER_DEPTH) {
             frontier.chunked(SQL_BATCH).forEach { fileDao.markPendingPublishInFolders(it) }
             frontier = frontier.flatMap { parent ->
-                folderDao.childrenOf(parent, activeChannel.id()).map { it.id }
+                folderDao.childrenOf(parent, chatId).map { it.id }
             }
         }
         publishScheduler.kick()
@@ -588,13 +626,14 @@ class FileRepositoryImpl(
     ): AppResult<DriveFile> {
         val source = File(localPath)
         if (!source.exists() || !source.isFile) return AppResult.Failure(AppError.NotFound)
-        fileDao.byLocalPath(localPath, activeChannel.id())?.takeIf { it.trashedAt == null }?.let {
+        val chatId = driveOf(folderId)
+        fileDao.byLocalPath(localPath, chatId)?.takeIf { it.trashedAt == null }?.let {
             if (it.messageId == null || holdsSameContent(it, source)) {
                 return AppResult.Success(it.toDomain())
             }
             fileDao.setLocalPath(it.id, null)
         }
-        reviveTrashedCopy(localPath) { folderId }?.let { return AppResult.Success(it) }
+        reviveTrashedCopy(localPath, chatId) { folderId }?.let { return AppResult.Success(it) }
 
         val name = fileDao.freeNameIn(folderId, displayName ?: source.name)
         val mime = MimeTypes.fromFileName(name)
@@ -602,7 +641,7 @@ class FileRepositoryImpl(
         val capturedAt = mediaMetadataExtractor.extract(source, mime).capturedAt
         val entity = FileEntity(
             id = UUID.randomUUID().toString(),
-            chatId = activeChannel.id(),
+            chatId = chatId,
             folderId = folderId,
             name = name,
             sizeBytes = source.length(),
@@ -731,16 +770,17 @@ class FileRepositoryImpl(
         return Markdown.plain(firstLine).take(NOTE_TITLE_LIMIT)
     }
 
-    override suspend fun findDuplicate(localPath: String): DriveFile? {
+    override suspend fun findDuplicate(localPath: String, folderId: String?): DriveFile? {
         val source = File(localPath)
         if (!source.exists() || !source.isFile) return null
 
         // Rows without a remote copy do not count, so an interrupted upload can be retried.
-        fileDao.byLocalPath(source.absolutePath, activeChannel.id())
+        val chatId = driveOf(folderId)
+        fileDao.byLocalPath(source.absolutePath, chatId)
             ?.takeIf { it.trashedAt == null && it.messageId != null && holdsSameContent(it, source) }
             ?.let { return it.toDomain() }
 
-        val candidates = fileDao.liveMatchesBySize(source.length(), activeChannel.id())
+        val candidates = fileDao.liveMatchesBySize(source.length(), chatId)
         if (candidates.isEmpty()) return null
 
         val localHash = Hashing.sha256(source) ?: return null
@@ -756,6 +796,12 @@ class FileRepositoryImpl(
     override suspend fun reviveTrashedCopy(
         localPath: String,
         folderId: suspend () -> String?
+    ): DriveFile? = reviveTrashedCopy(localPath, activeChannel.id(), folderId)
+
+    private suspend fun reviveTrashedCopy(
+        localPath: String,
+        chatId: Long?,
+        folderId: suspend () -> String?
     ): DriveFile? {
         val source = File(localPath)
         if (!source.exists() || !source.isFile) return null
@@ -763,7 +809,7 @@ class FileRepositoryImpl(
         val candidates = fileDao.trashedMatches(
             source.name,
             source.length(),
-            activeChannel.id()
+            chatId
         )
         if (candidates.isEmpty()) return null
 
@@ -800,6 +846,7 @@ class FileRepositoryImpl(
     }
 
     companion object {
+        const val READ_REST_MS = 5_000L
         private const val MAX_FOLDER_DEPTH = 64
         private const val SQL_BATCH = 500
         private const val FOLDER_SEARCH_LIMIT = 200

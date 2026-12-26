@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.data.remote.telegram
 
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
+import com.drdisagree.teledrive.core.crypto.KeyKind
 import com.drdisagree.teledrive.core.crypto.KeyRing
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
@@ -52,6 +53,53 @@ class DriveKeyCaptionTest {
     @Test
     fun `tdk1 with an unknown key stays locked`() {
         assertNull(codec.decode(tdk1(ByteArray(32) { 5 })))
+    }
+
+    @Test
+    fun `each file says which key opens it and keeps it when the caption is rewritten`() {
+        val teldra = ByteArray(32) { 3 }
+        val old = ByteArray(32) { 4 }
+        KeyRing.setDiskKey(7, old)
+        KeyRing.setDiskKey(7, teldra)
+        fun kind(id: String?) = KeyRing.kindOf(id, 7)
+
+        val fresh = codec.encode(manifest, encrypt = true, chatId = 7)
+        assertTrue(fresh.startsWith("tde1:"))
+        assertEquals(KeyKind.TELDRA, kind(codec.open(fresh)?.keyId))
+        val otherDisk = codec.encode(manifest, encrypt = true, chatId = 8)
+        assertEquals(KeyKind.TELEDRIVE, kind(codec.open(otherDisk)?.keyId))
+        assertNull(codec.open(codec.encode(manifest, encrypt = false))?.keyId)
+
+        for ((key, expected) in listOf(
+            shared to KeyKind.TELEDRIVE, teldra to KeyKind.TELDRA, old to KeyKind.RETIRED
+        )) {
+            val rewritten = codec.encode(manifest, encrypt = true, chatId = 7, keyId = KeyRing.idOf(key))
+            assertEquals(expected, kind(codec.open(rewritten)?.keyId))
+        }
+        assertNull(kind("unknown"))
+    }
+
+    @Test
+    fun `a disk's own key seals its uploads without creating a shared key`() {
+        val teldra = ByteArray(32) { 3 }
+        store.remove(CryptoKeys.CONTENT)
+        KeyRing.setDiskKey(7, teldra)
+        codec.encode(manifest, encrypt = true, chatId = 7)
+        assertTrue(KeyRing.bodyKeyFor(7) { error("shared key asked for") }.contentEquals(teldra))
+        assertFalse(CryptoKeys.CONTENT in store)
+    }
+
+    @Test
+    fun `only a key known to be current replaces the disk's key`() {
+        val first = ByteArray(32) { 3 }
+        val second = ByteArray(32) { 4 }
+        KeyRing.learn(first, teleDrive = false, chatId = 7)
+        KeyRing.learn(second, teleDrive = false, chatId = 7)
+        assertTrue(KeyRing.diskKey(7)!!.contentEquals(first))
+        KeyRing.learn(second, teleDrive = false, chatId = 7, current = true)
+        assertTrue(KeyRing.diskKey(7)!!.contentEquals(second))
+        assertEquals(KeyKind.TELDRA, KeyRing.kindOf(KeyRing.idOf(second), 7))
+        assertEquals(KeyKind.RETIRED, KeyRing.kindOf(KeyRing.idOf(first), 7))
     }
 
     @Test

@@ -1181,4 +1181,10 @@
         <item quantity="one">密钥已打开，但此磁盘仍有 %1$d 个文件无法打开：它们使用另一个密钥（例如此磁盘使用另一口令的 Teldra 密钥）。</item>
         <item quantity="other">密钥已打开，但此磁盘仍有 %1$d 个文件无法打开：它们使用另一个密钥（例如此磁盘使用另一口令的 Teldra 密钥）。</item>
     </plurals>
+    <string name="info_disk">磁盘</string>
+    <string name="files_destination">目标:%1$s</string>
+    <string name="files_destination_title">新文件发送到</string>
+    <string name="key_kind_teledrive">TeleDrive 密钥</string>
+    <string name="key_kind_teldra">Teldra 密钥</string>
+    <string name="key_kind_retired">已停用的密钥</string>
 </resources>

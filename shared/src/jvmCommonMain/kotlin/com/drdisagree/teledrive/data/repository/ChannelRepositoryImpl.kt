@@ -201,7 +201,12 @@ class ChannelRepositoryImpl(
         val prefs = settingsRepository.preferences.first()
         if (chatId == prefs.storageChatId) {
             settingsRepository.update { it.copy(diskTelegramActive = shown) }
-            return AppResult.Success(Unit)
+            // Turning it off may have stopped its first read halfway.
+            if (!shown || chatId in prefs.fullyIndexedChats) return AppResult.Success(Unit)
+            return when (val result = syncRepository.fullResyncChannel(chatId)) {
+                is AppResult.Failure -> AppResult.Failure(result.error)
+                else -> AppResult.Success(Unit)
+            }
         }
         channelDao.byId(chatId) ?: return AppResult.Failure(AppError.NotFound)
         settingsRepository.update {

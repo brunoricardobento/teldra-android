@@ -1,5 +1,12 @@
 package com.drdisagree.teledrive.data.repository
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
+import com.drdisagree.teledrive.data.local.entity.RemoteRef
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.common.SafeLog
@@ -73,8 +80,15 @@ class SyncRepositoryImpl(
     private val localCopyDeleter: LocalCopyDeleter
 ) : SyncRepository {
 
-    private val _syncing = MutableStateFlow(false)
-    override val syncing: Flow<Boolean> = _syncing
+    /**
+     * A scan outlives the screen that asked for it: leaving the home screen right after turning a
+     * drive on used to stop it halfway, with the "rebuilding" bar on until the app was restarted.
+     */
+    private val scanScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Scans the user should see, running or waiting for their turn. */
+    private val visibleScans = MutableStateFlow(0)
+    override val syncing: Flow<Boolean> = visibleScans.map { it > 0 }.distinctUntilChanged()
 
     private val _indexedSoFar = MutableStateFlow(0)
     override val indexedSoFar: Flow<Int> = _indexedSoFar
@@ -101,13 +115,33 @@ class SyncRepositoryImpl(
             prefs.extraActiveChats.filter { it != prefs.storageChatId }.forEach { extra ->
                 runCatching { syncChannel(extra) }
             }
+            runCatching { fillMissingKeyIds() }
+                .onFailure { SafeLog.w(TAG, "Reading the file keys failed", it) }
+        }
+    }
+
+    /**
+     * Files indexed before the key was recorded: reads their captions again, a few at a time so
+     * Telegram is never flooded. What is left continues on the next start.
+     */
+    private suspend fun fillMissingKeyIds() {
+        for (file in fileDao.encryptedWithoutKeyId(activeChannel.observeShown().first(), KEY_FILL_LIMIT)) {
+            val chatId = file.chatId ?: continue
+            val messageId = file.messageId ?: continue
+            val caption = telegramClient.getDocument(chatId, messageId)?.caption
+            caption?.let { manifestCodec.open(it)?.keyId }
+                ?.let { fileDao.setKeyId(file.id, messageId, it) }
+            delay(KEY_FILL_PAUSE_MS.milliseconds)
         }
     }
 
     override suspend fun syncChannel(chatId: Long): AppResult<SyncStats> {
-        val main = settingsRepository.preferences.first().storageChatId
-        if (chatId == main) return incrementalSync()
-        return runSync(incremental = fileDao.fileCount(chatId) > 0, quiet = false, only = chatId)
+        val prefs = settingsRepository.preferences.first()
+        if (chatId == prefs.storageChatId) return incrementalSync()
+        // Reading only the new messages is safe once the drive was read to the end; an interrupted
+        // first read would otherwise leave its older files out for good.
+        val incremental = chatId in prefs.fullyIndexedChats && fileDao.fileCount(chatId) > 0
+        return runSync(incremental = incremental, quiet = false, only = chatId)
     }
 
     override suspend fun fullResyncChannel(chatId: Long): AppResult<SyncStats> {
@@ -126,29 +160,45 @@ class SyncRepositoryImpl(
         incremental: Boolean,
         quiet: Boolean = false,
         only: Long? = null
-    ): AppResult<SyncStats> {
+    ): AppResult<SyncStats> = scanScope.async {
         // Teldra: mostra logo que há uma leitura pedida, mesmo à espera de outra que já
         // corre em silêncio (antes a reconstrução depois de restaurar a chave parecia parada).
-        if (!quiet) _syncing.value = true
-        return syncMutex.withLock {
-            if (!quiet) {
-                _syncing.value = true
-                _indexedSoFar.value = 0
-            }
-            try {
-                doSync(incremental, quiet, only).also { result ->
-                    if (only == null && !incremental && result is AppResult.Success) {
-                        lastFullSyncAt = System.currentTimeMillis()
-                    }
+        if (!quiet) visibleScans.update { it + 1 }
+        try {
+            // Asked before the wait: a drive can be turned off while its read is still in line.
+            val stopWhenOff = isTurnedOn(only)
+            syncMutex.withLock {
+                if (!quiet) _indexedSoFar.value = 0
+                try {
+                    doSync(incremental, quiet, only, stopWhenOff)
+                } catch (e: TelegramException) {
+                    AppResult.Failure(
+                        if (e.isRateLimit) AppError.RateLimited(e.retryAfterSeconds ?: 0)
+                        else AppError.TelegramError(e.code, e.message)
+                    )
                 }
-            } catch (e: TelegramException) {
-                AppResult.Failure(
-                    if (e.isRateLimit) AppError.RateLimited(e.retryAfterSeconds ?: 0)
-                    else AppError.TelegramError(e.code, e.message)
-                )
-            } finally {
-                if (!quiet) _syncing.value = false
             }
+        } finally {
+            if (!quiet) visibleScans.update { it - 1 }
+        }
+    }.await()
+
+    /**
+     * Whether the user has this drive on; [only] is null in a read of the main drive. Another drive
+     * becoming the main one does not end the read of the one that was.
+     */
+    private suspend fun isTurnedOn(only: Long?, chatId: Long? = only): Boolean {
+        val prefs = settingsRepository.preferences.first()
+        return when {
+            chatId == null || chatId == prefs.storageChatId -> prefs.diskTelegramActive
+            else -> only == null || chatId in prefs.extraActiveChats
+        }
+    }
+
+    private suspend fun setFullyIndexed(chatId: Long, complete: Boolean) {
+        if ((chatId in settingsRepository.preferences.first().fullyIndexedChats) == complete) return
+        settingsRepository.update {
+            it.copy(fullyIndexedChats = if (complete) it.fullyIndexedChats + chatId else it.fullyIndexedChats - chatId)
         }
     }
 
@@ -161,7 +211,8 @@ class SyncRepositoryImpl(
     private suspend fun doSync(
         incremental: Boolean,
         quiet: Boolean,
-        only: Long? = null
+        only: Long?,
+        stopWhenOff: Boolean
     ): AppResult<SyncStats> {
         val chatId = if (only != null) {
             // Teldra: outro disco ligado ao mesmo tempo; o principal não muda (e os
@@ -178,6 +229,7 @@ class SyncRepositoryImpl(
             }
         }
 
+        if (!incremental && fileDao.fileCount(chatId) == 0) setFullyIndexed(chatId, false)
         var fromSnapshot = 0
         if (only != null && !incremental && fileDao.fileCount(chatId) == 0) {
             fromSnapshot = applySnapshot(chatId, quiet)
@@ -195,7 +247,7 @@ class SyncRepositoryImpl(
         val mappedBeforeScan = if (incremental) {
             emptyMap()
         } else {
-            fileDao.filesWithRemote().associate { it.id to it.messageId }
+            fileDao.remoteRefs(chatId).associate { it.id to it.messageId }
         }
         val folderCache = mutableMapOf<String, String?>()
         SafeLog.d(TAG, "Sync start chat=$chatId incremental=$incremental")
@@ -210,6 +262,17 @@ class SyncRepositoryImpl(
         var pages = 0
 
         while (pages++ < MAX_PAGES) {
+            if (stopWhenOff && !isTurnedOn(only, chatId)) {
+                SafeLog.d(TAG, "Sync stopped: the drive was turned off")
+                // What was read are the newest files, so reading only the new ones next time would
+                // leave a hole behind them.
+                if (incremental && pages > 1) setFullyIndexed(chatId, false)
+                if (captionRepairsQueued.size > repairsBefore) publishScheduler.kick()
+                return finishSync(
+                    chatId, seenMessageIds, mappedBeforeScan, inserted, updated, locked,
+                    partial = true
+                )
+            }
             val page = try {
                 telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
             } catch (e: TelegramException) {
@@ -231,7 +294,10 @@ class SyncRepositoryImpl(
                     if (document.messageId in pendingDeletes) continue
                     if (indexSnapshot.isSnapshot(document)) snapshots += document
                     if (isInternalDocument(document)) continue
-                    channelDocuments += document
+                    // Only the index copy of the main drive needs them, and without the preview.
+                    if (only == null && !incremental) {
+                        channelDocuments += document.copy(miniThumbnail = null)
+                    }
                     if (manifestCodec.isLocked(document.caption)) {
                         locked++
                         continue
@@ -270,6 +336,7 @@ class SyncRepositoryImpl(
         if (only == null && !incremental) {
             runCatching { indexSnapshot.refresh(chatId, channelDocuments, snapshots) }
                 .onFailure { SafeLog.w(TAG, "Index snapshot refresh failed", it) }
+            lastFullSyncAt = System.currentTimeMillis()
         }
         return result
     }
@@ -301,7 +368,7 @@ class SyncRepositoryImpl(
     private suspend fun finishSync(
         chatId: Long,
         seenMessageIds: Set<Long>,
-        mappedBeforeScan: Map<String, Long?>,
+        mappedBeforeScan: Map<String, Long>,
         inserted: Int,
         updated: Int,
         locked: Int,
@@ -311,12 +378,11 @@ class SyncRepositoryImpl(
         // Locked files count as seen, so pruning needs no restored key. Uploads that finish
         // mid-scan are newer than the pages read.
         if (!partial) {
-            val stale = fileDao.filesWithRemote().filter { entity ->
-                val messageId = entity.messageId
-                messageId != null && entity.chatId == chatId && messageId !in seenMessageIds &&
-                        mappedBeforeScan[entity.id] == messageId
+            val stale = fileDao.remoteRefs(chatId).filter { ref ->
+                ref.messageId !in seenMessageIds && mappedBeforeScan[ref.id] == ref.messageId
             }
             detached = detach(stale)
+            setFullyIndexed(chatId, true)
         }
         _lockedFileCounts.update { counts ->
             val known = if (partial) maxOf(counts[chatId] ?: 0, locked) else locked
@@ -328,8 +394,9 @@ class SyncRepositoryImpl(
         )
     }
 
-    private suspend fun detach(stale: List<FileEntity>): Int {
-        if (stale.isEmpty()) return 0
+    private suspend fun detach(refs: List<RemoteRef>): Int {
+        if (refs.isEmpty()) return 0
+        val stale = refs.map { it.id }.chunked(SQL_BATCH).flatMap { fileDao.byIds(it) }
         database.inImmediateTransaction {
             val (orphaned, localOnly) = stale.partition { it.localPath == null }
             orphaned.map { it.id }.chunked(SQL_BATCH).forEach { fileDao.deleteByIds(it) }
@@ -386,7 +453,7 @@ class SyncRepositoryImpl(
 
             val gone = deleted - pendingDeletes
             if (gone.isNotEmpty()) {
-                detach(fileDao.filesWithRemote().filter { it.chatId == chatId && it.messageId in gone })
+                detach(fileDao.remoteRefs(chatId).filter { it.messageId in gone })
             }
         } catch (e: TelegramException) {
             SafeLog.w(TAG, "Applying remote changes failed: ${e.code}")
@@ -407,11 +474,12 @@ class SyncRepositoryImpl(
                 document.caption.startsWith(ICON_MARKER)
 
     private fun isNewToLocal(document: RemoteDocument, known: KnownRows): Boolean {
-        return known.sameMessage(document) == null
+        return known.sameMessage(document) == null && !known.isStoredPart(document)
     }
 
     private suspend fun existingForPage(documents: List<RemoteDocument>): KnownRows {
-        val manifests = documents.associateWith { manifestCodec.decode(it.caption) }
+        val opened = documents.associateWith { manifestCodec.open(it.caption) }
+        val manifests = opened.mapValues { it.value?.manifest }
         val fileIds = manifests.values.mapNotNull { it?.fileId }.distinct()
         val uniqueIds = documents.map { it.uniqueFileId }.distinct()
         val byId = if (fileIds.isEmpty()) {
@@ -429,8 +497,11 @@ class SyncRepositoryImpl(
             manifests = manifests,
             byId = byId,
             byMessage = byMessage,
+            storedParts = parts.filter { it.fileId in byId }
+                .map { Triple(it.chatId, it.messageId, it.remoteUniqueId) }.toSet(),
             splitCounts = splitCounts(manifests.values, byId, parts),
-            firstPartStored = parts.filter { it.partIndex == 0 }.map { it.fileId }.toSet()
+            firstPartStored = parts.filter { it.partIndex == 0 }.map { it.fileId }.toSet(),
+            keyIds = opened.mapValues { it.value?.keyId }
         )
     }
 
@@ -621,7 +692,8 @@ class SyncRepositoryImpl(
             } else {
                 existing?.manifestExtra
             },
-            remoteBase = manifest?.let { FileBase.of(it).toText() } ?: existing?.remoteBase
+            remoteBase = manifest?.let { FileBase.of(it).toText() } ?: existing?.remoteBase,
+            keyId = known.keyIds[document] ?: existing?.keyId.takeIf { manifest == null }
         )
 
         if (laterPart) {
@@ -684,6 +756,8 @@ class SyncRepositoryImpl(
     }
 
     companion object {
+        private const val KEY_FILL_LIMIT = 500
+        private const val KEY_FILL_PAUSE_MS = 60L
         private const val TAG = "SyncRepository"
         private const val KEY_BACKUP_MARKER = "#teledrive-keybackup"
         private const val ICON_MARKER = "#teledrive-icon"

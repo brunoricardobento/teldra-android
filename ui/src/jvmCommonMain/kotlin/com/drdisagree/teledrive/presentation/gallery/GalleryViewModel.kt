@@ -172,16 +172,16 @@ class GalleryViewModel(
                 GalleryTab.DOCUMENTS -> FileCategory.DOCUMENT
                 else -> FileCategory.IMAGE
             }
-            fileRepository.observeFiles(FileQuerySpec(categories = listOf(category))).map { files ->
+            fileRepository.observeFolderCounts(FileQuerySpec(categories = listOf(category))).map { direct ->
                 val cache = HashMap<String, DriveFolder?>()
                 suspend fun folder(id: String) = cache.getOrPut(id) { fileRepository.getFolder(id) }
                 // Quantos ficheiros do tipo há em cada pasta, contando as de dentro.
                 val counts = HashMap<String, Int>()
-                for (f in files) {
-                    var id = f.folderId
+                for ((folderId, fileCount) in direct) {
+                    var id: String? = folderId
                     var guard = 0
                     while (id != null && guard++ < 64) {
-                        counts[id] = (counts[id] ?: 0) + 1
+                        counts[id] = (counts[id] ?: 0) + fileCount
                         id = folder(id)?.parentId
                     }
                 }

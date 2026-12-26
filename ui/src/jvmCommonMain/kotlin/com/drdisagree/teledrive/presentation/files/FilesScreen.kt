@@ -129,6 +129,7 @@ import com.drdisagree.teledrive.presentation.common.resolve
 import com.drdisagree.teledrive.presentation.components.ActionMenu
 import com.drdisagree.teledrive.presentation.components.BlockingProgressDialog
 import com.drdisagree.teledrive.presentation.components.BottomBarSnackbarHost
+import com.drdisagree.teledrive.presentation.components.ChoiceDialog
 import com.drdisagree.teledrive.presentation.components.CollectionShortcuts
 import com.drdisagree.teledrive.presentation.components.ConfirmDialog
 import com.drdisagree.teledrive.presentation.components.EmptyState
@@ -209,6 +210,8 @@ import com.drdisagree.teledrive.resources.common_upload
 import com.drdisagree.teledrive.resources.files
 import com.drdisagree.teledrive.resources.files_add_files
 import com.drdisagree.teledrive.resources.files_add_folder
+import com.drdisagree.teledrive.resources.files_destination
+import com.drdisagree.teledrive.resources.files_destination_title
 import com.drdisagree.teledrive.resources.files_archive
 import com.drdisagree.teledrive.resources.files_back_import_appear
 import com.drdisagree.teledrive.resources.files_copy
@@ -287,6 +290,8 @@ fun FilesScreen(
     var confirmDeleteLocal by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var showAddMenu by remember { mutableStateOf(false) }
+    var showDestination by remember { mutableStateOf(false) }
+    val destination by viewModel.destination.collectAsStateWithLifecycle()
     var showMovePicker by remember { mutableStateOf(false) }
     var showCopyPicker by remember { mutableStateOf(false) }
     var showSelectionOverflow by remember { mutableStateOf(false) }
@@ -788,6 +793,25 @@ fun FilesScreen(
                                 }
                             }
                         ) {
+                            // Teldra: para que disco vai o que se enviar daqui (como «Destino» no PC).
+                            destination?.let { target ->
+                                FloatingActionButtonMenuItem(
+                                    onClick = {
+                                        if (target.options.isNotEmpty()) {
+                                            showAddMenu = false
+                                            showDestination = true
+                                        }
+                                    },
+                                    icon = { Icon(Icons.Filled.Storage, contentDescription = null) },
+                                    text = {
+                                        Text(
+                                            stringResource(Res.string.files_destination, target.name),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                )
+                            }
                             FloatingActionButtonMenuItem(
                                 onClick = {
                                     showAddMenu = false
@@ -1114,9 +1138,22 @@ fun FilesScreen(
     }
 
     val sharedUris by viewModel.sharedUris.collectAsStateWithLifecycle()
+    destination?.takeIf { showDestination && it.options.isNotEmpty() }?.let { target ->
+        ChoiceDialog(
+            title = stringResource(Res.string.files_destination_title),
+            options = target.options,
+            selected = target.chatId,
+            onSelect = {
+                showDestination = false
+                viewModel.setDestination(it)
+            },
+            onDismiss = { showDestination = false }
+        )
+    }
     if (sharedUris.isNotEmpty()) {
         FolderPickerHost(
             title = stringResource(Res.string.files_share_destination_title),
+            rootLabel = destination?.name,
             confirmLabel = stringResource(Res.string.files_share_destination_confirm),
             loadChildren = viewModel::childFolders,
             createFolder = viewModel::createFolderIn,
@@ -1573,7 +1610,8 @@ internal fun FolderPickerHost(
     createFolder: suspend (String?, String) -> Boolean,
     onConfirm: (String?) -> Unit,
     onDismiss: () -> Unit,
-    excludedFolderIds: Set<String> = emptySet()
+    excludedFolderIds: Set<String> = emptySet(),
+    rootLabel: String? = null
 ) {
     val childrenCache = remember { mutableStateMapOf<String, List<DriveFolder>>() }
     val namesCache = remember { mutableStateMapOf<String, String>() }
@@ -1604,6 +1642,7 @@ internal fun FolderPickerHost(
             }
         },
         nameOf = { namesCache[it].orEmpty() },
+        rootLabel = rootLabel,
         parentOf = { parentsCache[it] },
         excludedFolderIds = excludedFolderIds,
         onCreateFolder = { parentId, name ->

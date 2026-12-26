@@ -23,12 +23,14 @@ import com.drdisagree.teledrive.presentation.trash.TrashViewModel
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import com.drdisagree.teledrive.presentation.components.DiskNames
 import com.drdisagree.teledrive.presentation.common.UserNotices
 
 val sharedUiModule = module {
     singleOf(::PreviewContentResolver)
     singleOf(::FileClipboard)
     singleOf(::IncompletePartsTracker)
+    singleOf(::DiskNames)
     single { UserNotices() }
     singleOf(::KeyRecoveryCenter)
     viewModelOf(::KeyRecoveryViewModel)

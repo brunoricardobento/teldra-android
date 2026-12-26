@@ -11,6 +11,8 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 
 class IndexSnapshot(
@@ -31,8 +33,10 @@ class IndexSnapshot(
             ?.takeIf(::isSnapshot)
             ?: return emptyList()
         var localPath: String? = null
-        telegramClient.downloadDocument(document.remoteFileId).collect { event ->
-            if (event is TelegramDownloadEvent.Completed) localPath = event.localPath
+        withTimeoutOrNull(TRANSFER_LIMIT) {
+            telegramClient.downloadDocument(document.remoteFileId).collect { event ->
+                if (event is TelegramDownloadEvent.Completed) localPath = event.localPath
+            }
         }
         val file = localPath?.let(::File)?.takeIf { it.exists() } ?: return emptyList()
         val snapshot = runCatching {
@@ -74,14 +78,16 @@ class IndexSnapshot(
             )
             GZIPOutputStream(staging.outputStream()).use { it.write(payload.toByteArray(Charsets.UTF_8)) }
             var uploaded: RemoteDocument? = null
-            telegramClient.uploadDocument(
-                chatId = chatId,
-                localPath = staging.absolutePath,
-                fileName = IndexSnapshotFile.FILE_NAME,
-                mimeType = "application/gzip",
-                caption = "${IndexSnapshotFile.MARKER} $fingerprint"
-            ).collect { event ->
-                if (event is TelegramUploadEvent.Completed) uploaded = event.document
+            withTimeoutOrNull(TRANSFER_LIMIT) {
+                telegramClient.uploadDocument(
+                    chatId = chatId,
+                    localPath = staging.absolutePath,
+                    fileName = IndexSnapshotFile.FILE_NAME,
+                    mimeType = "application/gzip",
+                    caption = "${IndexSnapshotFile.MARKER} $fingerprint"
+                ).collect { event ->
+                    if (event is TelegramUploadEvent.Completed) uploaded = event.document
+                }
             }
             val written = uploaded ?: return
             folderStateSynchronizer.pointIndexAt(written.messageId)
@@ -105,6 +111,7 @@ class IndexSnapshot(
     }
 
     private companion object {
+        val TRANSFER_LIMIT = 5.minutes
         const val MIN_ENTRIES = 100
         const val REFRESH_SECONDS = 24L * 60 * 60
         const val FINGERPRINT_BYTES = 8

@@ -104,14 +104,14 @@ fun FileListItem(
                 IncompletePartsBadge(file.id, Modifier.padding(start = 6.dp))
             }
             if (!compact) {
-                Text(
+                DetailLine(
                     text = stringResource(
                         Res.string.common_file_size_and_date,
                         Formatters.bytes(file.sizeBytes),
                         Formatters.date(file.modifiedAt)
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    chatId = file.chatId,
+                    file = file
                 )
             }
         }

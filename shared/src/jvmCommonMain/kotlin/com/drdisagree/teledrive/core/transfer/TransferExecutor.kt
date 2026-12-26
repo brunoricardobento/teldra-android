@@ -115,6 +115,11 @@ class TransferExecutor(
         TransferOutcome.Failed(messages.unexpected)
     }
 
+    /** The key that encrypted this upload, for the seal on the file. */
+    private fun uploadKeyId(encrypt: Boolean, chatId: Long): String? =
+        if (!encrypt) null
+        else KeyRing.idOf(KeyRing.bodyKeyFor(chatId) { wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT) })
+
     private suspend fun executeUpload(transfer: TransferEntity): TransferOutcome {
         val fileId = transfer.fileId
             ?: return TransferOutcome.Failed(messages.noFileReference)
@@ -259,7 +264,8 @@ class TransferExecutor(
                             remoteUniqueId = document.uniqueFileId,
                             state = BackupState.BACKED_UP,
                             encrypted = encrypt,
-                            iconFileId = iconFileId
+                            iconFileId = iconFileId,
+                            keyId = uploadKeyId(encrypt, chatId)
                         )
                         fileDao.setRemoteBase(entity.id, FileBase.of(manifest).toText())
                         if (transfer.type == TransferType.BACKUP) {
@@ -395,7 +401,8 @@ class TransferExecutor(
                                 remoteUniqueId = first.remoteUniqueId,
                                 state = BackupState.BACKED_UP,
                                 encrypted = encrypt,
-                                iconFileId = manifest.iconFileId
+                                iconFileId = manifest.iconFileId,
+                                keyId = uploadKeyId(encrypt, chatId)
                             )
                             fileDao.setRemoteBase(entity.id, FileBase.of(manifest).toText())
                             if (transfer.type == TransferType.BACKUP) {

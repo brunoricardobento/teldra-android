@@ -1196,4 +1196,10 @@
         <item quantity="one">The key opened, but %1$d file of this disk is still locked: it uses another key (for example this disk's Teldra Key, with another passphrase).</item>
         <item quantity="other">The key opened, but %1$d files of this disk are still locked: they use another key (for example this disk's Teldra Key, with another passphrase).</item>
     </plurals>
+    <string name="info_disk">Disk</string>
+    <string name="files_destination">Destination: %1$s</string>
+    <string name="files_destination_title">Send new files to</string>
+    <string name="key_kind_teledrive">TeleDrive key</string>
+    <string name="key_kind_teldra">Teldra key</string>
+    <string name="key_kind_retired">Retired key</string>
 </resources>

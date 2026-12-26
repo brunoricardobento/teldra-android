@@ -25,6 +25,10 @@ import com.drdisagree.teledrive.resources.info_backup_none
 import com.drdisagree.teledrive.resources.info_backup_queued
 import com.drdisagree.teledrive.resources.info_backup_uploading
 import com.drdisagree.teledrive.resources.info_created
+import com.drdisagree.teledrive.resources.info_disk
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.koinInject
 import com.drdisagree.teledrive.resources.info_duration
 import com.drdisagree.teledrive.resources.info_encrypted
 import com.drdisagree.teledrive.resources.info_extension
@@ -84,6 +88,10 @@ fun FileInfoSheet(
 
                 HorizontalDivider(Modifier.padding(vertical = 12.dp))
 
+                val diskNames by koinInject<DiskNames>().all.collectAsStateWithLifecycle()
+                file.chatId?.let { diskNames[it] }?.let {
+                    InfoRow(stringResource(Res.string.info_disk), it)
+                }
                 InfoRow(
                     stringResource(Res.string.info_backup),
                     when (file.backupState) {
@@ -100,7 +108,7 @@ fun FileInfoSheet(
                 )
                 InfoRow(
                     stringResource(Res.string.info_encrypted),
-                    stringResource(if (file.isEncrypted) Res.string.info_yes else Res.string.info_no)
+                    if (file.isEncrypted) keyLabel(file) else stringResource(Res.string.info_no)
                 )
                 file.localPath?.let {
                     InfoRow(

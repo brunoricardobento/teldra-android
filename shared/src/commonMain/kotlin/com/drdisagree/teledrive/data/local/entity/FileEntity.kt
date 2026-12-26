@@ -60,5 +60,7 @@ data class FileEntity(
     val modifiedAt: Long,
     val addedAt: Long,
     val manifestExtra: String? = null,
-    val remoteBase: String? = null
+    val remoteBase: String? = null,
+    /** Short public id of the key that opens this file (KeyRing.idOf); null when unknown. */
+    val keyId: String? = null
 )

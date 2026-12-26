@@ -94,6 +94,9 @@ class KeyBackupRepositoryImpl(
         val chats = if (chatId != null) listOf(chatId) else activeChats()
         val copies = chats.flatMap { chat -> allCopies(chat) }
         if (copies.isEmpty()) return@runTelegram AppResult.Failure(AppError.NotFound)
+        // A disk's newest Teldra copy holds the key in use; older ones may hold retired keys.
+        val newestTeldra = copies.filter { it.teldra }.groupBy { it.chatId }
+            .mapValues { (_, list) -> list.maxOf { it.messageId } }
         var opened = 0
         val tryPhrases = listOf(passphrase) + variants(passphrase).filterNot { it.contentEquals(passphrase) }
         for ((index, phrase) in tryPhrases.withIndex()) {
@@ -105,7 +108,12 @@ class KeyBackupRepositoryImpl(
                     // partilhada; este disco passa a escrever «tdk1:» com ela, como o PC.
                     KeyRing.setTeleDriveDiskKey(copy.chatId, key)
                 } else {
-                    KeyRing.learn(key, teleDrive = !copy.teldra, chatId = copy.chatId)
+                    KeyRing.learn(
+                        key,
+                        teleDrive = !copy.teldra,
+                        chatId = copy.chatId,
+                        current = copy.teldra && newestTeldra[copy.chatId] == copy.messageId
+                    )
                 }
                 opened++
             }
@@ -337,7 +345,9 @@ class KeyBackupRepositoryImpl(
                 val blob = t.blob() ?: continue
                 val key = keyBackupCodec.decode(blob, clean.toCharArray()) ?: continue
                 val teldra = t.header.getOrNull(1) == KeyCodes.SCOPE_TELDRA
-                KeyRing.learn(key, teleDrive = !teldra, chatId = chat)
+                // A transfer code was just made by another device with the key in use; a recovery
+                // code can be old.
+                KeyRing.learn(key, teleDrive = !teldra, chatId = chat, current = transfer)
                 if (transfer) runCatching { telegramClient.deleteMessages(chat, listOf(t.messageId)) }
                 return@runTelegram AppResult.Success(CodeOutcome.Opened(teldra, chat))
             }
@@ -401,7 +411,7 @@ class KeyBackupRepositoryImpl(
         val keys = runCatching { KeyRequest.open(pair.private as ECPrivateKey, reply.blob!!) }.getOrNull()
         if (keys.isNullOrEmpty()) return@runTelegram AppResult.Success(KeyRequestState.Failed)
         // As chaves anteriores deste aparelho nunca se perdem (ficam como antigas no KeyRing).
-        for (k in keys) KeyRing.learn(k.key, teleDrive = k.scope != KeyCodes.SCOPE_TELDRA, chatId = ticket.chatId)
+        for (k in keys) KeyRing.learn(k.key, teleDrive = k.scope != KeyCodes.SCOPE_TELDRA, chatId = ticket.chatId, current = true)
         AppResult.Success(KeyRequestState.Received(keys.any { it.scope == KeyCodes.SCOPE_TELDRA }, ticket.chatId))
     }
 

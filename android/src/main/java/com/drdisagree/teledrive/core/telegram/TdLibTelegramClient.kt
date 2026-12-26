@@ -1133,7 +1133,12 @@ class TdLibTelegramClient(
                     delay(DOWNLOAD_RESUME_INTERVAL_MS)
                     val current = runCatching { send<TdApi.File>(TdApi.GetFile(fileId)) }.getOrNull()
                         ?: continue
-                    if (current.local?.isDownloadingCompleted == true) break
+                    if (current.local?.isDownloadingCompleted == true) {
+                        // The update that says so was missed: without this the download never ends.
+                        current.readyPath()?.let { trySend(TelegramDownloadEvent.Completed(it, current.size)) }
+                        close()
+                        break
+                    }
                     if (current.local?.isDownloadingActive != true) {
                         runCatching {
                             send<TdApi.File>(
