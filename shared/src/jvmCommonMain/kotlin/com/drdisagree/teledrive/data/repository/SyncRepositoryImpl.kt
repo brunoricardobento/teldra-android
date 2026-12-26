@@ -183,13 +183,15 @@ class SyncRepositoryImpl(
         }
     }.await()
 
-    /** Whether the user has this drive on; null is the main drive. */
-    private suspend fun isTurnedOn(chatId: Long?): Boolean {
+    /**
+     * Whether the user has this drive on; [only] is null in a read of the main drive. Another drive
+     * becoming the main one does not end the read of the one that was.
+     */
+    private suspend fun isTurnedOn(only: Long?, chatId: Long? = only): Boolean {
         val prefs = settingsRepository.preferences.first()
-        return if (chatId == null || chatId == prefs.storageChatId) {
-            prefs.diskTelegramActive
-        } else {
-            chatId in prefs.extraActiveChats
+        return when {
+            chatId == null || chatId == prefs.storageChatId -> prefs.diskTelegramActive
+            else -> only == null || chatId in prefs.extraActiveChats
         }
     }
 
@@ -260,7 +262,7 @@ class SyncRepositoryImpl(
         var pages = 0
 
         while (pages++ < MAX_PAGES) {
-            if (stopWhenOff && !isTurnedOn(chatId)) {
+            if (stopWhenOff && !isTurnedOn(only, chatId)) {
                 SafeLog.d(TAG, "Sync stopped: the drive was turned off")
                 // What was read are the newest files, so reading only the new ones next time would
                 // leave a hole behind them.
