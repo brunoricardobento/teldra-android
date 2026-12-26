@@ -1,10 +1,12 @@
 name: Verificar ramo
 
-# Temporario: compila e testa este ramo. O APK fica como artefacto, sem criar release.
+# Compila o APK do Teldra para Android em cada envio para o main (ou à mão,
+# em Actions > APK > Run workflow). Só Android: os trabalhos de Windows, Linux
+# e macOS do TeleDrive original foram retirados para não gastar minutos.
 
 on:
   push:
-    branches: [teste-atualizar-bibliotecas]
+    branches: [claude/project-thread-evfnb1]
 
 concurrency:
   group: verificar-${{ github.ref }}
@@ -15,7 +17,7 @@ jobs:
     name: Android
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write          # para publicar o APK como release
     env:
       TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
     steps:
@@ -62,11 +64,18 @@ jobs:
           done
           exit $missing
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Teldra-Android
-          path: Teldra-Android.apk
-          if-no-files-found: error
+      # Release em RASCUNHO (não pública): só o dono do repositório a vê e descarrega.
+      # O APK público vai à mão para as releases vX.Y.Z do Teldra e deste repositório.
+      # Fica só o rascunho mais recente.
+      - name: Guardar o APK num rascunho de release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-transmitir-${{ github.run_number }}"
+          MSG="$(git log -1 --format=%s ${{ github.sha }})"
+          gh release create "$TAG" Teldra-Android.apk --draft --target "${{ github.sha }}" \
+            --title "Teldra Android — compilação ${{ github.run_number }}" \
+            --notes "Compilação interna (rascunho). Commit ${GITHUB_SHA::7}: ${MSG}"
 
   testes:
     name: Testes
