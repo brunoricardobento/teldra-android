@@ -1,0 +1,33 @@
+name: Verificar ramo
+
+# Compila o APK do Teldra para Android em cada envio para o main (ou à mão,
+# em Actions > APK > Run workflow). Só Android: os trabalhos de Windows, Linux
+# e macOS do TeleDrive original foram retirados para não gastar minutos.
+
+on:
+  push:
+    branches: [claude/project-thread-6xibv4]
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Testes
+        run: |
+          set -o pipefail
+          ./gradlew :shared:desktopTest --tests "*StuckRebuildBarTest*" --continue 2>&1 | tee /tmp/saida.txt || {
+            grep -E '^e: |FAILED|AssertionError|Exception|Test.kt:[0-9]+' /tmp/saida.txt | head -45 | while read -r l; do echo "::error::$l"; done; exit 1; }
