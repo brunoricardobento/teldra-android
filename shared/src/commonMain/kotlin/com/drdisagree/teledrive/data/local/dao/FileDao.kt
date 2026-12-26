@@ -65,6 +65,9 @@ interface FileDao {
     @Query("UPDATE files SET pendingPublish = 1 WHERE folderId IN (:folderIds)")
     suspend fun markPendingPublishInFolders(folderIds: List<String>)
 
+    @Query("SELECT id, folderId, remoteBase FROM files WHERE folderId IN (:folderIds)")
+    suspend fun publishedFoldersIn(folderIds: List<String>): List<PublishedFolder>
+
     @Query("UPDATE files SET partCount = :partCount WHERE id = :id")
     suspend fun setPartCount(id: String, partCount: Int)
 
@@ -612,3 +615,6 @@ interface FileDao {
     )
     suspend fun namesInFolderExcluding(folderId: String?, excludeId: String): List<String>
 }
+
+/** [remoteBase] holds the folder id that the file's caption carries in Telegram. */
+data class PublishedFolder(val id: String, val folderId: String?, val remoteBase: String?)

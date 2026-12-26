@@ -546,7 +546,11 @@ class SyncRepositoryImpl(
         manifest.folderId?.let { id ->
             if (cache.containsValue(id)) return id
             if (folderPathResolver.exists(id, chatId)) {
-                cache[manifest.folderPath] = id
+                // The caption's path can be older than the folder's last move: only a path that is
+                // still true may answer for files that have no folder id.
+                val current = folderPathResolver.pathOf(id)
+                    .equals(manifest.folderPath, ignoreCase = true)
+                cache[if (current) manifest.folderPath else KNOWN_ID + id] = id
                 return id
             }
         }
@@ -759,6 +763,8 @@ class SyncRepositoryImpl(
         private const val KEY_FILL_LIMIT = 500
         private const val KEY_FILL_PAUSE_MS = 60L
         private const val TAG = "SyncRepository"
+        /** Not a possible path, so it never answers for one. */
+        private const val KNOWN_ID = "\u0000"
         private const val KEY_BACKUP_MARKER = "#teledrive-keybackup"
         private const val ICON_MARKER = "#teledrive-icon"
         private const val PAGE_SIZE = 100
