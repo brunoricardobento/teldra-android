@@ -189,7 +189,7 @@ object Dlna {
             val times = time.findAll(lines[at]).take(2).map { m ->
                 "%02d:%s:%s,%s".format(java.util.Locale.ROOT, m.groupValues[1].toIntOrNull() ?: 0, m.groupValues[2], m.groupValues[3], m.groupValues[4])
             }.toList()
-            val text = lines.drop(at + 1).joinToString("\n") { it.replace(Regex("</?(?![biuBIU]>)[^>]*>"), "") }.trim()
+            val text = lines.drop(at + 1).joinToString("\n") { it.replace(Regex("<(?!/?[biuBIU]>)[^>]*>"), "") }.trim()
             if (times.size < 2 || text.isEmpty()) continue
             out.append(++n).append("\r\n").append(times[0]).append(" --> ").append(times[1]).append("\r\n")
                 .append(text.replace("\n", "\r\n")).append("\r\n\r\n")
