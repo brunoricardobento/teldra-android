@@ -284,7 +284,8 @@ fun PreviewScreen(
             (currentFile.category == FileCategory.VIDEO && !CastScreen.videoCasting)
     var chromeVisible by remember { mutableStateOf(true) }
     val playerSession = remember { PlayerSession() }
-    val inPipMode by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()
+    val pipController = koinInject<PipController>()
+    val inPipMode by pipController.inPipMode.collectAsStateWithLifecycle()
     val chromeShown = (chromeVisible || !immersive) && !inPipMode && !docked
     // Voltar com um vídeo à vista encolhe-o para o canto (como no YouTube).
     val isVideoPage = currentFile.category == FileCategory.VIDEO
@@ -550,7 +551,13 @@ fun PreviewScreen(
                                                                     context,
                                                                     target,
                                                                     viewModel
-                                                                )
+                                                                ) {
+                                                                    // As on the PC: never both at the same time. The spot
+                                                                    // is kept, one tap resumes here.
+                                                                    playerSession.pauseLocal()
+                                                                    pipController.hold()
+                                                                }
+                                                                if (failure != null) pipController.release()
                                                                 when (failure) {
                                                                     PlayFailure.NO_APP -> noPlayerMessage
                                                                     PlayFailure.NO_STREAM -> streamFailedMessage
@@ -1197,7 +1204,8 @@ private val INDENT_STEP = 16.dp
 private suspend fun playInAnotherApp(
     context: Context,
     file: DriveFile,
-    viewModel: PreviewViewModel
+    viewModel: PreviewViewModel,
+    beforeOpening: () -> Unit,
 ): PlayFailure? {
     val local = file.localPath?.let(::File)?.takeIf { it.isFile }
     val uri = if (local != null) {
@@ -1211,6 +1219,7 @@ private suspend fun playInAnotherApp(
         .setDataAndType(uri, file.mimeType.ifBlank { "video/*" })
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     return try {
+        beforeOpening()
         context.startActivity(intent)
         null
     } catch (_: ActivityNotFoundException) {

@@ -39,6 +39,15 @@ class StreamGuardState {
     /** Depois de «Continuar já», não volta a pausar sozinho até esta hora (90 s, como no PC). */
     var cooldownUntil = 0L
     var resumeNow: (() -> Unit)? = null
+    /** Stops the read-ahead that would resume the video by itself. */
+    var cancel: (() -> Unit)? = null
+
+    /** The user (or another app) paused: «A carregar…» must not start the video again. */
+    fun cancelLoading() {
+        if (!loading) return
+        cancel?.invoke()
+        loading = false
+    }
     val coolingDown: Boolean get() = System.currentTimeMillis() < cooldownUntil
 
     /** «Continuar já»: retoma e não volta a pausar sozinho durante 90 s. */

@@ -95,7 +95,17 @@ class MainActivity : FragmentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        pipController.enter(this)
+        pipController.enterOnLeave(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        pipController.release()
+    }
+
+    override fun onDestroy() {
+        pipController.detach(this)
+        super.onDestroy()
     }
 
     override fun onPictureInPictureModeChanged(
@@ -103,7 +113,11 @@ class MainActivity : FragmentActivity() {
         newConfig: Configuration
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        pipController.onModeChanged(isInPictureInPictureMode)
+        // Closing the floating window stops the activity first; expanding it does not.
+        pipController.onModeChanged(
+            isInPictureInPictureMode,
+            dismissed = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        )
     }
 
     private val pendingShare: PendingShare by inject()
@@ -166,6 +180,7 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         applyWindowBackground()
+        pipController.attach(this)
         observeScreenshotProtection()
         observeLauncherIcon()
         handleIntent(intent)
