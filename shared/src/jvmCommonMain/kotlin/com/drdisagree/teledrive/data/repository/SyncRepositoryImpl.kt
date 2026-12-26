@@ -165,14 +165,12 @@ class SyncRepositoryImpl(
         // corre em silêncio (antes a reconstrução depois de restaurar a chave parecia parada).
         if (!quiet) visibleScans.update { it + 1 }
         try {
+            // Asked before the wait: a drive can be turned off while its read is still in line.
+            val stopWhenOff = isTurnedOn(only)
             syncMutex.withLock {
                 if (!quiet) _indexedSoFar.value = 0
                 try {
-                    doSync(incremental, quiet, only).also { result ->
-                        if (only == null && !incremental && result is AppResult.Success) {
-                            lastFullSyncAt = System.currentTimeMillis()
-                        }
-                    }
+                    doSync(incremental, quiet, only, stopWhenOff)
                 } catch (e: TelegramException) {
                     AppResult.Failure(
                         if (e.isRateLimit) AppError.RateLimited(e.retryAfterSeconds ?: 0)
@@ -184,6 +182,16 @@ class SyncRepositoryImpl(
             if (!quiet) visibleScans.update { it - 1 }
         }
     }.await()
+
+    /** Whether the user has this drive on; null is the main drive. */
+    private suspend fun isTurnedOn(chatId: Long?): Boolean {
+        val prefs = settingsRepository.preferences.first()
+        return if (chatId == null || chatId == prefs.storageChatId) {
+            prefs.diskTelegramActive
+        } else {
+            chatId in prefs.extraActiveChats
+        }
+    }
 
     private suspend fun setFullyIndexed(chatId: Long, complete: Boolean) {
         if ((chatId in settingsRepository.preferences.first().fullyIndexedChats) == complete) return
@@ -201,7 +209,8 @@ class SyncRepositoryImpl(
     private suspend fun doSync(
         incremental: Boolean,
         quiet: Boolean,
-        only: Long? = null
+        only: Long?,
+        stopWhenOff: Boolean
     ): AppResult<SyncStats> {
         val chatId = if (only != null) {
             // Teldra: outro disco ligado ao mesmo tempo; o principal não muda (e os
@@ -251,6 +260,17 @@ class SyncRepositoryImpl(
         var pages = 0
 
         while (pages++ < MAX_PAGES) {
+            if (stopWhenOff && !isTurnedOn(chatId)) {
+                SafeLog.d(TAG, "Sync stopped: the drive was turned off")
+                // What was read are the newest files, so reading only the new ones next time would
+                // leave a hole behind them.
+                if (incremental && pages > 1) setFullyIndexed(chatId, false)
+                if (captionRepairsQueued.size > repairsBefore) publishScheduler.kick()
+                return finishSync(
+                    chatId, seenMessageIds, mappedBeforeScan, inserted, updated, locked,
+                    partial = true
+                )
+            }
             val page = try {
                 telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
             } catch (e: TelegramException) {
@@ -314,6 +334,7 @@ class SyncRepositoryImpl(
         if (only == null && !incremental) {
             runCatching { indexSnapshot.refresh(chatId, channelDocuments, snapshots) }
                 .onFailure { SafeLog.w(TAG, "Index snapshot refresh failed", it) }
+            lastFullSyncAt = System.currentTimeMillis()
         }
         return result
     }
@@ -451,7 +472,7 @@ class SyncRepositoryImpl(
                 document.caption.startsWith(ICON_MARKER)
 
     private fun isNewToLocal(document: RemoteDocument, known: KnownRows): Boolean {
-        return known.sameMessage(document) == null
+        return known.sameMessage(document) == null && !known.isStoredPart(document)
     }
 
     private suspend fun existingForPage(documents: List<RemoteDocument>): KnownRows {
@@ -474,6 +495,8 @@ class SyncRepositoryImpl(
             manifests = manifests,
             byId = byId,
             byMessage = byMessage,
+            storedParts = parts.filter { it.fileId in byId }
+                .map { Triple(it.chatId, it.messageId, it.remoteUniqueId) }.toSet(),
             splitCounts = splitCounts(manifests.values, byId, parts),
             firstPartStored = parts.filter { it.partIndex == 0 }.map { it.fileId }.toSet(),
             keyIds = opened.mapValues { it.value?.keyId }
