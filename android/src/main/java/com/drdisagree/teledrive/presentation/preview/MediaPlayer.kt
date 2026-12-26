@@ -358,6 +358,7 @@ fun MediaPlayer(
     }
 
     var interactionTick by remember { mutableIntStateOf(0) }
+    var castMenuOpen by remember { mutableStateOf(false) }
     var locked by remember(content) { mutableStateOf(false) }
     var lockHintVisible by remember(content) { mutableStateOf(false) }
     val visibleControls by rememberUpdatedState(controlsVisible)
@@ -452,8 +453,10 @@ fun MediaPlayer(
         onDispose { player.removeListener(listener) }
     }
 
-    LaunchedEffect(controlsVisible, controlsHeld, playing, interactionTick, activePage, audioOnly) {
-        if (!controlsVisible || controlsHeld || !playing || !activePage || audioOnly) {
+    LaunchedEffect(
+        controlsVisible, controlsHeld, castMenuOpen, playing, interactionTick, activePage, audioOnly
+    ) {
+        if (!controlsVisible || controlsHeld || castMenuOpen || !playing || !activePage || audioOnly) {
             return@LaunchedEffect
         }
         delay(CONTROLLER_TIMEOUT_MS.milliseconds)
@@ -748,7 +751,7 @@ fun MediaPlayer(
                         }
                     })
                     !castAvailable -> null
-                    else -> ({ TeldraCastButton(videoOnly = true) })
+                    else -> ({ TeldraCastButton(videoOnly = true, onMenuOpenChanged = { castMenuOpen = it }) })
                 },
             )
         }

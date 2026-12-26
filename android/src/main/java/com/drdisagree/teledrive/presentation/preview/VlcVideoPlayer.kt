@@ -148,6 +148,7 @@ fun VlcVideoPlayer(
     var subsOn by remember { mutableStateOf(true) }
     var ended by remember { mutableStateOf(false) }
     var controlsTick by remember { mutableIntStateOf(0) }
+    var castMenuOpen by remember { mutableStateOf(false) }
     val playlist = LocalVideoPlaylist.current
     val playlistNow by androidx.compose.runtime.rememberUpdatedState(playlist)
     // Pausa automática antes de engasgar (como no PC e no leitor normal).
@@ -277,8 +278,8 @@ fun VlcVideoPlayer(
             delay(400)
         }
     }
-    LaunchedEffect(controls, playing, controlsTick) {
-        if (controls && playing && scrub == null) { delay(3500); controls = false }
+    LaunchedEffect(controls, playing, controlsTick, castMenuOpen) {
+        if (controls && playing && scrub == null && !castMenuOpen) { delay(3500); controls = false }
     }
 
     // Chromecast (só para os vídeos do Google Drive; os do Telegram já o têm no leitor normal).
@@ -359,7 +360,7 @@ fun VlcVideoPlayer(
                             )
                             if (castEnabled) {
                                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
-                                    TeldraCastButton(videoOnly = true)
+                                    TeldraCastButton(videoOnly = true, onMenuOpenChanged = { castMenuOpen = it })
                                 }
                             }
                             ControlButton(

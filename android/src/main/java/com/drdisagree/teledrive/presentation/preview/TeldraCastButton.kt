@@ -15,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -30,8 +31,12 @@ import com.google.android.gms.cast.framework.SessionManagerListener
  * poder desligar a TV daqui (o seletor do sistema nem sempre tem essa opção).
  */
 @Composable
-/** [videoOnly]: fotos e vídeos, sem os aparelhos só de som. */
-fun TeldraCastButton(videoOnly: Boolean = false) {
+/**
+ * [videoOnly]: fotos e vídeos, sem os aparelhos só de som.
+ * [onMenuOpenChanged]: the device list and the menu live inside this button, so whoever hides
+ * the button on a timer must wait while one of them is open, or it disappears with the button.
+ */
+fun TeldraCastButton(videoOnly: Boolean = false, onMenuOpenChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() }
     if (castContext == null) {
@@ -63,10 +68,14 @@ fun TeldraCastButton(videoOnly: Boolean = false) {
         IconButton(onClick = { picking = true }) {
             Icon(androidx.compose.material.icons.Icons.Filled.Cast, contentDescription = musicString(R.string.cast_pick_title))
         }
-        if (picking) CastDevicePicker(onDismiss = { picking = false }, videoOnly = videoOnly)
+        if (picking) {
+            ReportMenuOpen(onMenuOpenChanged)
+            CastDevicePicker(onDismiss = { picking = false }, videoOnly = videoOnly)
+        }
         return
     }
     var open by remember { mutableStateOf(false) }
+    if (open) ReportMenuOpen(onMenuOpenChanged)
     Box {
         IconButton(onClick = { open = true }) {
             Icon(
@@ -91,5 +100,15 @@ fun TeldraCastButton(videoOnly: Boolean = false) {
                 },
             )
         }
+    }
+}
+
+/** Says "open" while it is on screen and "closed" when it leaves, whatever the reason. */
+@Composable
+private fun ReportMenuOpen(onMenuOpenChanged: (Boolean) -> Unit) {
+    val report by rememberUpdatedState(onMenuOpenChanged)
+    DisposableEffect(Unit) {
+        report(true)
+        onDispose { report(false) }
     }
 }
