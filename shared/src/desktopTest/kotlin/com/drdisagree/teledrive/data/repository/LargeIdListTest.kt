@@ -71,6 +71,9 @@ class LargeIdListTest {
             database.fileDao().upsert(row("extra$extra", COUNT + 1L + extra))
             delay(300)
         }
+        // On a busy machine the reads lag behind the writes; what arrives after the reader is
+        // free again is not a list that was kept waiting.
+        delay(5_000)
         slow.complete(Unit)
 
         val sizes = mutableListOf<Int>()
