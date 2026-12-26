@@ -554,15 +554,29 @@ class FileRepositoryImpl(
     }
 
     /**
-     * Marks rows by folder instead of walking files: a rename can cover thousands of captions
-     * without blocking the caller.
+     * Captions carry the folder id, and that id does not change when a folder moves or gets a new
+     * name: the folder document alone tells the other devices. Editing every caption only to
+     * refresh its path cost one request per file and made Telegram ask for pauses (FloodWait).
+     * Only files whose caption lacks the id still need it. The folder document is published for
+     * the main drive only, so on the other drives every caption still carries the change.
      */
     private suspend fun markFolderContentsDirty(folderId: String) {
         val chatId = driveOf(folderId)
+        val folderDocumentPublished = chatId == activeChannel.id()
         var frontier = listOf(folderId)
         var guard = 0
         while (frontier.isNotEmpty() && guard++ < MAX_FOLDER_DEPTH) {
-            frontier.chunked(SQL_BATCH).forEach { fileDao.markPendingPublishInFolders(it) }
+            frontier.chunked(SQL_BATCH).forEach { batch ->
+                if (folderDocumentPublished) {
+                    fileDao.publishedFoldersIn(batch)
+                        .filter { FileBase.fromText(it.remoteBase)?.folderId != it.folderId }
+                        .map { it.id }
+                        .chunked(SQL_BATCH)
+                        .forEach { fileDao.markPendingPublish(it) }
+                } else {
+                    fileDao.markPendingPublishInFolders(batch)
+                }
+            }
             frontier = frontier.flatMap { parent ->
                 folderDao.childrenOf(parent, chatId).map { it.id }
             }
