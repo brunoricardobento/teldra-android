@@ -154,4 +154,17 @@
     <string name="video_vlc_lock">Bloquear controles</string>
     <string name="video_vlc_speed">Velocidad de reproducción</string>
     <string name="video_vlc_more">Más controles</string>
+    <string name="cast_dlna_add">Añadir TV por IP</string>
+    <string name="cast_dlna_add_button">Añadir</string>
+    <string name="cast_dlna_ip">Dirección IP de la TV</string>
+    <string name="cast_dlna_url">Dirección completa de la descripción (opcional)</string>
+    <string name="cast_dlna_bad_ip">Escribe una IP de tu red, por ejemplo 192.168.1.50.</string>
+    <string name="cast_dlna_bad_url">La dirección debe empezar por http:// y tener la misma IP.</string>
+    <string name="cast_dlna_silent">Esta dirección no respondió. Comprueba que la TV está encendida y en la misma red. Otras marcas pueden necesitar la dirección completa.</string>
+    <string name="cast_dlna_not_tv">Respondió, pero no reproduce vídeos por DLNA.</string>
+    <string name="cast_dlna_offline">No responde</string>
+    <string name="cast_dlna_remove">Quitar TV</string>
+    <string name="cast_dlna_check">Comprueba en la pantalla de la TV si has permitido la reproducción desde este dispositivo.</string>
+    <string name="cast_dlna_volume_down">Bajar el volumen de la TV</string>
+    <string name="cast_dlna_volume_up">Subir el volumen de la TV</string>
 </resources>

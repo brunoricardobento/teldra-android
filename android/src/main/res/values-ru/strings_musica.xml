@@ -154,4 +154,17 @@
     <string name="video_vlc_lock">Заблокировать управление</string>
     <string name="video_vlc_speed">Скорость воспроизведения</string>
     <string name="video_vlc_more">Другие элементы управления</string>
+    <string name="cast_dlna_add">Добавить ТВ по IP</string>
+    <string name="cast_dlna_add_button">Добавить</string>
+    <string name="cast_dlna_ip">IP-адрес ТВ</string>
+    <string name="cast_dlna_url">Полный адрес описания (необязательно)</string>
+    <string name="cast_dlna_bad_ip">Введите IP из вашей сети, например 192.168.1.50.</string>
+    <string name="cast_dlna_bad_url">Адрес должен начинаться с http:// и содержать тот же IP.</string>
+    <string name="cast_dlna_silent">Этот адрес не ответил. Проверьте, что ТВ включён и находится в той же сети. Для других марок может понадобиться полный адрес.</string>
+    <string name="cast_dlna_not_tv">Устройство ответило, но не воспроизводит видео по DLNA.</string>
+    <string name="cast_dlna_offline">Не отвечает</string>
+    <string name="cast_dlna_remove">Удалить ТВ</string>
+    <string name="cast_dlna_check">Проверьте экран ТВ: возможно, нужно разрешить воспроизведение с этого устройства.</string>
+    <string name="cast_dlna_volume_down">Уменьшить громкость ТВ</string>
+    <string name="cast_dlna_volume_up">Увеличить громкость ТВ</string>
 </resources>

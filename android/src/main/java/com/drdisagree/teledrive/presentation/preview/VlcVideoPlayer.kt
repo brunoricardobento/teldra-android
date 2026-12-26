@@ -360,7 +360,7 @@ fun VlcVideoPlayer(
                             )
                             if (castEnabled) {
                                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
-                                    TeldraCastButton(videoOnly = true, onMenuOpenChanged = { castMenuOpen = it })
+                                    TeldraCastButton(videoOnly = true, dlna = true, onMenuOpenChanged = { castMenuOpen = it })
                                 }
                             }
                             ControlButton(

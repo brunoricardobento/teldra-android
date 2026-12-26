@@ -154,4 +154,17 @@
     <string name="video_vlc_lock">锁定控制按钮</string>
     <string name="video_vlc_speed">播放速度</string>
     <string name="video_vlc_more">更多控制按钮</string>
+    <string name="cast_dlna_add">按 IP 添加电视</string>
+    <string name="cast_dlna_add_button">添加</string>
+    <string name="cast_dlna_ip">电视的 IP 地址</string>
+    <string name="cast_dlna_url">完整的描述地址（可选）</string>
+    <string name="cast_dlna_bad_ip">请输入您网络中的 IP，例如 192.168.1.50。</string>
+    <string name="cast_dlna_bad_url">地址必须以 http:// 开头，并使用相同的 IP。</string>
+    <string name="cast_dlna_silent">此地址没有响应。请确认电视已开机并在同一网络中。其他品牌可能需要完整地址。</string>
+    <string name="cast_dlna_not_tv">设备有响应，但无法通过 DLNA 播放视频。</string>
+    <string name="cast_dlna_offline">无响应</string>
+    <string name="cast_dlna_remove">移除电视</string>
+    <string name="cast_dlna_check">请查看电视屏幕：可能需要允许此设备播放。</string>
+    <string name="cast_dlna_volume_down">降低电视音量</string>
+    <string name="cast_dlna_volume_up">提高电视音量</string>
 </resources>

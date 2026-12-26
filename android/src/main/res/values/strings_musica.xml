@@ -154,4 +154,17 @@
     <string name="video_vlc_lock">Lock controls</string>
     <string name="video_vlc_speed">Playback speed</string>
     <string name="video_vlc_more">More controls</string>
+    <string name="cast_dlna_add">Add TV by IP</string>
+    <string name="cast_dlna_add_button">Add</string>
+    <string name="cast_dlna_ip">TV\'s IP address</string>
+    <string name="cast_dlna_url">Full description address (optional)</string>
+    <string name="cast_dlna_bad_ip">Enter an IP from your own network, for example 192.168.1.50.</string>
+    <string name="cast_dlna_bad_url">The address must start with http:// and use the same IP.</string>
+    <string name="cast_dlna_silent">No answer from this address. Check that the TV is on and on the same network. Other brands may need the full address.</string>
+    <string name="cast_dlna_not_tv">It answered, but it cannot play videos over DLNA.</string>
+    <string name="cast_dlna_offline">Not responding</string>
+    <string name="cast_dlna_remove">Remove TV</string>
+    <string name="cast_dlna_check">Check the TV screen: it may be asking you to allow playback from this device.</string>
+    <string name="cast_dlna_volume_down">TV volume down</string>
+    <string name="cast_dlna_volume_up">TV volume up</string>
 </resources>

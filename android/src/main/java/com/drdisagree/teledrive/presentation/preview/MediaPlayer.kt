@@ -332,7 +332,7 @@ fun MediaPlayer(
     // Chromecast: o vídeo (e as legendas ao lado dele) vai para a TV; o telemóvel fica de comando.
     val castState = rememberVideoCast(fileId, title, player, isActivePage)
     // A transmitir: o leitor do Teldra passa a comandar a TV (sem o leitor local por cima).
-    val castUi = castState.session != null
+    val castUi = castState.active
     LaunchedEffect(castUi, dockSession) { if (dockSession >= 0) VideoDock.setCasting(dockSession, castUi) }
     DisposableEffect(castUi, isActivePage) {
         if (isActivePage) CastScreen.videoCasting = castUi
@@ -347,10 +347,6 @@ fun MediaPlayer(
         active = isActivePage,
         maxBufferBytes = STREAM_BUFFER_BYTES,
     )
-    val castAvailable = remember {
-        runCatching { Cast.getSingletonInstance(context).castContextLoadFailure == null }.getOrDefault(false)
-    }
-
     val audioOnly = when (content) {
         is PreviewContent.LocalMedia -> content.isAudio
         is PreviewContent.StreamedMedia -> content.isAudio
@@ -378,7 +374,7 @@ fun MediaPlayer(
     // normal, por isso o Teldra passa a transmitir pelo VLC (para o mesmo aparelho).
     var vlcHandoff by remember(content) { mutableStateOf<Triple<String, Long, Int>?>(null) }
     val castNeedsConversion = needsConversionForCast(title)
-    if (!audioOnly && castAvailable && isActivePage && !useVlc) VideoCastScreenEffect()
+    if (!audioOnly && isActivePage && !useVlc) VideoCastScreenEffect()
     // Aviso no próprio leitor, 5 s (o toast era rápido demais para ler).
     var compatNotice by remember(content) { mutableStateOf(false) }
     LaunchedEffect(decoderFailed) {
@@ -750,8 +746,8 @@ fun MediaPlayer(
                             Icon(Icons.Filled.Cast, contentDescription = musicString(R.string.video_vlc_cast))
                         }
                     })
-                    !castAvailable -> null
-                    else -> ({ TeldraCastButton(videoOnly = true, onMenuOpenChanged = { castMenuOpen = it }) })
+                    // Sem os serviços do Google continua a haver as TVs DLNA.
+                    else -> ({ TeldraCastButton(videoOnly = true, dlna = true, onMenuOpenChanged = { castMenuOpen = it }) })
                 },
             )
         }
@@ -802,7 +798,8 @@ fun MediaPlayer(
             }
             VideoCastOverlay(
                 castState, Modifier.matchParentSize(), fileId = fileId,
-                audioTracks = audioLabels, currentAudio = audioNow,
+                // A troca de faixa vai pelo VLC, que só conhece o Chromecast.
+                audioTracks = if (castState.tv != null) emptyList() else audioLabels, currentAudio = audioNow,
                 playlist = playlist, docked = docked || inPipMode,
                 onAudio = { index ->
                     val device = castState.deviceName
@@ -818,7 +815,7 @@ fun MediaPlayer(
             DockedVideoControls(
                 playing = if (castUi) castState.playing else playing,
                 onTogglePlay = {
-                    if (castUi) castState.client?.togglePlayback()
+                    if (castUi) castState.togglePlay()
                     else if (player.isPlaying) player.pause() else player.play()
                 },
             )

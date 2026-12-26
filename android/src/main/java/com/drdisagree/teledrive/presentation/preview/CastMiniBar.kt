@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.R
+import com.drdisagree.teledrive.core.dlna.DlnaCast
+import com.drdisagree.teledrive.core.dlna.DlnaNow
+import com.drdisagree.teledrive.core.dlna.DlnaState
 import com.drdisagree.teledrive.core.music.MusicStore
 import com.drdisagree.teledrive.presentation.music.TeldraButton
 import com.drdisagree.teledrive.presentation.music.TeldraButtonKind
@@ -54,6 +57,12 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
     val context = LocalContext.current
     val store = koinInject<MusicStore>()
     val screens by store.videoCastScreens.collectAsStateWithLifecycle()
+    val onTv by DlnaCast.now.collectAsStateWithLifecycle()
+    val tv = onTv
+    if (tv != null) {
+        if (screens == 0) DlnaMiniBar(tv, withNavigationPadding)
+        return
+    }
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() } ?: return
     var now by remember { mutableStateOf<CastNow?>(null) }
     // Bateria (13/12): só se pergunta à TV o que está a mostrar com uma ligação aberta.
@@ -131,6 +140,41 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
             Spacer(Modifier.width(6.dp))
         }
         TeldraButton(onClick = { runCatching { castContext.sessionManager.endCurrentSession(true) }; now = null }, kind = TeldraButtonKind.STOP) {
+            Icon(Icons.Filled.Stop, contentDescription = musicString(R.string.video_stop_casting), modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** O mesmo para um vídeo numa TV DLNA. Enquanto ela não arranca, a barra diz para a autorizar no ecrã dela. */
+@Composable
+private fun DlnaMiniBar(tv: DlnaNow, withNavigationPadding: Boolean) {
+    val context = LocalContext.current
+    val status by tv.player.status.collectAsStateWithLifecycle()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(TeldraColors.bg2)
+            .then(if (!VideoDock.lastCastPhoto && VideoDock.lastCast != null) Modifier.clickable { VideoDock.reopenCast() } else Modifier)
+            .then(if (withNavigationPadding) Modifier.navigationBarsPadding() else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Icon(Icons.Filled.Cast, contentDescription = null, tint = TeldraColors.accent, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tv.title, color = TeldraColors.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (status.checkTv) musicString(R.string.cast_dlna_check) else musicString(R.string.video_casting_to, tv.device.name),
+                color = TeldraColors.muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val playing = status.state == DlnaState.PLAYING
+        TeldraButton(onClick = { tv.player.togglePlay() }, kind = TeldraButtonKind.PLAY) {
+            Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = musicString(if (playing) R.string.music_pause else R.string.music_play), modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(6.dp))
+        TeldraButton(onClick = { DlnaCast.stop(context) }, kind = TeldraButtonKind.STOP) {
             Icon(Icons.Filled.Stop, contentDescription = musicString(R.string.video_stop_casting), modifier = Modifier.size(20.dp))
         }
     }

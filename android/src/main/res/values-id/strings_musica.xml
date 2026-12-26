@@ -154,4 +154,17 @@
     <string name="video_vlc_lock">Kunci kontrol</string>
     <string name="video_vlc_speed">Kecepatan pemutaran</string>
     <string name="video_vlc_more">Kontrol lainnya</string>
+    <string name="cast_dlna_add">Tambah TV lewat IP</string>
+    <string name="cast_dlna_add_button">Tambah</string>
+    <string name="cast_dlna_ip">Alamat IP TV</string>
+    <string name="cast_dlna_url">Alamat lengkap deskripsi (opsional)</string>
+    <string name="cast_dlna_bad_ip">Masukkan IP dari jaringan Anda, misalnya 192.168.1.50.</string>
+    <string name="cast_dlna_bad_url">Alamat harus diawali http:// dan memakai IP yang sama.</string>
+    <string name="cast_dlna_silent">Alamat ini tidak merespons. Pastikan TV menyala dan berada di jaringan yang sama. Merek lain mungkin memerlukan alamat lengkap.</string>
+    <string name="cast_dlna_not_tv">Merespons, tetapi tidak dapat memutar video lewat DLNA.</string>
+    <string name="cast_dlna_offline">Tidak merespons</string>
+    <string name="cast_dlna_remove">Hapus TV</string>
+    <string name="cast_dlna_check">Periksa layar TV: izinkan pemutaran dari perangkat ini.</string>
+    <string name="cast_dlna_volume_down">Kecilkan volume TV</string>
+    <string name="cast_dlna_volume_up">Besarkan volume TV</string>
 </resources>

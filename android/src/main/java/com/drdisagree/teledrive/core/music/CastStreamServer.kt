@@ -104,6 +104,20 @@ class CastStreamServer(
     /** A mesma legenda em WebVTT, só dentro do telemóvel (leitor normal com atraso, VLC). */
     fun localSubtitleUrlFor(fileId: String, delayMs: Long = 0L): String = localUrlFor(vttId(fileId, delayMs), "x.vtt")
 
+    /** O que cada vídeo enviado a uma TV DLNA leva nos cabeçalhos: o tipo com o nome que ela conhece e a legenda. */
+    private class DlnaHead(val mime: String, val srtUrl: String?)
+    private val dlnaHeads = java.util.concurrent.ConcurrentHashMap<String, DlnaHead>()
+
+    /** Endereço de um vídeo para uma TV DLNA (as respostas levam os cabeçalhos DLNA; as do Chromecast não mudam). */
+    fun dlnaUrlFor(fileId: String, fileName: String, mime: String, srtUrl: String?): String? {
+        dlnaHeads[fileId] = DlnaHead(mime, srtUrl)
+        return urlFor(fileId + DLNA, fileName)
+    }
+
+    /** Legenda em SRT (o único formato que as TVs DLNA mostram). */
+    fun srtUrlFor(fileId: String, delayMs: Long = 0L): String? =
+        urlFor(fileId + (if (delayMs != 0L) "$DELAY$delayMs" else "") + SRT, "x.srt")
+
     private fun vttId(fileId: String, delayMs: Long, line: Int = 88) =
         fileId + (if (delayMs != 0L) "$DELAY$delayMs" else "") + (if (line != 88) "$LINE$line" else "") + VTT
 
@@ -138,11 +152,19 @@ class CastStreamServer(
         }
         lastRequestAtMs = System.currentTimeMillis()
         android.util.Log.i("TeldraCast", "$method ${path[1]} range=${headers["range"]} de ${client.inetAddress?.hostAddress}")
-        val fileId = Uri.decode(path[1]).let { id ->
+        val asked = Uri.decode(path[1]).let { id ->
             // Tira a extensão que se juntou ao endereço (só serve para o recetor reconhecer o tipo).
             val dot = id.lastIndexOf('.')
             if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
         }
+        if (asked.endsWith(SRT)) {
+            val id = asked.removeSuffix(SRT)
+            val cut = id.lastIndexOf(DELAY)
+            val delay = if (cut > 0) id.substring(cut + DELAY.length).toLongOrNull() else null
+            return serveVtt(out, if (delay != null) id.substring(0, cut) else id, method, delay ?: 0L, srt = true)
+        }
+        val fileId = asked.removeSuffix(DLNA)
+        val dlna = if (asked.endsWith(DLNA)) dlnaHeads[fileId] else null
         if (fileId.endsWith(VTT)) {
             var id = fileId.removeSuffix(VTT)
             // Altura das deixas («~l<NN>», posição escolhida no menu das legendas).
@@ -155,7 +177,7 @@ class CastStreamServer(
         }
         val file = info(fileId) ?: return status(out, "404 Not Found")
         val total = file.size
-        val mime = CastMime.of(file.name).takeIf { !it.startsWith("audio/") && !it.startsWith("video/") }
+        val mime = dlna?.mime ?: CastMime.of(file.name).takeIf { !it.startsWith("audio/") && !it.startsWith("video/") }
             ?: file.mime.takeIf { it.startsWith("audio/") || it.startsWith("video/") }
             ?: CastMime.of(file.name)
 
@@ -186,6 +208,11 @@ class CastStreamServer(
             append("Accept-Ranges: bytes\r\n")
             if (partial) append("Content-Range: bytes $start-$end/$total\r\n")
             append("Access-Control-Allow-Origin: *\r\n")
+            if (dlna != null) {
+                append("transferMode.dlna.org: Streaming\r\n")
+                append("contentFeatures.dlna.org: ${com.drdisagree.teledrive.core.dlna.Dlna.FEATURES}\r\n")
+                dlna.srtUrl?.let { append("CaptionInfo.sec: $it\r\n") }
+            }
             append("Connection: close\r\n\r\n")
         }
         out.write(head.toByteArray())
@@ -242,16 +269,18 @@ class CastStreamServer(
         return done
     }
 
-    private fun serveVtt(out: OutputStream, fileId: String, method: String, delayMs: Long = 0L, line: Int = 88) {
+    private fun serveVtt(out: OutputStream, fileId: String, method: String, delayMs: Long = 0L, line: Int = 88, srt: Boolean = false) {
         val local = com.drdisagree.teledrive.core.video.VideoSubtitleChoices.localUri(fileId)
         val bytes = if (local != null) {
             // Legenda escolhida no telemóvel.
             runCatching { context.contentResolver.openInputStream(local)?.use { it.readBytes() } }.getOrNull()
                 ?.takeIf { it.size <= 4 * 1024 * 1024 } ?: return status(out, "404 Not Found")
         } else readSubtitle(out, fileId) ?: return
-        val body = com.drdisagree.teledrive.core.video.placeWebVtt(com.drdisagree.teledrive.core.video.shiftWebVtt(toWebVtt(decodeText(bytes)), delayMs), line).toByteArray(Charsets.UTF_8)
+        val vtt = com.drdisagree.teledrive.core.video.shiftWebVtt(toWebVtt(decodeText(bytes)), delayMs)
+        val body = (if (srt) com.drdisagree.teledrive.core.dlna.Dlna.vttToSrt(vtt) else com.drdisagree.teledrive.core.video.placeWebVtt(vtt, line)).toByteArray(Charsets.UTF_8)
+        val type = if (srt) "text/srt" else "text/vtt"
         out.write(
-            ("HTTP/1.1 200 OK\r\nContent-Type: text/vtt; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
+            ("HTTP/1.1 200 OK\r\nContent-Type: $type; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
                 "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
         )
         if (method != "HEAD") out.write(body)
@@ -297,6 +326,8 @@ class CastStreamServer(
 
     private companion object {
         const val VTT = "~vtt"
+        const val SRT = "~srt"
+        const val DLNA = "~tv"
         const val DELAY = "~d"
         const val LINE = "~l"
 

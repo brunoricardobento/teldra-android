@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
@@ -45,6 +47,10 @@ import androidx.media3.cast.Cast
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.drdisagree.teledrive.R
+import com.drdisagree.teledrive.core.dlna.DlnaCast
+import com.drdisagree.teledrive.core.dlna.DlnaDevice
+import com.drdisagree.teledrive.core.dlna.DlnaItem
+import com.drdisagree.teledrive.core.dlna.DlnaState
 import com.drdisagree.teledrive.core.music.CastMime
 import com.drdisagree.teledrive.core.music.CastStreamServer
 import com.drdisagree.teledrive.core.video.SidecarSubtitles
@@ -76,8 +82,31 @@ class VideoCastState {
     var buffering by mutableStateOf(false)
     var positionMs by mutableLongStateOf(0L)
     var durationMs by mutableLongStateOf(0L)
-    val casting: Boolean get() = session != null && loaded
-    val deviceName: String get() = session?.castDevice?.friendlyName.orEmpty()
+    /** TV DLNA (Samsung, LG…) com este vídeo; exclui a ligação do Google Cast. */
+    var tv by mutableStateOf<DlnaDevice?>(null)
+    /** O vídeo está na TV DLNA mas não arranca: o mais certo é ela estar a pedir autorização. */
+    var checkTv by mutableStateOf(false)
+    /** Legendas do vídeo na TV DLNA (id, nome) e a escolhida (null = sem legendas). */
+    var tvSubs by mutableStateOf<List<Pair<String, String>>>(emptyList())
+    var tvSub by mutableStateOf<String?>(null)
+    /** Muda a legenda na TV DLNA: ela só a lê ao abrir, por isso o vídeo volta a abrir no mesmo ponto. */
+    var pickTvSub: (String?) -> Unit = {}
+
+    /** Este vídeo está (ou está a ir) para uma TV: o telemóvel é o comando. */
+    val active: Boolean get() = session != null || tv != null
+    val casting: Boolean get() = active && loaded
+    val deviceName: String get() = tv?.name ?: session?.castDevice?.friendlyName.orEmpty()
+
+    private val tvPlayer get() = DlnaCast.now.value?.player
+
+    fun togglePlay() { if (tv != null) tvPlayer?.togglePlay() else client?.togglePlayback() }
+    fun seekTo(ms: Long) {
+        if (tv != null) tvPlayer?.seek(ms) else client?.seek(MediaSeekOptions.Builder().setPosition(ms).build())
+        positionMs = ms
+    }
+    fun stop(context: android.content.Context) {
+        if (tv != null) DlnaCast.stop(context) else runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
+    }
     val client: RemoteMediaClient? get() = session?.remoteMediaClient
     /** A TV engasga (o Telegram não acompanha): pausa, lê ~60 s à frente e retoma. */
     val guard = com.drdisagree.teledrive.core.video.StreamGuardState()
@@ -88,7 +117,7 @@ class VideoCastState {
  * transmissão: ecrã refeito, linha do ficheiro atualizada pela sincronização…). Nesse caso o
  * leitor do telemóvel abre em pausa, em vez de tocar o filme ao mesmo tempo que a TV.
  */
-internal fun tvShowingFile(server: CastStreamServer, fileId: String, name: String): Boolean = runCatching {
+internal fun tvShowingFile(server: CastStreamServer, fileId: String, name: String): Boolean = DlnaCast.now.value?.fileId == fileId || runCatching {
     val session = com.google.android.gms.cast.framework.CastContext.getSharedInstance()
         ?.sessionManager?.currentCastSession ?: return false
     if (!session.isConnected && !session.isConnecting && !session.isSuspended) return false
@@ -214,11 +243,94 @@ fun rememberVideoCast(
         reloadTick++
     }
 
+    // TV DLNA: o vídeo que está nela é este, ou ela foi escolhida com este vídeo à vista.
+    val tv by DlnaCast.selected.collectAsState()
+    val onTv by DlnaCast.now.collectAsState()
+    val tvAtOpen = remember(fileId) { DlnaCast.selected.value }
+    LaunchedEffect(tv, onTv?.fileId, isActivePage, reloadTick) {
+        val device = tv
+        val mine = onTv?.fileId == fileId
+        if (device == null || (!mine && !isActivePage)) {
+            if (state.tv == null) return@LaunchedEffect
+            // A transmissão acabou, ou a TV passou para outro vídeo.
+            val ended = device == null
+            state.tv = null; state.loaded = false; state.checkTv = false; reloadAt = null
+            if (!ended) return@LaunchedEffect
+            val last = DlnaCast.lastStatus
+            when {
+                DlnaCast.stoppedByUser -> if (state.session == null && active) resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
+                last?.state == DlnaState.FAILED -> {
+                    val msg = if (last.checkTv) res.getString(R.string.cast_dlna_check) else res.getString(R.string.video_cast_failed, last.error.orEmpty())
+                    CastLog.i(context, msg, toast = true)
+                    localPlayer?.let { p -> p.pause(); p.seekTo(state.positionMs) }
+                }
+            }
+            return@LaunchedEffect
+        }
+        // «Reproduzir neste aparelho»: só vai para a TV se ela for escolhida neste ecrã.
+        if (playHere && device === tvAtOpen) return@LaunchedEffect
+        if (mine && reloadAt == null) {
+            // Reabrir o leitor de um vídeo que já está na TV: fica como comando, sem recomeçar.
+            if (state.tv == null) {
+                pause?.invoke() ?: localPlayer?.pause()
+                state.tvSubs = tvSubtitles(fileId, subtitles, sidecars)
+                state.tvSub = DlnaCast.now.value?.subtitleId
+            }
+            state.tv = device; state.loaded = true
+            return@LaunchedEffect
+        }
+        if (!isActivePage) return@LaunchedEffect
+        val from = reloadAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L
+        val again = reloadAt != null
+        pause?.invoke() ?: localPlayer?.pause()
+        state.tv = device; state.loaded = false; state.positionMs = from
+        val file = if (fileName != null) null else files.getFile(fileId)
+        val name = fileName ?: file?.name ?: return@LaunchedEffect
+        val known = state.tvSubs.map { it.first }.toSet()
+        val subs = tvSubtitles(fileId, subtitles, sidecars)
+        // Da primeira vez, e quando se junta uma legenda, mostra-se a primeira; senão fica a escolhida.
+        if (!again || subs.firstOrNull()?.first.let { it != null && it !in known }) state.tvSub = subs.firstOrNull()?.first
+        state.tvSubs = subs
+        loadedSubsVersion = VideoSubtitleChoices.versions.value[fileId] ?: 0
+        val srt = state.tvSub?.let { server.srtUrlFor(it, VideoSubtitleChoices.delayMs(fileId)) }
+        val mime = DlnaCast.mimeFor((file?.mimeType?.takeIf { it.startsWith("video/") } ?: CastMime.of(name)).takeIf { it.startsWith("video/") } ?: "video/mp4")
+        val url = server.dlnaUrlFor(fileId, name, mime, srt)
+        if (url == null) {
+            CastLog.i(context, res.getString(R.string.video_cast_no_network), toast = true)
+            DlnaCast.stop(context)
+            return@LaunchedEffect
+        }
+        CastLog.i(context, "TV DLNA ${device.name}: $name ($mime, legenda: ${srt != null})")
+        reloadAt = null
+        state.loaded = true
+        DlnaCast.load(context, fileId, DlnaItem(url, mime, title, srt), from, state.tvSub)
+        com.drdisagree.teledrive.core.permissions.askBatteryOnceForCasting(context)
+    }
+    state.pickTvSub = { id ->
+        if (id != state.tvSub) {
+            state.tvSub = id
+            reloadAt = state.positionMs
+            state.loaded = false
+            reloadTick++
+        }
+    }
+    LaunchedEffect(onTv?.player, onTv?.fileId == fileId) {
+        val current = onTv?.takeIf { it.fileId == fileId } ?: return@LaunchedEffect
+        current.player.status.collect { s ->
+            state.positionMs = s.positionMs
+            state.durationMs = s.durationMs
+            state.playing = s.state == DlnaState.PLAYING || s.state == DlnaState.LOADING
+            state.buffering = s.state == DlnaState.LOADING
+            state.checkTv = s.checkTv
+        }
+    }
+
     // Aparelho escolhido: carrega o vídeo nele.
     LaunchedEffect(state.session, isActivePage, reloadTick) {
         val first = state.session ?: return@LaunchedEffect
         if (!isActivePage || state.loaded) return@LaunchedEffect
         loadedSubsVersion = subsVersion
+        DlnaCast.stop(context)  // uma TV de cada vez
         // Um só dono da TV: a foto, a música ou o VLC que lá estavam param por completo.
         com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VIDEO, first.castDevice?.friendlyName)
         val delayMs = VideoSubtitleChoices.delayMs(fileId)
@@ -369,6 +481,14 @@ fun rememberVideoCast(
     return state
 }
 
+/** As legendas que uma TV DLNA pode mostrar (id, nome): as juntas à mão primeiro, depois as da pasta. */
+private suspend fun tvSubtitles(fileId: String, given: List<Pair<String, String>>?, sidecars: SidecarSubtitles): List<Pair<String, String>> {
+    val chosen = VideoSubtitleChoices.added(fileId).map { Triple(it.fileId, it.name, it.label) }
+    val rest = given?.map { (id, n) -> Triple(id, n, n) } ?: sidecars.find(fileId).map { Triple(it.fileId, it.name, it.label) }
+    return (chosen + rest).filter { it.second.endsWith(".srt", true) || it.second.endsWith(".vtt", true) }
+        .distinctBy { it.first }.map { it.first to it.third }
+}
+
 /** Ecrã do vídeo enquanto está na TV: o telemóvel serve de comando. */
 @Composable
 fun VideoCastOverlay(
@@ -409,28 +529,35 @@ fun VideoCastOverlay(
                 musicString(R.string.video_casting_to, state.deviceName),
                 color = TeldraColors.text, textAlign = TextAlign.Center,
             )
+            if (state.checkTv) {
+                Spacer(Modifier.height(10.dp))
+                Text(musicString(R.string.cast_dlna_check), color = TeldraColors.accentText, textAlign = TextAlign.Center)
+            }
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
         ) {
+            if (state.tv != null) {
+                CastTopButton(Icons.AutoMirrored.Filled.VolumeDown, musicString(R.string.cast_dlna_volume_down)) { DlnaCast.now.value?.player?.changeVolume(-2) }
+                CastTopButton(Icons.AutoMirrored.Filled.VolumeUp, musicString(R.string.cast_dlna_volume_up)) { DlnaCast.now.value?.player?.changeVolume(2) }
+            }
             if (audioTracks.size > 1 && onAudio != null) {
                 CastTopButton(Icons.Filled.Audiotrack, musicString(R.string.video_audio_track)) { showAudio = true }
             }
             if (fileId != null) {
                 CastTopButton(Icons.Filled.Subtitles, musicString(R.string.video_subs_title)) { showSubs = true }
             }
-            TeldraCastButton(videoOnly = true)
+            TeldraCastButton(videoOnly = true, dlna = true)
         }
         TeldraVideoBar(
-            onTogglePlay = { state.client?.togglePlayback() },
+            onTogglePlay = { state.togglePlay() },
             onSeekBy = { delta ->
                 val to = (state.positionMs + delta).coerceIn(0L, state.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
-                state.client?.seek(MediaSeekOptions.Builder().setPosition(to).build())
-                state.positionMs = to
+                state.seekTo(to)
             },
-            onStop = { runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) } },
+            onStop = { state.stop(context) },
             playing = state.playing && !state.buffering,
             ended = false,
             waiting = state.buffering || !state.loaded,
@@ -439,9 +566,7 @@ fun VideoCastOverlay(
             onScrub = { scrub = it },
             onScrubEnd = {
                 scrub?.let { f ->
-                    val to = (f * state.durationMs).toLong()
-                    state.client?.seek(MediaSeekOptions.Builder().setPosition(to).build())
-                    state.positionMs = to
+                    state.seekTo((f * state.durationMs).toLong())
                 }
                 scrub = null
             },
@@ -473,13 +598,15 @@ fun VideoCastOverlay(
         val activeSubs = client?.mediaStatus?.activeTrackIds?.map { castSubIndex(it) }?.toSet().orEmpty()
         val lineIdx = com.drdisagree.teledrive.core.video.SubtitleStyle.castLineIndex(VideoSubtitleChoices.style.value.line)
         SubtitleSheet(
-            tracks = textTracks.map { t ->
+            tracks = if (state.tv != null) state.tvSubs.map { (id, label) ->
+                SubtitleTrackOption(label, id == state.tvSub, external = true) { state.pickTvSub(id); showSubs = false }
+            } else textTracks.map { t ->
                 SubtitleTrackOption(t.name ?: t.language ?: "${t.id}", castSubIndex(t.id) in activeSubs, external = true) {
                     client?.setActiveMediaTracks(longArrayOf(castTrackId(castSubIndex(t.id), lineIdx))); showSubs = false
                 }
             },
-            offSelected = textTracks.isEmpty() || textTracks.none { castSubIndex(it.id) in activeSubs },
-            onOff = { client?.setActiveMediaTracks(longArrayOf()); showSubs = false },
+            offSelected = if (state.tv != null) state.tvSub == null else textTracks.isEmpty() || textTracks.none { castSubIndex(it.id) in activeSubs },
+            onOff = { if (state.tv != null) state.pickTvSub(null) else client?.setActiveMediaTracks(longArrayOf()); showSubs = false },
             inFolder = folderSubs,
             onAdd = { sub -> VideoSubtitleChoices.add(fileId, sub); showSubs = false },
             onPickFromPhone = { uri -> VideoSubtitleChoices.addLocal(context, fileId, uri); showSubs = false },
