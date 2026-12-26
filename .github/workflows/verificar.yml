@@ -1,0 +1,92 @@
+name: Verificar ramo
+
+# Temporario: compila e testa este ramo. O APK fica como artefacto, sem criar release.
+
+on:
+  push:
+    branches: [teste-atualizar-bibliotecas]
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Descodificador de áudio FFmpeg
+        uses: ./.github/actions/build-ffmpeg-decoder
+
+      # Só há um APK: o build release assinado com a chave própria do Teldra, guardada
+      # nos Secrets do repositório (TELDRA_KEYSTORE_BASE64, TELDRA_KEYSTORE_PASSWORD,
+      # TELDRA_KEY_ALIAS). É o mesmo que se testa e o que se publica (16/12, decisão do Bruno).
+      - name: Compilar o APK (chave própria)
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/teldra-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TELDRA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$TELDRA_KS" || { echo "Faltam os Secrets da chave de assinatura"; exit 1; }
+          echo "$TELDRA_KS" | base64 -d > "$KEYSTORE_FILE"
+          ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
+          rm -f "$KEYSTORE_FILE"
+          cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" Teldra-Android.apk
+
+      # libVLC finds these classes by name from native code: if R8 strips or renames one,
+      # the app dies when it opens an .avi/.rmvb, and nothing else in the build notices.
+      - name: Check that R8 kept the libVLC classes
+        run: |
+          mkdir -p "$RUNNER_TEMP/dex"
+          unzip -qo Teldra-Android.apk 'classes*.dex' -d "$RUNNER_TEMP/dex"
+          missing=0
+          for c in Dialog Media VLCObject MediaPlayer 'MediaPlayer$Title' 'MediaPlayer$Chapter' \
+            'MediaPlayer$TrackDescription' 'MediaPlayer$Equalizer' MediaDiscoverer 'MediaDiscoverer$Description' \
+            RendererDiscoverer 'RendererDiscoverer$Description' RendererItem \
+            'interfaces/IMedia$Track' 'interfaces/IMedia$Slave' 'interfaces/IMedia$Stats'; do
+            grep -aqF "Lorg/videolan/libvlc/$c;" "$RUNNER_TEMP"/dex/*.dex || { echo "::error::Missing from the APK: org/videolan/libvlc/$c"; missing=1; }
+          done
+          exit $missing
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Teldra-Android
+          path: Teldra-Android.apk
+          if-no-files-found: error
+
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Testes
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest :shared:desktopTest --continue 2>&1 | tee /tmp/saida.txt || {
+            grep -E '^e: |FAILED|AssertionError|Exception|Test.kt:[0-9]+' /tmp/saida.txt | head -45 | while read -r l; do echo "::error::$l"; done; exit 1; }
+      - name: Esquema da base de dados
+        run: |
+          h=$(grep -o '"identityHash": "[^"]*"' shared/schemas/*/20.json); echo "ESQUEMA $h"
+
