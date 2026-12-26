@@ -31,3 +31,7 @@ jobs:
           set -o pipefail
           ./gradlew :shared:desktopTest --tests "*StuckRebuildBarTest*" --continue 2>&1 | tee /tmp/saida.txt || {
             grep -E '^e: |FAILED|AssertionError|Exception|Test.kt:[0-9]+' /tmp/saida.txt | head -45 | while read -r l; do echo "::error::$l"; done; exit 1; }
+      - name: Failure messages
+        if: failure()
+        run: |
+          grep -rhoE '<failure message="[^"]*"' --include='TEST-*.xml' . | sort -u | head -20 | while read -r l; do echo "::error::$l"; done
