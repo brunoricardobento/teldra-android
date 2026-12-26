@@ -6,7 +6,7 @@ name: Verificar ramo
 
 on:
   push:
-    branches: [teste-conjunto]
+    branches: [dlna-phase-1]
 
 concurrency:
   group: verificar-${{ github.ref }}
@@ -71,7 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="apk-conjunto-${{ github.run_number }}"
+          TAG="apk-dlna-${{ github.run_number }}"
           MSG="$(git log -1 --format=%s ${{ github.sha }})"
           gh release create "$TAG" Teldra-Android.apk --draft --target "${{ github.sha }}" \
             --title "Teldra Android — compilação ${{ github.run_number }}" \
