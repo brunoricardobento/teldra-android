@@ -56,7 +56,7 @@ class FragmentedMp4(
             "esds", u32(0), u8(3, 25), u16(2), u8(0, 4, 17, 0x40, 0x15, 0, 0, 0), u32(bitrate.toLong(), bitrate.toLong()),
             u8(5, 2), u16(config), u8(6, 1, 2),
         )
-        val mp4a = box("mp4a", u32(0), u16(0, 1), u32(0, 0), u16(2, 2, 16, 0, 0), u32(rate * 65536L), esds)
+        val mp4a = box("mp4a", u32(0), u16(0, 1), u32(0, 0), u16(2, 16, 0, 0), u32(rate * 65536L), esds)
         return join(
             box("ftyp", "iso5".toByteArray(), u32(512), "iso5iso6avc1mp41".toByteArray()),
             box(
