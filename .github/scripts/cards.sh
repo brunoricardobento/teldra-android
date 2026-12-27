@@ -21,15 +21,11 @@ tap() {
   set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2))
   say "  play button at: ${B:-not found}"; sleep 6; adb shell cmd statusbar collapse
 }
-say "== 1. Screen off for 60 s, Play key"
-paused; adb shell input keyevent SLEEP; sleep 60; frozen before; state before; adb shell input keyevent MEDIA_PLAY; sleep 6; frozen after; state after
-adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2
-say "== 2. Frozen by hand, Play key"
-paused; adb shell am freeze --sticky "$P" 2>&1 | head -2; sleep 2; frozen before; adb shell input keyevent MEDIA_PLAY; sleep 6; frozen after; state after
-say "== 3. Not frozen, Play on the card"
-paused; frozen before; tap; frozen after; state after
-say "== 4. Frozen by hand, Play on the card"
-paused; adb shell am freeze --sticky "$P" 2>&1 | head -2; sleep 2; frozen before; tap; frozen after; state after
+wake() { adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 3; }
+say "== Paused, screen off for 5 minutes, then Play on the card (nothing forced)"
+paused; adb shell input keyevent SLEEP; sleep 295; frozen "5 min"; state "5 min"; wake; cards "5 min"; tap; frozen after; state after
+say "== Paused, screen on for 100 s, then Play on the card"
+paused; sleep 95; frozen "100 s"; tap; frozen after; state after
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20
 split -l 12 /tmp/cards.txt /tmp/cards.part.
