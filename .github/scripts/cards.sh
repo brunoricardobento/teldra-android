@@ -11,21 +11,11 @@ cards() {
 START=$(date +%s)
 adb shell pm grant "$P" android.permission.POST_NOTIFICATIONS
 adb logcat -c
-say "== A. A film from the TV was saved as if it were music; another video opens and closes"
-rig seed 2; rig open 5; cards "video open"; rig close 8; cards "video closed"
-adb shell am force-stop "$P"; sleep 2; rig none 3
-say "== B. Video paused, then swiped away"
-rig open 5; adb shell input keyevent HOME; sleep 2; adb shell input keyevent MEDIA_PAUSE; sleep 5; cards "paused"
-adb shell cmd notification allow_listener "$P/com.drdisagree.teledrive.rig.CardRigListener"; sleep 3
-adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 4; cards "swiped"
-adb shell cmd notification disallow_listener "$P/com.drdisagree.teledrive.rig.CardRigListener"
-adb shell am force-stop "$P"; sleep 2; rig none 3
-say "== C. Paused, app left alone, then Play from outside"
-rig open 5; adb shell input keyevent HOME; sleep 2; adb shell input keyevent MEDIA_PAUSE; sleep 90; cards "paused 90 s"
-adb shell input keyevent MEDIA_PLAY; sleep 5; cards "play"
-adb shell am force-stop "$P"; sleep 2; rig none 3
-say "== D. Paused, then the video closes"
-rig open 5; adb shell input keyevent MEDIA_PAUSE; sleep 3; cards "paused"; rig close 6; cards "closed"
+say "== Paused for 5 minutes with the app idle, then Play from outside"
+rig open 5; adb shell input keyevent HOME; sleep 2; adb shell input keyevent MEDIA_PAUSE; sleep 5
+adb shell input keyevent SLEEP; sleep 290; cards "paused 5 min"
+say "  process: $(adb shell dumpsys activity processes | tr -d '\r' | grep -E "isFrozen|$P" | grep -iE 'frozen|Proc #' | head -4 | tr '\n' ' ')"
+adb shell input keyevent MEDIA_PLAY; sleep 6; cards "play"
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20
 split -l 12 /tmp/cards.txt /tmp/cards.part.
