@@ -28,3 +28,7 @@
 -keepclasseswithmembers class com.drdisagree.teledrive.data.remote.telegram.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Looked up by name to convert the sound of a film for the Chromecast.
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+-dontwarn androidx.media3.decoder.ffmpeg.**

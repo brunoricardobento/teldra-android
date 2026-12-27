@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.core.music
 
 import android.content.Context
+import com.drdisagree.teledrive.core.cast.CastFilm
 import com.drdisagree.teledrive.core.dlna.DlnaCast
 import com.drdisagree.teledrive.core.dlna.DlnaState
 import com.google.android.gms.cast.MediaMetadata
@@ -50,7 +51,8 @@ object CastRemote {
         return CastNowPlaying(
             client.mediaInfo?.metadata?.getString(MediaMetadata.KEY_TITLE).orEmpty(),
             client.playerState == MediaStatus.PLAYER_STATE_PLAYING || client.playerState == MediaStatus.PLAYER_STATE_BUFFERING,
-            client.approximateStreamPosition, client.streamDuration.coerceAtLeast(0),
+            CastFilm.positionMs(client) ?: client.approximateStreamPosition,
+            (CastFilm.on(client)?.totalMs?.takeIf { it > 0 } ?: client.streamDuration).coerceAtLeast(0),
         )
     }
 
@@ -72,7 +74,9 @@ object CastRemote {
         when {
             t != null -> t.player.seek(to)
             v != null -> v.seekTo(to)
-            else -> session()?.remoteMediaClient?.seek(MediaSeekOptions.Builder().setPosition(to).build())
+            else -> session()?.remoteMediaClient?.let {
+                if (!CastFilm.seek(it, to)) it.seek(MediaSeekOptions.Builder().setPosition(to).build())
+            }
         }
     }
 

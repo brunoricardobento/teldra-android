@@ -95,6 +95,8 @@ fun VlcVideoPlayer(
     openCastPicker: Boolean = false,
     /** Transmitir logo para este aparelho (nome), a partir de [startAtMs], com a faixa de áudio [audioIndex]. */
     castTo: String? = null,
+    /** The reason for the handoff was the picture, not the sound. */
+    convertsPicture: Boolean = false,
     startAtMs: Long = 0L,
     audioIndex: Int = -1,
     /** Mostra/esconde a barra de cima do ecrã (título) junto com os botões do VLC. */
@@ -500,7 +502,7 @@ fun VlcVideoPlayer(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(musicString(R.string.video_casting_to, t.displayName ?: t.name), color = Color.White)
-                Text(musicString(R.string.video_vlc_cast_hint), color = Color.White.copy(alpha = 0.7f), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                Text(musicString(if (convertsPicture) R.string.video_vlc_cast_picture else R.string.video_vlc_cast_hint), color = Color.White.copy(alpha = 0.7f), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 androidx.compose.material3.TextButton(onClick = { castTarget = null; com.drdisagree.teledrive.core.music.CastHandoff.released(com.drdisagree.teledrive.core.music.CastMode.VLC) }) {
                     Text(musicString(R.string.video_stop_casting))
                 }

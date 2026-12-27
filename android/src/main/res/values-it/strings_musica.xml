@@ -88,7 +88,9 @@
     <string name="video_cast_unreachable">Cast: la TV non è riuscita a raggiungere il telefono. Verifica che siano sulla stessa Wi-Fi e che il router non isoli i dispositivi (rete ospiti / isolamento AP).</string>
     <string name="video_cast_need_permission">Cast: Teldra ha bisogno dell\'autorizzazione «Dispositivi nelle vicinanze / rete locale» perché la TV possa prendere il video. Consentila in Impostazioni → App → Teldra → Autorizzazioni.</string>
     <string name="video_vlc_cast">Trasmetti con VLC (converte)</string>
-    <string name="video_vlc_cast_hint">VLC converte sul telefono ciò che la TV non può riprodurre (es. Xvid in .avi). Il telefono può scaldarsi.</string>
+    <string name="video_vlc_cast_hint">VLC converte sul telefono ciò che la TV non può riprodurre. Il telefono può scaldarsi.</string>
+    <string name="video_vlc_cast_picture">La TV non riproduce questa immagine: VLC converte immagine e audio sul telefono, che può scaldarsi.</string>
+    <string name="video_cast_sound">La TV non riproduce questo audio: il telefono converte solo l’audio, l’immagine va così com’è.</string>
     <string name="video_vlc_searching">Ricerca di dispositivi in rete…</string>
     <string name="cast_keepalive_channel">Trasmissione alla TV</string>
     <string name="cast_keepalive_title">Trasmissione a %1$s</string>

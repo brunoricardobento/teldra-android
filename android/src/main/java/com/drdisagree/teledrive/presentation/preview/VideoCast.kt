@@ -49,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.cast.Cast
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -119,8 +120,15 @@ class VideoCastState {
         if (tv != null) tvPlayer?.changeVolume(if (up) 2 else -2)
         else com.drdisagree.teledrive.core.music.CastRemote.changeVolume(up)
     }
+    /** The sound track chosen on the cast screen (null: the one heard on the phone). */
+    var audio by mutableStateOf<Int?>(null)
+    /** The phone is converting the sound, and only the sound. */
+    var convertingSound by mutableStateOf(false)
+    /** The picture is H.264, so converting the sound is enough. */
+    var h264 = false
+    var pickAudio: (Int) -> Unit = {}
     fun seekTo(ms: Long) {
-        if (tv != null) tvPlayer?.seek(ms) else client?.seek(MediaSeekOptions.Builder().setPosition(ms).build())
+        if (tv != null) tvPlayer?.seek(ms) else if (!com.drdisagree.teledrive.core.cast.CastFilm.seek(client, ms)) client?.seek(MediaSeekOptions.Builder().setPosition(ms).build())
         positionMs = ms
     }
     fun stop(context: android.content.Context) {
@@ -142,7 +150,7 @@ internal fun tvShowingFile(server: CastStreamServer, fileId: String, name: Strin
     if (!session.isConnected && !session.isConnecting && !session.isSuspended) return false
     val client = session.remoteMediaClient ?: return false
     val url = server.urlFor(fileId, name) ?: return false
-    client.mediaInfo?.contentId == url && client.playerState != MediaStatus.PLAYER_STATE_IDLE
+    (client.mediaInfo?.contentId == url || com.drdisagree.teledrive.core.cast.CastFilm.on(client)?.fileId == fileId) && client.playerState != MediaStatus.PLAYER_STATE_IDLE
 }.getOrDefault(false)
 
 /**
@@ -165,8 +173,8 @@ fun rememberVideoCast(
     localPosition: (() -> Long)? = null,
     onLocalPause: (() -> Unit)? = null,
     onLocalResume: ((Long) -> Unit)? = null,
-    /** The Chromecast cannot play this .mkv as it is: (device, position) to cast it through VLC. */
-    onNeedsVlc: ((String, Long) -> Unit)? = null,
+    /** The Chromecast cannot play this .mkv as it is: (device, position, sound track) to cast it through VLC. */
+    onNeedsVlc: ((String, Long, Int) -> Unit)? = null,
 ): VideoCastState {
     val context = LocalContext.current
     val state = remember(fileId) { VideoCastState() }
@@ -185,16 +193,6 @@ fun rememberVideoCast(
     val res = com.drdisagree.teledrive.presentation.music.musicResources()
     val needsVlc by rememberUpdatedState(onNeedsVlc)
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    /** The TV refused a video that looked fine: VLC converts it. */
-    val fallBack = {
-        val convert = needsVlc
-        if (!state.fellBack && convert != null) {
-            state.fellBack = true
-            state.loaded = false
-            CastLog.i(context, "a TV recusou o ficheiro original; vai pelo VLC")
-            convert(state.deviceName, state.startMs)
-        }
-    }
     /** Where to load from, when it is not the position of the phone's player. */
     var reloadAt by remember(fileId) { mutableStateOf<Long?>(null) }
 
@@ -253,6 +251,7 @@ fun rememberVideoCast(
                         localPlayer?.let { p -> p.pause(); p.seekTo(state.positionMs) }
                     }
                 }
+                com.drdisagree.teledrive.core.cast.CastFilm.clear()
                 state.session = null
                 if (state.tv == null) state.loaded = false
             }
@@ -287,6 +286,32 @@ fun rememberVideoCast(
     val subsVersion = subsVersions[fileId] ?: 0
     var loadedSubsVersion by remember(fileId) { mutableStateOf(subsVersion) }
     var reloadTick by remember(fileId) { mutableStateOf(0) }
+    var forceSound by remember(fileId) { mutableStateOf(false) }
+    val reloadFrom = { ms: Long ->
+        reloadAt = ms
+        state.loaded = false
+        reloadTick++
+    }
+    /** The TV refused a video that looked fine: first only the sound is converted, then everything. */
+    val fallBack = {
+        val convert = needsVlc
+        if (!state.convertingSound && state.h264 && !forceSound) {
+            CastLog.i(context, "a TV recusou o ficheiro original; converto só o som")
+            forceSound = true
+            reloadFrom(state.startMs)
+        } else if (!state.fellBack && convert != null) {
+            state.fellBack = true
+            state.loaded = false
+            CastLog.i(context, "a TV recusou o vídeo; vai pelo VLC")
+            convert(state.deviceName, state.startMs, state.audio ?: 0)
+        }
+    }
+    state.pickAudio = { index ->
+        if (index != (state.audio ?: 0)) {
+            state.audio = index
+            reloadFrom(state.positionMs)
+        }
+    }
     LaunchedEffect(subsVersion) {
         if (subsVersion == loadedSubsVersion || !state.loaded) return@LaunchedEffect
         delay(800)
@@ -412,23 +437,48 @@ fun rememberVideoCast(
             state.loaded = true
             return@LaunchedEffect
         }
+        val onTvNow = com.drdisagree.teledrive.core.cast.CastFilm.on(already)
+        if (reloadAt == null && already != null && onTvNow != null && onTvNow.fileId == fileId && already.playerState != MediaStatus.PLAYER_STATE_IDLE) {
+            pause?.invoke() ?: localPlayer?.pause()
+            state.audio = onTvNow.audio
+            state.h264 = true
+            state.convertingSound = true
+            state.loaded = true
+            return@LaunchedEffect
+        }
         val mkv = isMkv(name)
         val convert = needsVlc
-        if (mkv && convert != null) {
+        val at = reloadAt ?: tvAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L
+        val total = localPlayer?.duration?.takeIf { it > 0 } ?: 0L
+        var plan = CastPlan.DIRECT
+        var audio = 0
+        if (localPlayer != null) {
             // The phone's player knows the codecs a moment after opening the file.
             val tracks = kotlinx.coroutines.withTimeoutOrNull(8_000) {
                 while (localPlayer?.currentTracks?.isEmpty != false) delay(200)
                 localPlayer?.currentTracks
             }
-            if (tracks != null && !tracks.mkvFitsCast(session.castDevice?.modelName.orEmpty())) {
-                CastLog.i(context, "mkv: a TV não lê estes codecs; vai pelo VLC")
-                val at = reloadAt ?: tvAt ?: localPlayer?.currentPosition ?: 0L
-                reloadAt = null
-                localPlayer?.pause()
-                convert(session.castDevice?.friendlyName.orEmpty(), at)
-                return@LaunchedEffect
+            if (tracks != null) {
+                val source = tracks.castSource(state.audio)
+                audio = source.audio
+                state.audio = audio
+                state.h264 = source.h264
+                plan = source.plan(name, session.castDevice?.modelName.orEmpty())
+                if (plan == CastPlan.DIRECT && forceSound && source.h264 && source.audioMime != null) plan = CastPlan.SOUND
+                CastLog.i(context, "$source, ${session.castDevice?.modelName.orEmpty()}: $plan")
             }
         }
+        localPlayer?.pause()
+        val firstStart = if (plan == CastPlan.SOUND) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { server.convertedStartUs(fileId, audio, at) } else null
+        if (plan == CastPlan.VLC || (plan == CastPlan.SOUND && firstStart == null)) {
+            if (convert != null) {
+                reloadAt = null
+                convert(session.castDevice?.friendlyName.orEmpty(), at, audio)
+                return@LaunchedEffect
+            }
+            plan = CastPlan.DIRECT
+        }
+        state.convertingSound = plan == CastPlan.SOUND
         server.announceAsMp4(fileId, mkv)
         // (id, nome do ficheiro, nome mostrado, língua); o recetor só mostra WebVTT (o .srt é convertido).
         val chosen = VideoSubtitleChoices.added(fileId).map { listOf(it.fileId, it.name, it.label, it.language) }
@@ -439,9 +489,10 @@ fun rememberVideoCast(
         // Cada legenda vai em 19 faixas, uma por altura (como no PC): mudar a posição
         // no menu é só trocar de faixa, sem recarregar o vídeo. id = legenda×100 + altura.
         val lines = com.drdisagree.teledrive.core.video.SubtitleStyle.CAST_LINES
-        val tracks = subs.take(MAX_CAST_SUBS).flatMapIndexed { i, (subId, label, lang) ->
+        // The converted stream starts where the last jump did: the subtitles move with it.
+        fun textTracks(shiftMs: Long) = subs.take(MAX_CAST_SUBS).flatMapIndexed { i, (subId, label, lang) ->
             lines.mapIndexedNotNull { li, line ->
-                val vtt = server.subtitleUrlFor(subId, delayMs, line) ?: return@mapIndexedNotNull null
+                val vtt = server.subtitleUrlFor(subId, delayMs + shiftMs, line) ?: return@mapIndexedNotNull null
                 MediaTrack.Builder(castTrackId(i, li), MediaTrack.TYPE_TEXT)
                     .setName(label)
                     .setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
@@ -453,33 +504,59 @@ fun rememberVideoCast(
         }
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply { putString(MediaMetadata.KEY_TITLE, title) }
         val mime = if (mkv) "video/mp4" else fileMime.takeIf { it.startsWith("video/") } ?: CastMime.of(name)
-        val info = MediaInfo.Builder(url)
-            .setContentUrl(url)
-            .setContentType(mime)
-            .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
-            .setMetadata(meta)
-            .setMediaTracks(tracks)
-            .setTextTrackStyle(VideoSubtitleChoices.style.value.toCast())
-            .build()
-        val request = MediaLoadRequestData.Builder()
-            .setMediaInfo(info)
-            .setAutoplay(true)
-            .setCurrentTime(reloadAt ?: tvAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
-            .apply {
-                if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(castTrackId(0,
-                    com.drdisagree.teledrive.core.video.SubtitleStyle.castLineIndex(VideoSubtitleChoices.style.value.line))))
+        fun loadRequest(address: String, type: String, texts: List<MediaTrack>, fromMs: Long, shown: LongArray?): MediaLoadRequestData {
+            val info = MediaInfo.Builder(address)
+                .setContentUrl(address)
+                .setContentType(type)
+                .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
+                .setMetadata(meta)
+                .setMediaTracks(texts)
+                .setTextTrackStyle(VideoSubtitleChoices.style.value.toCast())
+                .build()
+            return MediaLoadRequestData.Builder()
+                .setMediaInfo(info)
+                .setAutoplay(true)
+                .setCurrentTime(fromMs)
+                .apply { if (shown != null && shown.isNotEmpty()) setActiveTrackIds(shown) }
+                .build()
+        }
+        fun convertedFilm(startUs: Long) = server.convertedUrlFor(fileId, audio, startUs, total)?.let {
+            com.drdisagree.teledrive.core.cast.ConvertedFilm(fileId, audio, startUs, total, it)
+        }
+        val film = firstStart?.takeIf { plan == CastPlan.SOUND }?.let(::convertedFilm)
+        val tracks = textTracks(-(film?.offsetMs ?: 0L))
+        val firstText = if (tracks.isEmpty()) null else longArrayOf(castTrackId(0,
+            com.drdisagree.teledrive.core.video.SubtitleStyle.castLineIndex(VideoSubtitleChoices.style.value.line)))
+        val request = if (film != null) loadRequest(film.url, "video/mp4", tracks, 0L, firstText) else loadRequest(url, mime, tracks, at, firstText)
+        if (film != null) {
+            // A jump: the same film again, from another point. It does not need this screen.
+            var jump: (suspend (Long) -> Boolean)? = null
+            jump = { ms ->
+                val startUs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { server.convertedStartUs(fileId, audio, ms) }
+                val next = startUs?.let(::convertedFilm)
+                val remote = runCatching {
+                    com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession
+                }.getOrNull()?.takeIf { it.isConnected }?.remoteMediaClient
+                if (next == null || remote == null) false else {
+                    val shown = remote.mediaStatus?.activeTrackIds
+                    CastLog.i(context, "salto para ${ms / 1000} s (imagem desde ${next.startUs / 1_000_000} s)")
+                    com.drdisagree.teledrive.core.cast.CastFilm.started(next, ms, jump!!)
+                    remote.load(loadRequest(next.url, "video/mp4", textTracks(-next.offsetMs), 0L, shown))
+                    true
+                }
             }
-            .build()
+            com.drdisagree.teledrive.core.cast.CastFilm.started(film, at, checkNotNull(jump))
+        } else com.drdisagree.teledrive.core.cast.CastFilm.clear()
         val client = session.remoteMediaClient ?: run {
             CastLog.i(context, res.getString(R.string.video_cast_failed, "sem cliente de media"), toast = true)
             return@LaunchedEffect
         }
         val sentAt = System.currentTimeMillis()
-        state.startMs = request.currentTime
+        state.startMs = at
         state.fellBack = false
         state.accepted = false
         com.drdisagree.teledrive.core.music.CastRemote.stopping = false
-        CastLog.i(context, "load: $url (${mime}, ${tracks.size} legendas)")
+        CastLog.i(context, "load: ${request.mediaInfo?.contentId} (${request.mediaInfo?.contentType}, ${tracks.size} legendas)")
         // Nunca deixar a app cair por causa do Cast (ex.: mensagem acima de 512 KB).
         val pending = try { client.load(request) } catch (e: Exception) {
             CastLog.i(context, res.getString(R.string.video_cast_failed, e.message.orEmpty()), toast = true)
@@ -549,9 +626,9 @@ fun rememberVideoCast(
             state.client?.let { c ->
                 // Closing, the TV already answers 0: the last known point is the one that counts.
                 if (c.hasMediaSession() && c.playerState != MediaStatus.PLAYER_STATE_IDLE) {
-                    state.positionMs = c.approximateStreamPosition
-                    state.durationMs = c.streamDuration.coerceAtLeast(0)
-                }
+                    state.positionMs = com.drdisagree.teledrive.core.cast.CastFilm.positionMs(c) ?: c.approximateStreamPosition
+                    state.durationMs = (com.drdisagree.teledrive.core.cast.CastFilm.film?.takeIf { it.fileId == fileId && it.totalMs > 0 }?.totalMs ?: c.streamDuration).coerceAtLeast(0)
+                } else com.drdisagree.teledrive.core.cast.CastFilm.target?.let { state.positionMs = it }
                 if (state.accepted && !everPlayed && c.playerState == MediaStatus.PLAYER_STATE_IDLE && c.idleReason == MediaStatus.IDLE_REASON_ERROR) fallBack()
                 state.playing = c.playerState == MediaStatus.PLAYER_STATE_PLAYING ||
                     c.playerState == MediaStatus.PLAYER_STATE_BUFFERING
@@ -561,7 +638,7 @@ fun rememberVideoCast(
                 val now = System.currentTimeMillis()
                 if (c.playerState == MediaStatus.PLAYER_STATE_PLAYING) everPlayed = true
                 val stalled = stall.update(now, state.positionMs,
-                    waiting = c.playerState == MediaStatus.PLAYER_STATE_BUFFERING, playing = everPlayed)
+                    waiting = c.playerState == MediaStatus.PLAYER_STATE_BUFFERING && com.drdisagree.teledrive.core.cast.CastFilm.target == null, playing = everPlayed)
                 if (!guard.loading && stalled && !guard.coolingDown && !fileId.contains('~')) {
                     c.pause()
                     guard.loading = true
@@ -640,6 +717,10 @@ fun VideoCastOverlay(
                 musicString(R.string.video_casting_to, state.deviceName),
                 color = TeldraColors.text, textAlign = TextAlign.Center,
             )
+            if (state.convertingSound && state.tv == null) {
+                Spacer(Modifier.height(6.dp))
+                Text(musicString(R.string.video_cast_sound), color = TeldraColors.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+            }
             if (state.checkTv) {
                 Spacer(Modifier.height(10.dp))
                 Text(musicString(R.string.cast_dlna_check), color = TeldraColors.accentText, textAlign = TextAlign.Center)

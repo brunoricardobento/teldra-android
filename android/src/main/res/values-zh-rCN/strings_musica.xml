@@ -88,7 +88,9 @@
     <string name="video_cast_unreachable">投屏：电视无法连接到手机。请确认两者在同一个 Wi-Fi 上，并且路由器没有隔离设备（访客网络 / AP 隔离）。</string>
     <string name="video_cast_need_permission">投屏：Teldra 需要“附近的设备 / 本地网络”权限，电视才能获取视频。请在“设置 → 应用 → Teldra → 权限”中允许。</string>
     <string name="video_vlc_cast">使用 VLC 投屏（转码）</string>
-    <string name="video_vlc_cast_hint">VLC 会在手机上转码电视无法播放的内容（例如 .avi 中的 Xvid）。手机可能会发热。</string>
+    <string name="video_vlc_cast_hint">VLC 会在手机上转换电视无法播放的内容。手机可能会发热。</string>
+    <string name="video_vlc_cast_picture">电视无法播放此画面：VLC 会在手机上转换画面和声音，手机可能会发热。</string>
+    <string name="video_cast_sound">电视无法播放此音频：手机只转换声音，画面原样发送。</string>
     <string name="video_vlc_searching">正在搜索网络上的设备…</string>
     <string name="cast_keepalive_channel">正在投屏到电视</string>
     <string name="cast_keepalive_title">正在投屏到 %1$s</string>

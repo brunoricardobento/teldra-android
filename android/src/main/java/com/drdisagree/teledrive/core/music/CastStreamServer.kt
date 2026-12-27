@@ -98,6 +98,41 @@ class CastStreamServer(
         return "http://$host:${socket.localPort}/$token/${Uri.encode(fileId)}$ext"
     }
 
+    /** Where the picture can start at or before [atMs]; null when this film cannot be converted. Reads the file: off the main thread. */
+    fun convertedStartUs(fileId: String, audio: Int, atMs: Long): Long? = runCatching {
+        com.drdisagree.teledrive.core.cast.SoundConverter(dataSourceFactory, MusicDataSourceFactory.uriFor(fileId), audio).startUs(atMs)
+    }.onFailure { com.drdisagree.teledrive.presentation.preview.CastLog.i(context, "conversão do som impossível: ${it.message}") }.getOrNull()
+
+    /** The film from [startUs] on, with its picture and the sound of track [audio] converted to AAC. */
+    fun convertedUrlFor(fileId: String, audio: Int, startUs: Long, totalMs: Long): String? =
+        urlFor("$fileId$CONVERTED${audio}_${startUs}_$totalMs", "x.mp4")
+
+    private var converting: Socket? = null
+
+    /** Made while it is sent: no size and no ranges. The TV may ask twice; the last request wins. */
+    private fun serveConverted(client: Socket, out: OutputStream, method: String, fileId: String, audio: Int, startUs: Long, totalMs: Long) {
+        out.write(
+            ("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nAccept-Ranges: none\r\nCache-Control: no-cache\r\n" +
+                "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
+        )
+        out.flush()
+        if (method == "HEAD") return
+        synchronized(this) { converting.also { converting = client } }?.let { runCatching { it.close() } }
+        val log = com.drdisagree.teledrive.presentation.preview.CastLog
+        try {
+            log.i(context, "a converter só o som (faixa ${audio + 1}) desde ${startUs / 1_000_000} s")
+            com.drdisagree.teledrive.core.cast.SoundConverter(dataSourceFactory, MusicDataSourceFactory.uriFor(fileId), audio).write(startUs, totalMs, out)
+            out.flush()
+            log.i(context, "conversão do som chegou ao fim")
+        } catch (e: java.net.SocketException) {
+            // The TV closed the connection: it stopped, or jumped to another point.
+        } catch (e: Throwable) {
+            log.i(context, "conversão do som falhou: ${e.javaClass.simpleName} ${e.message.orEmpty()}")
+        } finally {
+            synchronized(this) { if (converting === client) converting = null }
+        }
+    }
+
     /** Legenda convertida para WebVTT (o único formato que o recetor do Google mostra). */
     fun subtitleUrlFor(fileId: String, delayMs: Long = 0L, line: Int = 88): String? = urlFor(vttId(fileId, delayMs, line), "x.vtt")
 
@@ -164,6 +199,10 @@ class CastStreamServer(
             // Tira a extensão que se juntou ao endereço (só serve para o recetor reconhecer o tipo).
             val dot = id.lastIndexOf('.')
             if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
+        }
+        CONVERTED_ID.matchEntire(asked)?.let { m ->
+            val (id, audio, startUs, totalMs) = m.destructured
+            return serveConverted(client, out, method, id, audio.toInt(), startUs.toLong(), totalMs.toLong())
         }
         if (asked.endsWith(SRT)) {
             val id = asked.removeSuffix(SRT)
@@ -338,6 +377,8 @@ class CastStreamServer(
         const val DLNA = "~tv"
         const val DELAY = "~d"
         const val LINE = "~l"
+        const val CONVERTED = "~c"
+        val CONVERTED_ID = Regex("(.+)~c(\\d+)_(\\d+)_(\\d+)")
 
         /** UTF-8 (com ou sem BOM) ou, se não for válido, Windows-1252 (legendas antigas). */
         fun decodeText(bytes: ByteArray): String =

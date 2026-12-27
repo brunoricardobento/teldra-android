@@ -155,6 +155,7 @@ dependencies {
     implementation("androidx.mediarouter:mediarouter:1.7.0")
     implementation(libs.libvlc)
     implementation(libs.androidx.media3.datasource)
+    implementation(libs.androidx.media3.inspector)
     if (providers.gradleProperty("withFfmpegDecoder").isPresent) {
         implementation(libs.androidx.media3.decoder.ffmpeg)
     }

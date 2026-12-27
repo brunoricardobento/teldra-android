@@ -326,10 +326,7 @@ fun MediaPlayer(
     val castState = rememberVideoCast(
         fileId, title, player, isActivePage,
         // An .mkv the Chromecast cannot play as it is goes through VLC, with the audio track heard now.
-        onNeedsVlc = { device, at ->
-            val audio = player?.currentTracks?.playerTracks(C.TRACK_TYPE_AUDIO, "").orEmpty().indexOfFirst { it.selected }
-            castThroughVlc(device, at, audio)
-        },
+        onNeedsVlc = { device, at, audio -> castThroughVlc(device, at, audio) },
     )
     LaunchedEffect(player, isActivePage, session.sleep) {
         val current = player ?: return@LaunchedEffect
@@ -654,6 +651,7 @@ fun MediaPlayer(
                 fileId = fileId, isActivePage = isActivePage, modifier = Modifier.matchParentSize(),
                 openCastPicker = vlcCastPicker && vlcHandoff == null,
                 castTo = vlcHandoff?.first, startAtMs = vlcHandoff?.second ?: 0L, audioIndex = vlcHandoff?.third ?: -1,
+                convertsPicture = vlcHandoff != null && !castState.h264,
                 onControlsVisibilityChanged = { notifyControls(it) },
                 session = session,
             )
@@ -833,18 +831,10 @@ fun MediaPlayer(
             }
             VideoCastOverlay(
                 castState, Modifier.matchParentSize(), fileId = fileId,
-                // A troca de faixa vai pelo VLC, que só conhece o Chromecast.
                 audioTracks = if (castState.tv != null) emptyList() else audioLabels,
-                // The receiver always plays the first track of the file.
-                currentAudio = 0, session = session,
+                currentAudio = castState.audio ?: 0, session = session,
                 playlist = playlist, docked = docked || inPipMode,
-                onAudio = { index ->
-                    val device = castState.deviceName
-                    val at = castState.positionMs
-                    // Not a stop: the phone must not start playing when the connection ends.
-                    castState.loaded = false
-                    castThroughVlc(device, at, index)
-                },
+                onAudio = { index -> castState.pickAudio(index) },
             )
         }
         if (docked && player != null && !useVlc) {

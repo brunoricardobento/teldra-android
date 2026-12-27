@@ -88,7 +88,9 @@
     <string name="video_cast_unreachable">Transmitir: a TV não conseguiu acessar o celular. Confirme que os dois estão na mesma rede Wi-Fi e que o roteador não isola os aparelhos (rede de convidados / isolamento AP).</string>
     <string name="video_cast_need_permission">Transmitir: o Teldra precisa da permissão «Dispositivos próximos / rede local» para a TV buscar o vídeo. Conceda em Configurações → Apps → Teldra → Permissões.</string>
     <string name="video_vlc_cast">Transmitir com o VLC (converte)</string>
-    <string name="video_vlc_cast_hint">O VLC converte no celular o que a TV não reproduz (por exemplo Xvid em .avi). O celular pode esquentar.</string>
+    <string name="video_vlc_cast_hint">O VLC converte no celular o que a TV não reproduz. O celular pode esquentar.</string>
+    <string name="video_vlc_cast_picture">A TV não reproduz esta imagem: o VLC converte a imagem e o som no celular, que pode esquentar.</string>
+    <string name="video_cast_sound">A TV não reproduz este som: o celular converte só o som, a imagem vai como está.</string>
     <string name="video_vlc_searching">Procurando aparelhos na rede…</string>
     <string name="cast_keepalive_channel">Transmitir para a TV</string>
     <string name="cast_keepalive_title">Transmitindo para %1$s</string>

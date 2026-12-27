@@ -88,7 +88,9 @@
     <string name="video_cast_unreachable">Трансляция: телевизор не может связаться с телефоном. Убедитесь, что оба в одной сети Wi-Fi и роутер не изолирует устройства (гостевая сеть / изоляция точки доступа).</string>
     <string name="video_cast_need_permission">Трансляция: Teldra нужно разрешение «Устройства поблизости / локальная сеть», чтобы телевизор мог получить видео. Разрешите его в Настройки → Приложения → Teldra → Разрешения.</string>
     <string name="video_vlc_cast">Транслировать через VLC (с конвертацией)</string>
-    <string name="video_vlc_cast_hint">VLC конвертирует на телефоне то, что телевизор не может воспроизвести (например, Xvid в .avi). Телефон может нагреваться.</string>
+    <string name="video_vlc_cast_hint">VLC конвертирует на телефоне то, что телевизор не может воспроизвести. Телефон может нагреваться.</string>
+    <string name="video_vlc_cast_picture">Телевизор не воспроизводит это изображение: VLC конвертирует изображение и звук на телефоне, он может нагреваться.</string>
+    <string name="video_cast_sound">Телевизор не воспроизводит этот звук: телефон конвертирует только звук, изображение идёт как есть.</string>
     <string name="video_vlc_searching">Поиск устройств в сети…</string>
     <string name="cast_keepalive_channel">Трансляция на телевизор</string>
     <string name="cast_keepalive_title">Трансляция на %1$s</string>

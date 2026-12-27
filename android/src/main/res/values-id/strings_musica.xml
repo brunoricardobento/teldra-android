@@ -88,7 +88,9 @@
     <string name="video_cast_unreachable">Cast: TV tidak dapat menjangkau ponsel. Pastikan keduanya di Wi-Fi yang sama dan router tidak mengisolasi perangkat (jaringan tamu / isolasi AP).</string>
     <string name="video_cast_need_permission">Cast: Teldra memerlukan izin «Perangkat di sekitar / jaringan lokal» agar TV dapat mengambil video. Izinkan di Setelan → Aplikasi → Teldra → Izin.</string>
     <string name="video_vlc_cast">Transmisikan dengan VLC (mengonversi)</string>
-    <string name="video_vlc_cast_hint">VLC mengonversi di ponsel apa yang tidak bisa diputar TV (mis. Xvid dalam .avi). Ponsel bisa menjadi hangat.</string>
+    <string name="video_vlc_cast_hint">VLC mengonversi di ponsel apa yang tidak bisa diputar TV. Ponsel bisa menjadi hangat.</string>
+    <string name="video_vlc_cast_picture">TV tidak bisa memutar gambar ini: VLC mengonversi gambar dan suara di ponsel, yang bisa menjadi hangat.</string>
+    <string name="video_cast_sound">TV tidak bisa memutar suara ini: ponsel hanya mengonversi suara, gambar dikirim apa adanya.</string>
     <string name="video_vlc_searching">Mencari perangkat di jaringan…</string>
     <string name="cast_keepalive_channel">Mentransmisikan ke TV</string>
     <string name="cast_keepalive_title">Mentransmisikan ke %1$s</string>

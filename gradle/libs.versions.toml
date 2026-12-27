@@ -2,7 +2,7 @@
 #noinspection UnusedVersionCatalogEntry
 appVersion = "3.16.0"
 #noinspection UnusedVersionCatalogEntry
-appVersionCode = "22"
+appVersionCode = "23"
 agp = "9.4.1"
 kotlin = "2.4.20"
 ksp = "2.3.11"
@@ -114,6 +114,7 @@ androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.re
 androidx-media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
 libvlc = { group = "org.videolan.android", name = "libvlc-all", version.ref = "libvlc" }
 androidx-media3-cast = { group = "androidx.media3", name = "media3-cast", version.ref = "media3" }
+androidx-media3-inspector = { group = "androidx.media3", name = "media3-inspector", version.ref = "media3" }
 androidx-media3-datasource = { group = "androidx.media3", name = "media3-datasource", version.ref = "media3" }
 androidx-media3-decoder-ffmpeg = { group = "androidx.media3", name = "media3-decoder-ffmpeg", version.ref = "media3" }
 
