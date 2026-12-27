@@ -199,7 +199,8 @@ private fun Controls(
                 if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, playLabel, wide, music::togglePlay,
                 Modifier.weight(1f), kind = TeldraButtonKind.PLAY, bold = true,
             )
-            CtrlButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, { music.stop(); onClose() }, Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
+            // On the TV, stopping is «Parar a transmissão», in the cast button.
+            if (!state.casting) CtrlButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, { music.stop(); onClose() }, Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
             CtrlButton(Icons.Filled.SkipNext, musicString(R.string.music_next), wide, { forward.tap(music::next) }, Modifier.weight(1f), interactionSource = forward.source)
         }
 

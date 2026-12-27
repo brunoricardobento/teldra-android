@@ -116,6 +116,9 @@ class VideoSessionService : MediaSessionService() {
             session
         }.getOrNull()
 
+        /** Takes the card of the open video away, with the app out of sight. */
+        fun closeCurrent() = close(current)
+
         /** O ecrã do vídeo fechou (ou passou a outro vídeo). */
         fun close(session: MediaSession?) {
             session ?: return

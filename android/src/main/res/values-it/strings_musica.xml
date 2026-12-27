@@ -91,6 +91,7 @@
     <string name="video_vlc_cast_hint">VLC converte sul telefono ciò che la TV non può riprodurre. Il telefono può scaldarsi.</string>
     <string name="video_vlc_cast_picture">La TV non riproduce questa immagine: VLC converte immagine e audio sul telefono, che può scaldarsi.</string>
     <string name="video_cast_sound">La TV non riproduce questo audio: il telefono converte solo l’audio, l’immagine va così com’è.</string>
+    <string name="video_cast_inside_wait">Il sottotitolo incluso nel video viene letto poco a poco: apparirà sulla TV tra un momento.</string>
     <string name="video_vlc_searching">Ricerca di dispositivi in rete…</string>
     <string name="cast_keepalive_channel">Trasmissione alla TV</string>
     <string name="cast_keepalive_title">Trasmissione a %1$s</string>

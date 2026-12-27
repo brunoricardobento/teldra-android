@@ -91,6 +91,7 @@
     <string name="video_vlc_cast_hint">O VLC converte no celular o que a TV não reproduz. O celular pode esquentar.</string>
     <string name="video_vlc_cast_picture">A TV não reproduz esta imagem: o VLC converte a imagem e o som no celular, que pode esquentar.</string>
     <string name="video_cast_sound">A TV não reproduz este som: o celular converte só o som, a imagem vai como está.</string>
+    <string name="video_cast_inside_wait">A legenda embutida é lida aos poucos: aparece na TV daqui a pouco.</string>
     <string name="video_vlc_searching">Procurando aparelhos na rede…</string>
     <string name="cast_keepalive_channel">Transmitir para a TV</string>
     <string name="cast_keepalive_title">Transmitindo para %1$s</string>

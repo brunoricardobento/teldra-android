@@ -91,6 +91,7 @@
     <string name="video_vlc_cast_hint">VLC конвертирует на телефоне то, что телевизор не может воспроизвести. Телефон может нагреваться.</string>
     <string name="video_vlc_cast_picture">Телевизор не воспроизводит это изображение: VLC конвертирует изображение и звук на телефоне, он может нагреваться.</string>
     <string name="video_cast_sound">Телевизор не воспроизводит этот звук: телефон конвертирует только звук, изображение идёт как есть.</string>
+    <string name="video_cast_inside_wait">Субтитры внутри видео читаются постепенно: скоро они появятся на телевизоре.</string>
     <string name="video_vlc_searching">Поиск устройств в сети…</string>
     <string name="cast_keepalive_channel">Трансляция на телевизор</string>
     <string name="cast_keepalive_title">Трансляция на %1$s</string>

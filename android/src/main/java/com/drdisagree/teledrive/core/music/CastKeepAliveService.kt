@@ -45,7 +45,11 @@ class CastKeepAliveService : Service() {
 
     /** Transmissão pelo Chromecast (Google): o serviço fecha sozinho quando a ligação acaba, mesmo com o ecrã do vídeo fechado. */
     private val sessionListener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
-        override fun onSessionEnded(session: com.google.android.gms.cast.framework.CastSession, error: Int) { if (!CastHandoff.reconnecting) stopSelf() }
+        override fun onSessionEnded(session: com.google.android.gms.cast.framework.CastSession, error: Int) {
+            if (CastHandoff.reconnecting) return
+            if (CastRemote.stopping || error == com.google.android.gms.cast.CastStatusCodes.SUCCESS) com.drdisagree.teledrive.core.cast.CastVideo.end()
+            stopSelf()
+        }
         override fun onSessionSuspended(session: com.google.android.gms.cast.framework.CastSession, reason: Int) {}
         override fun onSessionStarting(session: com.google.android.gms.cast.framework.CastSession) {}
         override fun onSessionStarted(session: com.google.android.gms.cast.framework.CastSession, sessionId: String) {}
@@ -66,7 +70,7 @@ class CastKeepAliveService : Service() {
     private var playing: Boolean? = null
     private val clock = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
-        override fun run() { refresh(); clock.postDelayed(this, 1_000) }
+        override fun run() { com.drdisagree.teledrive.core.cast.CastVideo.tick(); refresh(); clock.postDelayed(this, 1_000) }
     }
 
     override fun onCreate() {
@@ -75,8 +79,9 @@ class CastKeepAliveService : Service() {
             .createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.cast_keepalive_channel), NotificationManager.IMPORTANCE_LOW))
         media = MediaSession(this, "teldra-tv").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() = toggle()
-                override fun onPause() = toggle()
+                // The system also calls these by itself: they must not undo what is already so.
+                override fun onPlay() { if (CastRemote.now()?.playing == false) toggle() }
+                override fun onPause() { if (CastRemote.now()?.playing == true) toggle() }
                 override fun onSeekTo(pos: Long) = CastRemote.seekTo(pos)
                 override fun onRewind() = CastRemote.seekBy(-STEP_MS)
                 override fun onFastForward() = CastRemote.seekBy(STEP_MS)

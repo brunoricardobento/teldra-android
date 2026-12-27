@@ -243,7 +243,7 @@ fun VlcVideoPlayer(
         media.release()
         // A TV (Chromecast) já mostra este vídeo: o VLC do telemóvel não toca ao mesmo tempo.
         val onScreen = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
-        if (target != null || (wanted == null && onScreen && isActivePage && (playHereVlc || !tvShowingFile(server, fileId, name)))) player.play()
+        if (target != null || (wanted == null && onScreen && isActivePage && (playHereVlc || !tvShowingFile(server, fileId)))) player.play()
         player.setSpuDelay(VideoSubtitleChoices.delayMs(fileId) * 1000)
     }
     // Atraso das legendas (também no que vai para a TV pelo VLC).
@@ -267,6 +267,8 @@ fun VlcVideoPlayer(
     val pipController = koinInject<PipController>()
     val inPipMode by pipController.inPipMode.collectAsState()
     val pipOwner = remember { Any() }
+    val pipDock = LocalDockSession.current
+    val playlistNow by androidx.compose.runtime.rememberUpdatedState(LocalVideoPlaylist.current)
     var videoRatio by remember(fileId) { mutableStateOf<android.util.Rational?>(null) }
     val pauseHere = { if (castTarget == null) { guard.cancelLoading(); player.pause() } }
     DisposableEffect(isActivePage, castTarget, videoRatio, playing, guard.loading) {
@@ -277,6 +279,7 @@ fun VlcVideoPlayer(
                 PipVideo(
                     it, playing = playing || guard.loading, pause = pauseHere,
                     toggle = { if (player.isPlaying || guard.loading) pauseHere() else player.play() },
+                    close = { if (pipDock >= 0) VideoDock.close(pipDock) else playlistNow?.close?.invoke() },
                 )
             }
         )

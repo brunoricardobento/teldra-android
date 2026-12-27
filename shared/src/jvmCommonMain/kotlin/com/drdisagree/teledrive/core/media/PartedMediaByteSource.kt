@@ -141,7 +141,17 @@ class PartedMediaByteSource(
             telegramClient.requestFileRange(fileId, readPosition, 0)
         }
         withTimeout(BUFFER_TIMEOUT_MS.milliseconds) {
-            while (!covers(telegramClient.getFileInfo(fileId), readPosition, count)) {
+            var waits = 0
+            while (true) {
+                val now = telegramClient.getFileInfo(fileId)
+                if (covers(now, readPosition, count)) break
+                // Another reader of the same file closed (which stops the download) or took it elsewhere.
+                val elsewhere = readPosition < now.downloadOffset ||
+                    readPosition > now.downloadOffset + now.downloadedPrefixSize
+                if (waits > 0 && !now.hasLocalCopy && (!now.isDownloadingActive || (elsewhere && waits % RECLAIM_EVERY == 0))) {
+                    telegramClient.requestFileRange(fileId, readPosition, 0)
+                }
+                waits++
                 withTimeoutOrNull(RECHECK_INTERVAL_MS.milliseconds) {
                     telegramClient.fileUpdates(fileId).first { covers(it, readPosition, count) }
                 }
@@ -169,6 +179,7 @@ class PartedMediaByteSource(
     private companion object {
         const val BUFFER_TIMEOUT_MS = 30_000L
         const val RECHECK_INTERVAL_MS = 500L
+        const val RECLAIM_EVERY = 4
         const val PRELOAD_MARGIN = 8L * 1024 * 1024
     }
 }

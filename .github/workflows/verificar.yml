@@ -16,6 +16,8 @@ jobs:
   android:
     name: Android
     runs-on: ubuntu-latest
+    # An intermediate build: the result of each job is seen, but no e-mail goes out.
+    continue-on-error: ${{ contains(github.event.head_commit.message, '[wip]') }}
     permissions:
       contents: write          # para publicar o APK como release
     env:
@@ -68,6 +70,7 @@ jobs:
       # O APK público vai à mão para as releases vX.Y.Z do Teldra e deste repositório.
       # Fica só o rascunho mais recente.
       - name: Guardar o APK num rascunho de release
+        if: ${{ !contains(github.event.head_commit.message, '[wip]') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -80,6 +83,7 @@ jobs:
   testes:
     name: Testes
     runs-on: ubuntu-latest
+    continue-on-error: ${{ contains(github.event.head_commit.message, '[wip]') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -104,6 +108,7 @@ jobs:
     name: Conversor de som (emulador)
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    continue-on-error: ${{ contains(github.event.head_commit.message, '[wip]') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -125,7 +130,10 @@ jobs:
           # A short beep every 5 s: it shows whether picture and sound stay in step.
           B='aevalsrc=if(lt(mod(t\,5)\,0.2)\,0.6*sin(2*PI*880*t)\,0):s=48000'
           H='-c:v libx264 -preset veryfast -pix_fmt yuv420p -bf 3 -g 48'
-          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -t 40 -map 0:v -map 1:a -map 1:a $H -c:a:0 eac3 -ac:a:0 6 -c:a:1 aac -ac:a:1 2 $D/eac3.mkv
+          # The second sound track beeps 2 s later: that tells which of them was converted.
+          C='aevalsrc=if(lt(mod(t+3\,5)\,0.2)\,0.6*sin(2*PI*880*t)\,0):s=48000'
+          for i in 1 2 3 4 5 6 7; do printf '%d\n00:00:%02d,000 --> 00:00:%02d,500\nLinha %d, sim\n\n' $i $((i*5)) $((i*5+1)) $i; done > /tmp/t.srt
+          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -f lavfi -i "$C" -i /tmp/t.srt -t 40 -map 0:v -map 1:a -map 2:a -map 3:s -map 3:s $H -c:a:0 eac3 -ac:a:0 6 -c:a:1 aac -ac:a:1 2 -c:s:0 srt -c:s:1 ass $D/eac3.mkv
           ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -t 40 $H -c:a dca -strict -2 -ac 6 $D/dts.mkv
           ls -l $D
 
@@ -155,7 +163,8 @@ jobs:
           adb logcat -d | grep -E 'TELDRA|TeldraCast|AndroidRuntime' | tail -40
           PKG=$(adb shell pm list instrumentation | sed -n 's/.*target=\([^)]*\)).*/\1/p' | grep teldra | head -1 | tr -d '\r')
           grep -q '^OK' /tmp/res.txt || bad=1
-          for f in eac3-0 eac3-17 dts-9 aac-9; do
+          for f in eac3-0 eac3-17 dts-9 aac-9 num-9; do
+            case $f in aac-9|num-9) o=2;; *) o=0;; esac
             adb exec-out run-as "$PKG" cat files/$f.mp4 > $f.mp4
             s=$(adb exec-out run-as "$PKG" cat files/$f.mp4.start)
             st=$(ffprobe -v error -show_entries stream=codec_name,channels,start_time,duration -of csv=p=0 $f.mp4 | tr '\n' ' ')
@@ -164,7 +173,7 @@ jobs:
             z=$(ffprobe -v error -show_entries format=start_time -of csv=p=0 $f.mp4)
             # Where each beep is, in film time: it has to be a multiple of 5 s.
             bp=$(ffmpeg -hide_banner -i $f.mp4 -vn -af silencedetect=n=-35dB:d=1 -f null - 2>&1 | sed -n 's/.*silence_end: \([0-9.]*\).*/\1/p' | awk -v s="$s" -v z="$z" '{printf "%.3f ", $1 + z + s/1000000 - 0.2}')
-            for b in $(echo "$bp" | awk '{NF--; print}'); do awk -v b="$b" 'BEGIN{d=b-5*int(b/5+0.5); exit !(d>-0.03 && d<0.03)}' || bad=1; done
+            for b in $(echo "$bp" | awk '{NF--; print}'); do awk -v b="$b" -v o=$o 'BEGIN{b=b-o; d=b-5*int(b/5+0.5); exit !(d>-0.03 && d<0.03)}' || bad=1; done
             ms=$(adb logcat -d | grep -o "TELDRA $f.*" | head -1)
             echo "::notice::$ms $f inicio=$s [$st] bips: $bp avisos: $er"
           done

@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CastMkvTest {
-    private fun plan(video: String?, codecs: String?, audio: String?, model: String = "Chromecast", name: String = "a.mkv", index: Int = 0) =
-        castPlan(name, video, codecs, audio, index, model)
+    private fun plan(video: String?, codecs: String?, audio: String?, model: String = "Chromecast", name: String = "a.mkv", index: Int = 0, channels: Int = 2) =
+        castPlan(name, video, codecs, audio, index, model, channels)
 
     @Test
     fun `h264 with aac goes as it is`() {
@@ -19,6 +19,16 @@ class CastMkvTest {
         for (audio in listOf("audio/ac3", "audio/eac3", "audio/eac3-joc", "audio/vnd.dts", "audio/true-hd")) {
             assertEquals(audio, CastPlan.SOUND, plan("video/avc", "avc1.640028", audio))
         }
+    }
+
+    @Test
+    fun `sound with more than two channels is converted`() =
+        assertEquals(CastPlan.SOUND, plan("video/avc", null, "audio/mp4a-latm", channels = 6))
+
+    @Test
+    fun `tracks go in the order of the file`() {
+        assertEquals(listOf("1", "2", "10"), listOf("10", "2", "1").sortedWith(::compareFileOrder))
+        assertEquals(listOf("0:1", "0:2", "1:0"), listOf("1:0", "0:2", "0:1").sortedWith(::compareFileOrder))
     }
 
     @Test

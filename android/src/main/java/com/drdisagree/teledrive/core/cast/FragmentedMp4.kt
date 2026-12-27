@@ -77,7 +77,8 @@ class FragmentedMp4(
         ),
         box(
             "mdia",
-            box("mdhd", u32(0, 0, 0, scale.toLong(), 0), u16(0x55c4, 0)),
+            // Players take the length of the film from here: without it they show only what already arrived.
+            box("mdhd", u32(0, 0, 0, scale.toLong(), (durationMs * scale / 1000).coerceAtMost(0xffffffffL)), u16(0x55c4, 0)),
             box("hdlr", u32(0, 0), (if (isVideo) "vide" else "soun").toByteArray(), u32(0, 0, 0), u8(0)),
             box(
                 "minf",

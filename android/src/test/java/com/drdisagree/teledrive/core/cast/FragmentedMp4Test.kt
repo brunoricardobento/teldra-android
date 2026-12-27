@@ -25,7 +25,7 @@ class FragmentedMp4Test {
         out.write(mp4.flush())
         assertEquals(1816, out.size())
         val sha = MessageDigest.getInstance("SHA-256").digest(out.toByteArray()).joinToString("") { "%02x".format(it) }
-        assertEquals("25ed7b291756504ad51113360511bae7687464f8976b5627e0be84613ef899aa", sha)
+        assertEquals("0f4eb75e1e2ccc2ca5c3b93717737bfac5e895ba08cbcc1551e6201431d71be7", sha)
     }
 
     @Test

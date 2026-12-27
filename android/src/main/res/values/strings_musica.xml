@@ -91,6 +91,7 @@
     <string name="video_vlc_cast_hint">VLC converts on the phone what the TV cannot play. The phone may get warm.</string>
     <string name="video_vlc_cast_picture">The TV cannot play this picture: VLC converts picture and sound on the phone, which may get warm.</string>
     <string name="video_cast_sound">The TV cannot play this sound: the phone converts only the sound, the picture goes as it is.</string>
+    <string name="video_cast_inside_wait">The subtitle inside the film is read little by little: it appears on the TV in a moment.</string>
     <string name="video_vlc_searching">Looking for devices on the network…</string>
     <string name="cast_keepalive_channel">Casting to the TV</string>
     <string name="cast_keepalive_title">Casting to %1$s</string>

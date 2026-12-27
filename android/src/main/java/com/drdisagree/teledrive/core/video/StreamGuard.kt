@@ -142,6 +142,8 @@ const val STALL_GRACE_MS = 3_000L
  * o Chromecast e o VLC.
  */
 class StallDetector {
+    private companion object { const val MAX_TICK_MS = 2_500L }
+
     private var lastPos = -1L
     private var lastAt = 0L
     private var graceUntil = 0L
@@ -152,6 +154,8 @@ class StallDetector {
 
     /** [waiting] = o leitor quer tocar mas está à espera de dados. Devolve true para pausar. */
     fun update(now: Long, positionMs: Long, waiting: Boolean, playing: Boolean): Boolean {
+        // The app was asleep: that time was not spent waiting for data.
+        if (lastAt > 0 && now - lastAt > MAX_TICK_MS) { since = 0L; graceUntil = now + STALL_GRACE_MS }
         if (playing && !started) { started = true; graceUntil = now + STALL_GRACE_MS }
         // Salto: a posição mudou mais do que o tempo que passou (com margem).
         if (lastPos >= 0 && kotlin.math.abs(positionMs - lastPos) > (now - lastAt) + 2_000) graceUntil = now + STALL_GRACE_MS

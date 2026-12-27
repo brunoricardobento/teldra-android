@@ -139,7 +139,7 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
             }
             Spacer(Modifier.width(6.dp))
         }
-        TeldraButton(onClick = { runCatching { castContext.sessionManager.endCurrentSession(true) }; now = null }, kind = TeldraButtonKind.STOP) {
+        TeldraButton(onClick = { com.drdisagree.teledrive.core.music.CastRemote.endSession(); now = null }, kind = TeldraButtonKind.STOP) {
             Icon(Icons.Filled.Stop, contentDescription = musicString(R.string.video_stop_casting), modifier = Modifier.size(20.dp))
         }
     }

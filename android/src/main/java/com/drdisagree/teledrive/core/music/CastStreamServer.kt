@@ -99,18 +99,30 @@ class CastStreamServer(
     }
 
     /** Where the picture can start at or before [atMs]; null when this film cannot be converted. Reads the file: off the main thread. */
-    fun convertedStartUs(fileId: String, audio: Int, atMs: Long): Long? = runCatching {
-        com.drdisagree.teledrive.core.cast.SoundConverter(dataSourceFactory, MusicDataSourceFactory.uriFor(fileId), audio).startUs(atMs)
+    fun convertedStartUs(fileId: String, audio: Int, trackId: Int, atMs: Long): Long? = runCatching {
+        com.drdisagree.teledrive.core.cast.SoundConverter(dataSourceFactory, MusicDataSourceFactory.uriFor(fileId), audio, trackId).startUs(atMs)
     }.onFailure { com.drdisagree.teledrive.presentation.preview.CastLog.i(context, "conversão do som impossível: ${it.message}") }.getOrNull()
 
-    /** The film from [startUs] on, with its picture and the sound of track [audio] converted to AAC. */
-    fun convertedUrlFor(fileId: String, audio: Int, startUs: Long, totalMs: Long): String? =
-        urlFor("$fileId$CONVERTED${audio}_${startUs}_$totalMs", "x.mp4")
+    /** The film from [startUs] on, with its picture and the sound of track [audio] (number [trackId] in the file) converted to AAC. */
+    fun convertedUrlFor(fileId: String, audio: Int, trackId: Int, startUs: Long, totalMs: Long): String? =
+        urlFor("$fileId$CONVERTED${audio}x${trackId}_${startUs}_$totalMs", "x.mp4")
+
+    /** Whether [address] is this video, sent by this run of the app in any form. */
+    fun isUrlOf(address: String?, fileId: String): Boolean {
+        val name = address?.substringAfter("/$token/", "")?.takeIf { it.isNotEmpty() }?.let(Uri::decode) ?: return false
+        return name.startsWith(fileId) && name.substring(fileId.length).let { it.isEmpty() || it.startsWith(".") || it.startsWith(CONVERTED) }
+    }
+
+    /** A text track of the video on the TV, filled in later (see CastVideo). */
+    fun slotUrlFor(key: String): String? = urlFor(SLOT + key, "x.vtt")
+
+    fun insideTextOf(fileId: String, trackId: Int) =
+        com.drdisagree.teledrive.core.cast.InsideText(dataSourceFactory, MusicDataSourceFactory.uriFor(fileId), trackId)
 
     private var converting: Socket? = null
 
     /** Made while it is sent: no size and no ranges. The TV may ask twice; the last request wins. */
-    private fun serveConverted(client: Socket, out: OutputStream, method: String, fileId: String, audio: Int, startUs: Long, totalMs: Long) {
+    private fun serveConverted(client: Socket, out: OutputStream, method: String, fileId: String, audio: Int, trackId: Int, startUs: Long, totalMs: Long) {
         out.write(
             ("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nAccept-Ranges: none\r\nCache-Control: no-cache\r\n" +
                 "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
@@ -121,7 +133,7 @@ class CastStreamServer(
         val log = com.drdisagree.teledrive.presentation.preview.CastLog
         try {
             log.i(context, "a converter só o som (faixa ${audio + 1}) desde ${startUs / 1_000_000} s")
-            com.drdisagree.teledrive.core.cast.SoundConverter(dataSourceFactory, MusicDataSourceFactory.uriFor(fileId), audio).write(startUs, totalMs, out)
+            com.drdisagree.teledrive.core.cast.SoundConverter(dataSourceFactory, MusicDataSourceFactory.uriFor(fileId), audio, trackId).write(startUs, totalMs, out)
             out.flush()
             log.i(context, "conversão do som chegou ao fim")
         } catch (e: java.net.SocketException) {
@@ -133,10 +145,7 @@ class CastStreamServer(
         }
     }
 
-    /** Legenda convertida para WebVTT (o único formato que o recetor do Google mostra). */
-    fun subtitleUrlFor(fileId: String, delayMs: Long = 0L, line: Int = 88): String? = urlFor(vttId(fileId, delayMs, line), "x.vtt")
-
-    /** A mesma legenda em WebVTT, só dentro do telemóvel (leitor normal com atraso, VLC). */
+    /** Uma legenda convertida para WebVTT, só dentro do telemóvel (leitor normal com atraso, VLC). */
     fun localSubtitleUrlFor(fileId: String, delayMs: Long = 0L): String = localUrlFor(vttId(fileId, delayMs), "x.vtt")
 
     /** O que cada vídeo enviado a uma TV DLNA leva nos cabeçalhos: o tipo com o nome que ela conhece e a legenda. */
@@ -201,8 +210,12 @@ class CastStreamServer(
             if (dot > 0 && id.length - dot <= 6) id.substring(0, dot) else id
         }
         CONVERTED_ID.matchEntire(asked)?.let { m ->
-            val (id, audio, startUs, totalMs) = m.destructured
-            return serveConverted(client, out, method, id, audio.toInt(), startUs.toLong(), totalMs.toLong())
+            val (id, audio, trackId, startUs, totalMs) = m.destructured
+            return serveConverted(client, out, method, id, audio.toInt(), trackId.toInt(), startUs.toLong(), totalMs.toLong())
+        }
+        if (asked.startsWith(SLOT)) {
+            val text = com.drdisagree.teledrive.core.cast.CastVideo.slot(asked.removePrefix(SLOT)) ?: return status(out, "404 Not Found")
+            return sendText(out, method, text, "text/vtt")
         }
         if (asked.endsWith(SRT)) {
             val id = asked.removeSuffix(SRT)
@@ -317,15 +330,34 @@ class CastStreamServer(
     }
 
     private fun serveVtt(out: OutputStream, fileId: String, method: String, delayMs: Long = 0L, line: Int = 88, srt: Boolean = false) {
+        val text = runCatching { webVttOf(fileId) }.getOrNull() ?: return status(out, "404 Not Found")
+        val vtt = com.drdisagree.teledrive.core.video.shiftWebVtt(text, delayMs)
+        if (srt) sendText(out, method, com.drdisagree.teledrive.core.dlna.Dlna.vttToSrt(vtt), "text/srt")
+        else sendText(out, method, com.drdisagree.teledrive.core.video.placeWebVtt(vtt, line), "text/vtt")
+    }
+
+    /** A subtitle file as WebVTT, or null when it cannot be read. Off the main thread. */
+    fun webVttOf(fileId: String): String? {
         val local = com.drdisagree.teledrive.core.video.VideoSubtitleChoices.localUri(fileId)
         val bytes = if (local != null) {
-            // Legenda escolhida no telemóvel.
-            runCatching { context.contentResolver.openInputStream(local)?.use { it.readBytes() } }.getOrNull()
-                ?.takeIf { it.size <= 4 * 1024 * 1024 } ?: return status(out, "404 Not Found")
-        } else readSubtitle(out, fileId) ?: return
-        val vtt = com.drdisagree.teledrive.core.video.shiftWebVtt(toWebVtt(decodeText(bytes)), delayMs)
-        val body = (if (srt) com.drdisagree.teledrive.core.dlna.Dlna.vttToSrt(vtt) else com.drdisagree.teledrive.core.video.placeWebVtt(vtt, line)).toByteArray(Charsets.UTF_8)
-        val type = if (srt) "text/srt" else "text/vtt"
+            // Legenda escolhida no telemóvel (o tamanho vê-se antes de ler: pode ser um ficheiro qualquer).
+            context.contentResolver.openInputStream(local)?.use { input ->
+                val buf = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(chunk)
+                    if (n < 0) break
+                    buf.write(chunk, 0, n)
+                    if (buf.size() > MAX_SUBTITLE) return null
+                }
+                buf.toByteArray()
+            }
+        } else readSubtitle(fileId)
+        return bytes?.let { toWebVtt(decodeText(it)) }
+    }
+
+    private fun sendText(out: OutputStream, method: String, text: String, type: String) {
+        val body = text.toByteArray(Charsets.UTF_8)
         out.write(
             ("HTTP/1.1 200 OK\r\nContent-Type: $type; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
                 "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").toByteArray()
@@ -334,9 +366,9 @@ class CastStreamServer(
         out.flush()
     }
 
-    private fun readSubtitle(out: OutputStream, fileId: String): ByteArray? {
-        val file = info(fileId) ?: run { status(out, "404 Not Found"); return null }
-        if (file.size > 4L * 1024 * 1024) { status(out, "413 Payload Too Large"); return null }
+    private fun readSubtitle(fileId: String): ByteArray? {
+        val file = info(fileId) ?: return null
+        if (file.size > MAX_SUBTITLE) return null
         val source = dataSourceFactory.createDataSource()
         return try {
             source.open(DataSpec.Builder().setUri(MusicDataSourceFactory.uriFor(fileId)).build())
@@ -372,13 +404,15 @@ class CastStreamServer(
     }
 
     private companion object {
+        const val MAX_SUBTITLE = 4 * 1024 * 1024
         const val VTT = "~vtt"
         const val SRT = "~srt"
         const val DLNA = "~tv"
         const val DELAY = "~d"
         const val LINE = "~l"
         const val CONVERTED = "~c"
-        val CONVERTED_ID = Regex("(.+)~c(\\d+)_(\\d+)_(\\d+)")
+        val CONVERTED_ID = Regex("(.+)~c(\\d+)x(\\d+)_(\\d+)_(\\d+)")
+        const val SLOT = "slot~"
 
         /** UTF-8 (com ou sem BOM) ou, se não for válido, Windows-1252 (legendas antigas). */
         fun decodeText(bytes: ByteArray): String =

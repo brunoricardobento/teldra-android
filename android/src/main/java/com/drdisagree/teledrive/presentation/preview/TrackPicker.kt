@@ -28,9 +28,30 @@ import com.drdisagree.teledrive.resources.player_track_unsupported
 import org.jetbrains.compose.resources.stringResource
 import java.util.Locale
 
+/**
+ * The player lists the tracks by the decoder that plays them (Android's first, then FFmpeg's). The TV,
+ * VLC and the sound converter count them as they are in the file, so that order is the one to use.
+ */
+internal fun Tracks.inFileOrder(type: Int): List<Tracks.Group> =
+    groups.filter { it.type == type }.sortedWith { a, b -> compareFileOrder(a.mediaTrackGroup.id, b.mediaTrackGroup.id) }
+
+/** The ids are the place in the file ("3"), after the number of the source when there are several ("0:3"). */
+internal fun compareFileOrder(a: String, b: String): Int {
+    val x = a.split(':').map { it.toIntOrNull() ?: 0 }
+    val y = b.split(':').map { it.toIntOrNull() ?: 0 }
+    for (i in 0 until minOf(x.size, y.size)) if (x[i] != y[i]) return x[i].compareTo(y[i])
+    return x.size.compareTo(y.size)
+}
+
+/** The number the file gives to a track, or 0 when it has none. */
+internal fun Format.fileTrackId(): Int = id?.substringAfterLast(':')?.toIntOrNull() ?: 0
+
+/** What the file has: the player says "cues" for every subtitle, with the real kind beside it. */
+internal fun Format.fileMime(): String? = if (sampleMimeType == MimeTypes.APPLICATION_MEDIA3_CUES) codecs ?: sampleMimeType else sampleMimeType
+
 fun Tracks.playerTracks(type: Int, fallbackPrefix: String): List<PlayerTrack> {
     var position = 0
-    return groups.filter { it.type == type }.flatMap { group ->
+    return inFileOrder(type).flatMap { group ->
         (0 until group.length).map { index ->
             val format = group.getTrackFormat(index)
             position++
@@ -57,7 +78,7 @@ private fun trackLabel(format: Format, fallback: String): String {
         add(name ?: fallback)
         if (language != null && format.label != null) add(format.label!!)
         channelLabel(format.channelCount)?.let { add(it) }
-        codecLabel(format.sampleMimeType)?.let { add(it) }
+        codecLabel(format.fileMime())?.let { add(it) }
     }
     return parts.distinct().joinToString(" · ")
 }
@@ -69,7 +90,8 @@ private fun channelLabel(channels: Int): String? = when {
 }
 
 private fun codecLabel(mimeType: String?): String? = when (mimeType) {
-    null -> null
+    null, MimeTypes.APPLICATION_MEDIA3_CUES -> null
+    MimeTypes.APPLICATION_TX3G -> "TX3G"
     MimeTypes.AUDIO_AAC -> "AAC"
     MimeTypes.AUDIO_AC3 -> "AC3"
     MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC -> "EAC3"

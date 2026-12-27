@@ -132,6 +132,7 @@ object CastHandoff {
             CastLog.i(context, "TV: ${owner ?: "-"} → $mode ($step)")
             val previous = owner
             owner = mode
+            if (mode != CastMode.VIDEO) withContext(Dispatchers.Main) { com.drdisagree.teledrive.core.cast.CastVideo.end() }
             when (step) {
                 Step.NOTHING -> Unit
                 // A música solta o CastPlayer (o Media3 termina a ligação ao soltá-lo);

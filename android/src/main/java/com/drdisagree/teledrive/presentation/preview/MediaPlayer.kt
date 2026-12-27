@@ -166,24 +166,6 @@ fun MediaPlayer(
     LaunchedEffect(Unit) { VideoSubtitleChoices.loadStyle(context) }
     val subStyle by VideoSubtitleChoices.style.collectAsStateWithLifecycle()
     val subsVersion = subsVersions[fileId] ?: 0
-    // Legenda juntada ou atraso mudado: volta a montar o vídeo no mesmo ponto (espera um
-    // pouco, para vários toques no atraso contarem como um).
-    LaunchedEffect(player, subsVersion) {
-        val current = player ?: return@LaunchedEffect
-        if (subsVersion == builtSubsVersion) return@LaunchedEffect
-        delay(700)
-        val maker = sourceMaker.value ?: return@LaunchedEffect
-        val at = current.currentPosition
-        val wasPlaying = current.playWhenReady
-        current.setMediaSource(maker(), at)
-        current.trackSelectionParameters = current.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-            .build()
-        current.prepare()
-        current.playWhenReady = wasPlaying
-        builtSubsVersion = subsVersion
-    }
     val failedDecoders = remember(content) { mutableSetOf<String>() }
 
     LaunchedEffect(holder, isActivePage) {
@@ -242,7 +224,9 @@ fun MediaPlayer(
                 )
                 val meta = androidx.media3.common.MediaMetadata.Builder().setTitle(title).setDisplayTitle(title).build()
                 val item = MediaItem.Builder().setUri(uri).setSubtitleConfigurations(sidecars).setMediaMetadata(meta).build()
-                setMediaSource(DefaultMediaSourceFactory(routing).createMediaSource(item))
+                // The connection to the TV was lost with this film on it: it goes on from there.
+                val from = com.drdisagree.teledrive.core.cast.CastVideo.run { if (videoId == fileId) lastMs else 0L }
+                setMediaSource(DefaultMediaSourceFactory(routing).createMediaSource(item), from)
                 // Para voltar a montar o vídeo com outras legendas (juntadas à mão ou com atraso).
                 sourceMaker.value = {
                     val subs = sidecarSubtitles.find(fileId).toSubtitleConfigurations(
@@ -255,7 +239,7 @@ fun MediaPlayer(
             }
             prepare()
             // A TV já mostra este vídeo (leitor refeito a meio da transmissão): fica em pausa.
-            playWhenReady = playHereNow || !tvShowingFile(castServer, fileId, title)
+            playWhenReady = playHereNow || !tvShowingFile(castServer, fileId)
         }
     }
 
@@ -328,6 +312,25 @@ fun MediaPlayer(
         // An .mkv the Chromecast cannot play as it is goes through VLC, with the audio track heard now.
         onNeedsVlc = { device, at, audio -> castThroughVlc(device, at, audio) },
     )
+    // Legenda juntada ou atraso mudado: volta a montar o vídeo no mesmo ponto (espera um
+    // pouco, para vários toques no atraso contarem como um).
+    LaunchedEffect(player, subsVersion, castState.active) {
+        val current = player ?: return@LaunchedEffect
+        // On the TV this would download the film again, for nobody to see: it waits for the end of the casting.
+        if (subsVersion == builtSubsVersion || castState.active) return@LaunchedEffect
+        delay(700)
+        val maker = sourceMaker.value ?: return@LaunchedEffect
+        val at = current.currentPosition
+        val wasPlaying = current.playWhenReady
+        current.setMediaSource(maker(), at)
+        current.trackSelectionParameters = current.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .build()
+        current.prepare()
+        current.playWhenReady = wasPlaying
+        builtSubsVersion = subsVersion
+    }
     LaunchedEffect(player, isActivePage, session.sleep) {
         val current = player ?: return@LaunchedEffect
         val timer = session.sleep as? SleepTimer.At ?: return@LaunchedEffect
@@ -427,7 +430,8 @@ fun MediaPlayer(
             }
 
             override fun onTracksChanged(tracks: Tracks) {
-                knownTracks = tracks
+                // On the TV the phone's player is stopped and knows nothing: the list stays.
+                if (!tracks.isEmpty || !castState.active) knownTracks = tracks
                 if (tracks.containsType(C.TRACK_TYPE_VIDEO) &&
                     !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)
                 ) {
@@ -506,7 +510,10 @@ fun MediaPlayer(
         val ratio = videoRatio.takeIf { activePage && !audioOnly && !useVlc }
         pipController.offerVideo(
             pipOwner,
-            ratio?.let { PipVideo(it, playing = running || streamGuard.loading, pause = pauseHere) }
+            ratio?.let { PipVideo(it, playing = running || streamGuard.loading, pause = pauseHere, close = {
+                VideoSessionService.closeCurrent()
+                if (dockSession >= 0) VideoDock.close(dockSession) else playlistNow?.close?.invoke()
+            }) }
         )
         onDispose { }
     }
@@ -940,7 +947,8 @@ private fun VideoSize.toRational(): Rational? =
 private const val CONTROLLER_TIMEOUT_MS = 3_000L
 private const val SEEK_STEP_MS = 10_000L
 private const val MAX_BUFFER_BYTES = 32 * 1024 * 1024
-private const val STREAM_BUFFER_BYTES = 160L * 1024 * 1024
+/** Never more than a third of what the system lets the app use. */
+private val STREAM_BUFFER_BYTES = minOf(160L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 3)
 private const val LOCK_ALPHA = 0.7f
 private const val LIGHT_LUMINANCE = 0.5f
 

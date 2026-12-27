@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -58,7 +60,7 @@ class SubtitleTrackOption(val label: String, val selected: Boolean, val external
  * Tamanho, Posição, Atraso, Cor e Fundo, e «Repor tudo». O mesmo para o leitor
  * normal, o VLC e a transmissão para a TV (o aspeto muda logo também na TV).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SubtitleSheet(
     tracks: List<SubtitleTrackOption>,
@@ -87,14 +89,17 @@ fun SubtitleSheet(
     val notLoaded = inFolder.filter { s ->
         external.none { t -> t.label.contains(s.label, ignoreCase = true) || t.label.contains(s.name, ignoreCase = true) }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text,
+        // The video hides the system's bars, but the sheet shows them: their space counts all the same.
+        contentWindowInsets = { WindowInsets.navigationBarsIgnoringVisibility },
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = 600.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
         ) {
             Text(musicString(R.string.video_subs_title), style = MaterialTheme.typography.titleMedium)
 
@@ -249,12 +254,16 @@ private fun formatDelay(ms: Long): String {
 private const val STEP_MS = 500L
 
 /** Escolher a faixa de áudio (dobragens, comentário…), com o aspeto do Teldra. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AudioTrackSheet(tracks: List<String>, current: Int, hint: String? = null, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     val radio = RadioButtonDefaults.colors(selectedColor = TeldraColors.accent, unselectedColor = TeldraColors.muted)
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, containerColor = TeldraColors.bg2, contentColor = TeldraColors.text,
+        // The video hides the system's bars, but the sheet shows them: their space counts all the same.
+        contentWindowInsets = { WindowInsets.navigationBarsIgnoringVisibility },
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Text(musicString(R.string.video_audio_track), style = MaterialTheme.typography.titleMedium)
             if (hint != null) Text(hint, color = TeldraColors.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
             tracks.forEachIndexed { i, label -> Option(label, i == current, radio) { onPick(i) } }

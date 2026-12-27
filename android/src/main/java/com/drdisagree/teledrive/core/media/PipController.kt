@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * @param playing the video is running (or waiting for data), so leaving the app keeps it on screen.
  * @param pause stops the video when the window is closed.
+ * @param close closes the video for good when the window is closed; without it, the video only pauses.
  * @param toggle set by players without a media session (VLC): adds a play/pause button to the window.
  */
 class PipVideo(
@@ -30,6 +31,7 @@ class PipVideo(
     val playing: Boolean,
     val pause: () -> Unit,
     val toggle: (() -> Unit)? = null,
+    val close: (() -> Unit)? = null,
 )
 
 /**
@@ -108,7 +110,7 @@ class PipController(context: Context) {
     /** [dismissed]: the user closed the floating window instead of going back to the app. */
     fun onModeChanged(inPip: Boolean, dismissed: Boolean) {
         _inPipMode.value = inPip
-        if (!inPip && dismissed) video?.pause?.invoke()
+        if (!inPip && dismissed) video?.let { it.pause(); it.close?.invoke() }
     }
 
     /** The user is leaving the app: only a running video goes to the floating window. */

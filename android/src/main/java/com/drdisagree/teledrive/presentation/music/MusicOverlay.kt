@@ -112,6 +112,7 @@ fun MusicOverlay(content: @Composable () -> Unit) {
                         artwork = rememberArtwork(state.artworkData),
                         fileId = state.current?.id,
                         isPlaying = state.isPlaying,
+                        casting = state.casting,
                         progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
                         onOpen = { music.setExpanded(true) },
                         onPlayPause = music::togglePlay,
@@ -152,6 +153,8 @@ private fun MiniPlayer(
     artwork: Bitmap?,
     fileId: String?,
     isPlaying: Boolean,
+    /** On the TV there is no Stop: it would be the same as «Parar a transmissão». */
+    casting: Boolean,
     progress: Float,
     onOpen: () -> Unit,
     onPlayPause: () -> Unit,
@@ -160,9 +163,6 @@ private fun MiniPlayer(
     onStop: () -> Unit,
     onSeekBy: (Long) -> Unit = {},
 ) {
-    // Deitado há espaço: também o Stop (pedido do Bruno).
-    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val rewind = rememberHoldRepeat { onSeekBy(-HOLD_SEEK_MS) }
     val forward = rememberHoldRepeat { onSeekBy(HOLD_SEEK_MS) }
     var drag by remember { mutableFloatStateOf(0f) }
@@ -229,7 +229,7 @@ private fun MiniPlayer(
                                 tint = Color.White,
                             )
                         }
-                        if (landscape) {
+                        if (!casting) {
                             Spacer(Modifier.width(6.dp))
                             Box(
                                 contentAlignment = Alignment.Center,

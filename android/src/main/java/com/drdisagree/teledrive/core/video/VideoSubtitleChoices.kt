@@ -145,23 +145,13 @@ data class SubtitleStyle(
         val BACKGROUNDS = listOf(0xC7000000.toInt(), 0xFF000000.toInt(), 0x66000000, 0x00000000)
         /** O recetor do Chromecast desenha as legendas maiores (no PC: rem/2,75 × 0,8). */
         const val TV_FACTOR = 0.8f
-        /**
-         * Posições que vão para a TV como faixas WebVTT à parte (as mesmas do PC):
-         * mudar a posição a transmitir é só trocar de faixa, sem recarregar o vídeo.
-         */
-        val CAST_LINES = listOf(12, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58, 63, 68, 73, 78, 83, 88, 93, 94)
-
-        /** A posição de [CAST_LINES] mais perto de [line]. */
-        fun castLineIndex(line: Int): Int = CAST_LINES.indices.minBy { kotlin.math.abs(CAST_LINES[it] - line) }
     }
 }
 
 /**
  * Põe as deixas de uma legenda WebVTT na altura [line] (% do ecrã, como no PC).
- * 88 fica como está (o recetor põe-nas em baixo).
  */
 fun placeWebVtt(vtt: String, line: Int): String {
-    if (line == SubtitleStyle.DEFAULT_LINE) return vtt
     val settings = " line:$line%,end position:50% align:center"
     return vtt.lineSequence().joinToString("\n") { l ->
         if (!l.contains("-->")) l

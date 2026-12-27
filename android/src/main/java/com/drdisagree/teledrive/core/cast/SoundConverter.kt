@@ -24,7 +24,14 @@ import java.nio.ByteOrder
  * the same way the PC version does. Only the sound is work for the phone.
  */
 @UnstableApi
-class SoundConverter(private val source: DataSource.Factory, private val uri: Uri, private val audioIndex: Int) {
+class SoundConverter(
+    private val source: DataSource.Factory,
+    private val uri: Uri,
+    /** The sound track to send, counting from 0 in the order of the file. */
+    private val audioIndex: Int,
+    /** The number the file gives to that track; 0 when it has none. It is what counts: the order can differ. */
+    private val audioId: Int = 0,
+) {
 
     private class Input(val extractor: MediaExtractorCompat, val video: Int, val audio: Int)
 
@@ -32,9 +39,13 @@ class SoundConverter(private val source: DataSource.Factory, private val uri: Ur
         val extractor = MediaExtractorCompat(DefaultExtractorsFactory(), source)
         try {
             extractor.setDataSource(uri, 0)
-            val mimes = (0 until extractor.trackCount).map { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty() }
+            val formats = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+            val mimes = formats.map { it.getString(MediaFormat.KEY_MIME).orEmpty() }
             val video = mimes.indexOfFirst { it.startsWith("video/") }
-            val audio = mimes.withIndex().filter { it.value.startsWith("audio/") }.getOrNull(audioIndex)?.index ?: -1
+            val sounds = mimes.indices.filter { mimes[it].startsWith("audio/") }
+            val audio = sounds.firstOrNull { audioId > 0 && formats[it].trackId() == audioId }
+                // Some tracks are listed twice, once for older decoders.
+                ?: sounds.distinctBy { i -> formats[i].trackId().takeIf { it > 0 } ?: -i - 1 }.getOrNull(audioIndex) ?: -1
             if (video < 0 || mimes[video] != MimeTypes.VIDEO_H264 || audio < 0) throw IOException("faixas: ${mimes.joinToString()}")
             extractor.selectTrack(video)
             extractor.selectTrack(audio)

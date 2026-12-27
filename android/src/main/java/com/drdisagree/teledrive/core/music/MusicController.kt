@@ -76,6 +76,9 @@ class MusicController(
             if (store.tvTaken.value) {
                 store.tvTaken.value = false
                 scope.launch { delay(800); if (store.videoCastScreens.value == 0) connect() }
+            } else if (controller == null && store.sessionLive.value) {
+                // The music goes on on the phone: its controls have to be there.
+                scope.launch { delay(800); if (controller == null && store.videoCastScreens.value == 0) connect() }
             }
         }
         scope.launch { store.sleepTimer.collect { refresh() } }
@@ -289,7 +292,12 @@ class MusicController(
     }
 
     /** Pausa a música (abrir um vídeo: vídeo e música não tocam ao mesmo tempo, regra do Bruno). */
-    fun pause() = withController { c -> if (c.isPlaying || c.playWhenReady) c.pause() }
+    fun pause() {
+        // Connecting only to pause would take over the TV, and the pause would go to the film on it.
+        if (controller == null && !store.sessionLive.value) return
+        if (tvShowingVideo()) return
+        withController { c -> if (c.isPlaying || c.playWhenReady) c.pause() }
+    }
     fun togglePlay() = withController { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     fun next() = withController { it.seekToNext() }
     /** Como no Spotify: depois de 3 s recomeça a música; antes disso vai para a anterior. */
@@ -370,7 +378,12 @@ class MusicController(
             refresh()
             // Parado e sem músicas (Stop, deslizar o minileitor ou a notificação):
             // larga o serviço para ele poder fechar e a app sair da memória.
-            if (player.mediaItemCount == 0 && player.playbackState == Player.STATE_IDLE) release()
+            if (player.mediaItemCount == 0 && player.playbackState == Player.STATE_IDLE) scope.launch {
+                // Leaving the TV, the list is empty for a moment and then comes back on the phone.
+                delay(EMPTY_MS)
+                val now = controller
+                if (now != null && now.mediaItemCount == 0 && now.playbackState == Player.STATE_IDLE) release()
+            }
         }
     }
 
@@ -379,6 +392,7 @@ class MusicController(
         controller = null
         c.removeListener(listener)
         c.release()
+        _live.value = false
         _expanded.value = false
         _state.value = MusicUiState()
     }
@@ -403,7 +417,6 @@ class MusicController(
             return
         }
         if ((c.isPlaying || c.playWhenReady) && c.mediaItemCount > 0) _live.value = true
-        if (c.mediaItemCount == 0) _live.value = false
         val item = c.currentMediaItem
         val upcoming = upcomingIndices(c).map { MusicItems.trackOf(c.getMediaItemAt(it)) }
         val queued = store.queue.value.size.coerceAtMost(upcoming.size)
@@ -461,6 +474,8 @@ class MusicController(
         }, ContextCompat.getMainExecutor(context))
     }
 }
+
+private const val EMPTY_MS = 2_000L
 
 /** Para os ecrãs: texto «artista · álbum» de uma música. */
 fun MusicTrack.subtitle(): String = listOfNotNull(artist?.takeIf { it.isNotBlank() }, album?.takeIf { it.isNotBlank() })

@@ -866,7 +866,8 @@ private fun TransportRow(
 internal fun TeldraVideoBar(
     onTogglePlay: () -> Unit,
     onSeekBy: (Long) -> Unit,
-    onStop: () -> Unit,
+    /** Null while casting: stopping is «Parar a transmissão», in the cast button. */
+    onStop: (() -> Unit)?,
     playing: Boolean,
     ended: Boolean,
     waiting: Boolean,
@@ -954,7 +955,7 @@ internal fun TeldraVideoBar(
                     TeldraButtonText(playLabel, bold = true)
                 }
             }
-            VideoBarButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, onStop,
+            if (onStop != null) VideoBarButton(Icons.Filled.Stop, musicString(R.string.music_stop), wide, onStop,
                 Modifier.weight(1f), kind = TeldraButtonKind.STOP, bold = true)
             VideoBarButton(Icons.Filled.Forward10, stringResource(Res.string.preview_forward_10_seconds), wide && list == null, {
                 onInteraction()
