@@ -52,7 +52,21 @@ fun hasLocalNetworkAccess(context: Context): Boolean =
 
 /** Registo do Cast (logcat «TeldraCast») e, quando é um problema, um aviso no ecrã. */
 object CastLog {
+    private val lines = ArrayDeque<String>()
+
+    /** The last lines, without addresses, to paste in a report. */
+    fun copy(context: Context) {
+        val text = synchronized(lines) { lines.joinToString("\n") }
+        context.getSystemService(android.content.ClipboardManager::class.java)
+            ?.setPrimaryClip(android.content.ClipData.newPlainText("Teldra", text))
+    }
+
     fun i(context: Context, msg: String, toast: Boolean = false) {
+        synchronized(lines) {
+            val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+            lines.addLast("$time " + msg.replace(Regex("https?://\\S+"), "(url)"))
+            while (lines.size > 200) lines.removeFirst()
+        }
         Log.i("TeldraCast", msg)
         if (toast) ContextCompat.getMainExecutor(context).execute {
             Toast.makeText(context.applicationContext, msg, Toast.LENGTH_LONG).show()

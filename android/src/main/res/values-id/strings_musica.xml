@@ -137,6 +137,7 @@
     <string name="video_subs_reset_all">Atur ulang semua</string>
     <string name="video_subs_vlc_style">Di pemutar VLC, ukuran, warna, dan latar berlaku saat video dibuka lagi.</string>
     <string name="cast_change_device">Ganti perangkat</string>
+    <string name="cast_copy_log">Salin catatan transmisi</string>
     <string name="cast_pick_title">Transmisikan ke</string>
     <string name="cast_searching">Mencari perangkat di jaringan…</string>
     <string name="cast_system_picker">Tidak menemukan apa pun? Buka pemilih sistem</string>

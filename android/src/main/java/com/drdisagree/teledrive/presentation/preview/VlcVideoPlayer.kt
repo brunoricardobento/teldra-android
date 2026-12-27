@@ -125,11 +125,15 @@ fun VlcVideoPlayer(
                 "--freetype-outline-thickness=${if (st.outline) 4 else 0}",
                 // Transmitir com o VLC: converte só o que o Chromecast não lê (Xvid/DivX…), em qualidade média.
                 "--sout-chromecast-conversion-quality=1",
+                // Before converting the picture VLC asks whether it may; with nobody to answer, it gives up.
+                "--sout-chromecast-show-perf-warning=0",
             )
         )
     }
     val vlcCast = rememberVlcCast(libVlc, isActivePage)
     var castTarget by remember { mutableStateOf<org.videolan.libvlc.RendererItem?>(null) }
+    // The device VLC takes over from the Chromecast button; once found, it is a cast like any other.
+    var wanted by remember { mutableStateOf(castTo) }
     var showPicker by remember { mutableStateOf(openCastPicker) }
     var mediaName by remember { mutableStateOf<String?>(null) }
     val player = remember { MediaPlayer(libVlc) }
@@ -163,7 +167,9 @@ fun VlcVideoPlayer(
     DisposableEffect(player) {
         player.setEventListener { e ->
             when (e.type) {
-                MediaPlayer.Event.Playing -> { ended = false; everPlayed = true }
+                MediaPlayer.Event.EncounteredError ->
+                    if (castTarget != null) CastLog.i(context, context.getString(R.string.video_cast_failed, "VLC"), toast = true)
+                MediaPlayer.Event.Playing -> { if (castTarget != null && !everPlayed) CastLog.i(context, "VLC: a tocar na TV"); ended = false; everPlayed = true }
                 MediaPlayer.Event.Buffering ->
                     if (e.buffering < 100f) { if (vlcBufferingSince == 0L) vlcBufferingSince = System.currentTimeMillis() }
                     else vlcBufferingSince = 0L
@@ -215,7 +221,7 @@ fun VlcVideoPlayer(
         mediaName = name
         val target = castTarget
         // Um só dono da TV: a foto, o vídeo ou a música que lá estavam param por completo.
-        if (target != null) com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VLC, target.displayName ?: target.name)
+        if (target != null) com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VLC, com.drdisagree.teledrive.core.music.castFriendlyName(target.name))
         server.announceAsMp4(fileId, false)
         val at = player.time.takeIf { it > 0 } ?: startAtMs
         if (player.isPlaying || player.media != null) player.stop()
@@ -224,6 +230,7 @@ fun VlcVideoPlayer(
         CastLog.i(context, if (target != null) "VLC a transmitir para ${target.displayName}: $url" else "VLC no telemóvel")
         val media = Media(libVlc, Uri.parse(url))
         if (at > 0) media.addOption(":start-time=${at / 1000}")
+        if (audioIndex >= 0) media.addOption(":audio-track=$audioIndex")
         media.setHWDecoderEnabled(true, false)
         val subs = subtitles?.let { list -> VideoSubtitleChoices.added(fileId).map { it.fileId to it.name } + list }
             ?: sidecars.find(fileId).map { it.fileId to it.name }
@@ -233,7 +240,8 @@ fun VlcVideoPlayer(
         player.setMedia(media)
         media.release()
         // A TV (Chromecast) já mostra este vídeo: o VLC do telemóvel não toca ao mesmo tempo.
-        if (target != null || (isActivePage && (playHereVlc || !tvShowingFile(server, fileId, name)))) player.play()
+        val onScreen = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        if (target != null || (wanted == null && onScreen && isActivePage && (playHereVlc || !tvShowingFile(server, fileId, name)))) player.play()
         player.setSpuDelay(VideoSubtitleChoices.delayMs(fileId) * 1000)
     }
     // Atraso das legendas (também no que vai para a TV pelo VLC).
@@ -241,23 +249,16 @@ fun VlcVideoPlayer(
     LaunchedEffect(subsVersions[fileId]) { player.setSpuDelay(VideoSubtitleChoices.delayMs(fileId) * 1000) }
     var showSubs by remember { mutableStateOf(false) }
     var showAudio by remember { mutableStateOf(false) }
-    var audioApplied by remember { mutableStateOf(audioIndex < 0) }
     // Vindo do Chromecast para trocar a faixa de áudio: escolhe sozinho o mesmo aparelho.
-    LaunchedEffect(castTo, vlcCast.renderers.size) {
+    LaunchedEffect(wanted, vlcCast.renderers.size) {
+        val castTo = wanted
         if (castTo == null || castTarget != null) return@LaunchedEffect
-        vlcCast.renderers.firstOrNull { (it.displayName ?: it.name).equals(castTo, ignoreCase = true) }
-            ?.let { castTarget = it; showPicker = false; return@LaunchedEffect }
+        CastLog.i(context, "VLC procura «$castTo»; encontrados: ${vlcCast.renderers.joinToString { it.name }}")
+        vlcCast.renderers.firstOrNull { com.drdisagree.teledrive.core.music.isSameCastDevice(it.name, castTo) }
+            ?.let { castTarget = it; wanted = null; showPicker = false; return@LaunchedEffect }
         delay(8000)
         if (castTarget == null) showPicker = true
     }
-    // A faixa de áudio pedida, assim que o VLC conhece as faixas.
-    LaunchedEffect(audioApplied, playing) {
-        if (audioApplied || !playing) return@LaunchedEffect
-        val tracks = player.audioTracks.orEmpty().filter { it.id >= 0 }
-        tracks.getOrNull(audioIndex)?.let { player.setAudioTrack(it.id) }
-        audioApplied = true
-    }
-
     LaunchedEffect(isActivePage) { if (!isActivePage && castTarget == null) player.pause() }
 
     // The same floating window as the normal player, with its own pause button (VLC has no media session).
@@ -287,9 +288,19 @@ fun VlcVideoPlayer(
     // A transmitir pelo VLC: serviço em primeiro plano + locks, para o Android não matar a app com o ecrã bloqueado.
     DisposableEffect(castTarget) {
         val t = castTarget
+        val remote = if (t == null) null else object : com.drdisagree.teledrive.core.music.VlcRemote {
+            override fun now() = com.drdisagree.teledrive.core.music.CastNowPlaying(mediaName.orEmpty(), player.isPlaying, player.time.coerceAtLeast(0), player.length.coerceAtLeast(0))
+            override fun togglePlay() { if (player.isPlaying) player.pause() else player.play() }
+            override fun seekTo(ms: Long) { player.setTime(ms) }
+            override fun stop() { castTarget = null; com.drdisagree.teledrive.core.music.CastHandoff.released(com.drdisagree.teledrive.core.music.CastMode.VLC) }
+        }
+        com.drdisagree.teledrive.core.music.CastRemote.vlc = remote
         if (t != null) com.drdisagree.teledrive.core.music.CastKeepAliveService.start(context, t.displayName ?: t.name)
         if (t != null) com.drdisagree.teledrive.core.permissions.askBatteryOnceForCasting(context)
-        onDispose { if (t != null) com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context) }
+        onDispose {
+            if (com.drdisagree.teledrive.core.music.CastRemote.vlc === remote) com.drdisagree.teledrive.core.music.CastRemote.vlc = null
+            if (t != null) com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context)
+        }
     }
     if (isActivePage) VideoCastScreenEffect()
 
@@ -575,7 +586,7 @@ fun VlcVideoPlayer(
                         }
                     }
                     vlcCast.renderers.forEach { r ->
-                        androidx.compose.material3.TextButton(onClick = { castTarget = r; showPicker = false }, modifier = Modifier.fillMaxWidth()) {
+                        androidx.compose.material3.TextButton(onClick = { castTarget = r; wanted = null; showPicker = false }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Filled.Cast, contentDescription = null)
                             Text(r.displayName ?: r.name, modifier = Modifier.padding(start = 12.dp).weight(1f))
                         }

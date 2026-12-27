@@ -93,6 +93,18 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    /** Casting, the volume keys are for the TV. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val up = event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+        if (up || event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+            val service = com.drdisagree.teledrive.core.music.CastKeepAliveService
+            if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+                if (service.volumeKey(up)) return true
+            } else if (com.drdisagree.teledrive.core.music.CastRemote.hasVolume) return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         pipController.enterOnLeave(this)

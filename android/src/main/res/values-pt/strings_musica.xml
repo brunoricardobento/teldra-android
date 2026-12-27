@@ -137,6 +137,7 @@
     <string name="video_subs_reset_all">Repor tudo</string>
     <string name="video_subs_vlc_style">No leitor VLC, o tamanho, a cor e o fundo aplicam-se ao voltar a abrir o vídeo.</string>
     <string name="cast_change_device">Mudar de aparelho</string>
+    <string name="cast_copy_log">Copiar o registo da transmissão</string>
     <string name="cast_pick_title">Transmitir para</string>
     <string name="cast_searching">A procurar aparelhos na rede…</string>
     <string name="cast_system_picker">Não aparece? Abrir o seletor do sistema</string>

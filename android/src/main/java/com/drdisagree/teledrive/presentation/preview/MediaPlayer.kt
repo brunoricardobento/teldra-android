@@ -307,20 +307,6 @@ fun MediaPlayer(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    DisposableEffect(player, isActivePage, isAudioContent) {
-        if (player == null || !isActivePage || isAudioContent) return@DisposableEffect onDispose { }
-        val notification = VideoSessionService.open(
-            context, player,
-            VideoQueueControls(
-                hasPrevious = { playlistNow?.hasPrevious == true },
-                hasNext = { playlistNow?.hasNext == true },
-                previous = { playlistNow?.previous?.invoke() },
-                next = { playlistNow?.next?.invoke() },
-                close = { playlistNow?.close?.invoke() },
-            )
-        )
-        onDispose { VideoSessionService.close(notification) }
-    }
     // Vídeo com codec que o telemóvel não tem: abre logo no VLC interno.
     var useVlc by remember(content) { mutableStateOf(false) }
     // Vídeos que o Chromecast não descodifica (Xvid/DivX em .avi…): transmitir pelo VLC, que converte.
@@ -330,6 +316,7 @@ fun MediaPlayer(
     var vlcHandoff by remember(content) { mutableStateOf<Triple<String, Long, Int>?>(null) }
     val castThroughVlc = { device: String, at: Long, audio: Int ->
         runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
+        player?.pause()
         vlcHandoff = Triple(device, at, audio)
         vlcCastPicker = true
         useVlc = true
@@ -354,6 +341,21 @@ fun MediaPlayer(
     }
     // A transmitir: o leitor do Teldra passa a comandar a TV (sem o leitor local por cima).
     val castUi = castState.active
+    // The card of the phone's player. Casting there is another one, for the TV (CastKeepAliveService).
+    DisposableEffect(player, isActivePage, isAudioContent, castUi, useVlc) {
+        if (player == null || !isActivePage || isAudioContent || castUi || useVlc) return@DisposableEffect onDispose { }
+        val notification = VideoSessionService.open(
+            context, player,
+            VideoQueueControls(
+                hasPrevious = { playlistNow?.hasPrevious == true },
+                hasNext = { playlistNow?.hasNext == true },
+                previous = { playlistNow?.previous?.invoke() },
+                next = { playlistNow?.next?.invoke() },
+                close = { playlistNow?.close?.invoke() },
+            )
+        )
+        onDispose { VideoSessionService.close(notification) }
+    }
     LaunchedEffect(castUi, dockSession) { if (dockSession >= 0) VideoDock.setCasting(dockSession, castUi) }
     DisposableEffect(castUi, isActivePage) {
         if (isActivePage) CastScreen.videoCasting = castUi

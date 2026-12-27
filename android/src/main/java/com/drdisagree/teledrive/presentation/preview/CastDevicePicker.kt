@@ -208,6 +208,12 @@ fun CastDevicePicker(onDismiss: () -> Unit, videoOnly: Boolean = false, /** Tamb
                 )
             }
             Text(
+                musicString(R.string.cast_copy_log),
+                color = TeldraColors.muted,
+                fontSize = 13.sp,
+                modifier = Modifier.clickable { CastLog.copy(context); onDismiss() }.padding(vertical = 6.dp)
+            )
+            Text(
                 musicString(R.string.music_cancel),
                 color = TeldraColors.muted,
                 fontSize = 14.sp,

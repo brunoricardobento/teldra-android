@@ -109,17 +109,22 @@ class VideoCastState {
     private val tvPlayer get() = DlnaCast.now.value?.player
 
     fun togglePlay() { if (tv != null) tvPlayer?.togglePlay() else client?.togglePlayback() }
+    /** Where the video was sent from, and whether VLC already took over because the TV refused it. */
+    var startMs = 0L
+    var fellBack = false
+    /** The TV accepted the video: an error seen from here on is about this one. */
+    var accepted = false
     fun pause() { if (tv != null) { if (playing) tvPlayer?.togglePlay() } else client?.pause() }
     fun changeVolume(up: Boolean) {
         if (tv != null) tvPlayer?.changeVolume(if (up) 2 else -2)
-        else runCatching { session?.let { it.volume = (it.volume + if (up) 0.05 else -0.05).coerceIn(0.0, 1.0) } }
+        else com.drdisagree.teledrive.core.music.CastRemote.changeVolume(up)
     }
     fun seekTo(ms: Long) {
         if (tv != null) tvPlayer?.seek(ms) else client?.seek(MediaSeekOptions.Builder().setPosition(ms).build())
         positionMs = ms
     }
     fun stop(context: android.content.Context) {
-        if (tv != null) DlnaCast.stop(context) else runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
+        if (tv != null) DlnaCast.stop(context) else com.drdisagree.teledrive.core.music.CastRemote.endSession()
     }
     val client: RemoteMediaClient? get() = session?.remoteMediaClient
     /** A TV engasga (o Telegram não acompanha): pausa, lê ~60 s à frente e retoma. */
@@ -179,6 +184,17 @@ fun rememberVideoCast(
     val playHere = LocalPlayHere.current
     val res = com.drdisagree.teledrive.presentation.music.musicResources()
     val needsVlc by rememberUpdatedState(onNeedsVlc)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    /** The TV refused a video that looked fine: VLC converts it. */
+    val fallBack = {
+        val convert = needsVlc
+        if (!state.fellBack && convert != null) {
+            state.fellBack = true
+            state.loaded = false
+            CastLog.i(context, "a TV recusou o ficheiro original; vai pelo VLC")
+            convert(state.deviceName, state.startMs)
+        }
+    }
     /** Where to load from, when it is not the position of the phone's player. */
     var reloadAt by remember(fileId) { mutableStateOf<Long?>(null) }
 
@@ -211,6 +227,11 @@ fun rememberVideoCast(
             override fun onSessionResumeFailed(session: CastSession, error: Int) = stopped(handBack = false)
 
             fun stopped(handBack: Boolean) {
+                val asked = com.drdisagree.teledrive.core.music.CastRemote.stopping
+                com.drdisagree.teledrive.core.music.CastRemote.stopping = false
+                CastLog.i(context, "ligação à TV acabou (pedido: $asked, sem erro: $handBack, aos ${state.positionMs / 1000} s)")
+                // Stopped from the lock screen: ready at the same point, without playing by itself.
+                val onScreen = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
                 com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context)
                 // O Teldra está a trocar de modo na TV: não volta a tocar no telemóvel.
                 if (state.loaded && !com.drdisagree.teledrive.core.music.CastHandoff.reconnecting && com.drdisagree.teledrive.core.music.CastHandoff.owner.let { it == null || it == com.drdisagree.teledrive.core.music.CastMode.VIDEO }) {
@@ -220,8 +241,12 @@ fun rememberVideoCast(
                         // On the way to another device: it goes on there from the same point.
                         reloadAt = state.positionMs
                         localPlayer?.let { p -> p.pause(); p.seekTo(state.positionMs) }
-                    } else if (handBack) {
-                        resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
+                    } else if ((handBack || asked) && onScreen) {
+                        resume?.invoke(state.positionMs) ?: localPlayer?.let { p ->
+                            p.seekTo(state.positionMs)
+                            if (p.playbackState == Player.STATE_IDLE) p.prepare()
+                            p.play()
+                        }
                     } else {
                         // Fica pronto no ponto onde a TV ia, mas parado: quem quiser carrega no Play.
                         CastLog.i(context, "ligação à TV perdida; o telemóvel fica em pausa")
@@ -450,6 +475,10 @@ fun rememberVideoCast(
             return@LaunchedEffect
         }
         val sentAt = System.currentTimeMillis()
+        state.startMs = request.currentTime
+        state.fellBack = false
+        state.accepted = false
+        com.drdisagree.teledrive.core.music.CastRemote.stopping = false
         CastLog.i(context, "load: $url (${mime}, ${tracks.size} legendas)")
         // Nunca deixar a app cair por causa do Cast (ex.: mensagem acima de 512 KB).
         val pending = try { client.load(request) } catch (e: Exception) {
@@ -459,7 +488,10 @@ fun rememberVideoCast(
         pending.setResultCallback { r ->
             val st = r.status
             CastLog.i(context, "load terminou: ${st.statusCode} ${st.statusMessage.orEmpty()}")
-            if (!st.isSuccess) {
+            val replaced = st.statusCode == com.google.android.gms.cast.CastStatusCodes.REPLACED || st.statusCode == com.google.android.gms.cast.CastStatusCodes.CANCELED
+            if (!st.isSuccess && !replaced && convert != null) fallBack()
+            else if (st.isSuccess) state.accepted = true
+            else if (!st.isSuccess) {
                 CastLog.i(context, res.getString(R.string.video_cast_failed, "${st.statusCode} ${st.statusMessage.orEmpty()}".trim()), toast = true)
             }
         }
@@ -489,6 +521,24 @@ fun rememberVideoCast(
         if (wanted != active) c.setActiveMediaTracks(longArrayOf(wanted))
     }
 
+    // Why the TV gave up, for the casting log.
+    DisposableEffect(state.session) {
+        val client = state.client
+        val watch = object : RemoteMediaClient.Callback() {
+            private var last = ""
+            override fun onStatusUpdated() {
+                val c = client ?: return
+                val now = "TV: estado ${c.playerState}, motivo ${c.idleReason}"
+                if (now != last) { last = now; CastLog.i(context, now) }
+            }
+            override fun onMediaError(error: com.google.android.gms.cast.MediaError) {
+                CastLog.i(context, "TV: erro ${error.type.orEmpty()} ${error.detailedErrorCode ?: ""} ${error.reason.orEmpty()}")
+            }
+        }
+        client?.registerCallback(watch)
+        onDispose { client?.unregisterCallback(watch) }
+    }
+
     // Posição e estado vindos da TV.
     LaunchedEffect(state.casting) {
         var everPlayed = false
@@ -497,8 +547,12 @@ fun rememberVideoCast(
         val guard = state.guard
         while (state.casting) {
             state.client?.let { c ->
-                state.positionMs = c.approximateStreamPosition
-                state.durationMs = c.streamDuration.coerceAtLeast(0)
+                // Closing, the TV already answers 0: the last known point is the one that counts.
+                if (c.hasMediaSession() && c.playerState != MediaStatus.PLAYER_STATE_IDLE) {
+                    state.positionMs = c.approximateStreamPosition
+                    state.durationMs = c.streamDuration.coerceAtLeast(0)
+                }
+                if (state.accepted && !everPlayed && c.playerState == MediaStatus.PLAYER_STATE_IDLE && c.idleReason == MediaStatus.IDLE_REASON_ERROR) fallBack()
                 state.playing = c.playerState == MediaStatus.PLAYER_STATE_PLAYING ||
                     c.playerState == MediaStatus.PLAYER_STATE_BUFFERING
                 state.buffering = c.playerState == MediaStatus.PLAYER_STATE_BUFFERING

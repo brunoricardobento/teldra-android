@@ -75,7 +75,7 @@ fun TeldraCastButton(videoOnly: Boolean = false, dlna: Boolean = false, onMenuOp
         PickCastButton(videoOnly, dlna, onMenuOpenChanged)
         return
     }
-    ConnectedCastButton(connected.castDevice?.friendlyName.orEmpty(), videoOnly, dlna, onMenuOpenChanged) { castContext.sessionManager.endCurrentSession(true) }
+    ConnectedCastButton(connected.castDevice?.friendlyName.orEmpty(), videoOnly, dlna, onMenuOpenChanged) { com.drdisagree.teledrive.core.music.CastRemote.endSession() }
 }
 
 /** Seletor do Teldra: fecha sozinho quando a TV liga (o do sistema ficava no ecrã). */

@@ -137,6 +137,7 @@
     <string name="video_subs_reset_all">Сбросить всё</string>
     <string name="video_subs_vlc_style">В плеере VLC размер, цвет и фон применяются при повторном открытии видео.</string>
     <string name="cast_change_device">Сменить устройство</string>
+    <string name="cast_copy_log">Скопировать журнал трансляции</string>
     <string name="cast_pick_title">Транслировать на</string>
     <string name="cast_searching">Поиск устройств в сети…</string>
     <string name="cast_system_picker">Ничего не найдено? Откройте системный выбор</string>
