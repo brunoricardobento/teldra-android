@@ -264,7 +264,7 @@ private class SoundTrack(format: MediaFormat, private val startUs: Long) {
                 val buffer = codec.getOutputBuffer(i)!!
                 buffer.position(info.offset).limit(info.offset + info.size)
                 val data = ByteArray(info.size).also { buffer.get(it) }
-                var frame = Math.round(info.presentationTimeUs * rate / 1e6)
+                var frame = Math.round(info.presentationTimeUs * rate / 1e6) - ENCODER_DELAY
                 // The clock counts in microseconds: neighbours are exactly one frame apart.
                 if (lastFrame != Long.MIN_VALUE && frame < lastFrame + FRAME + 64) frame = lastFrame + FRAME
                 if (frame >= -rate / 5) { lastFrame = frame; done += frame to data }
@@ -301,7 +301,11 @@ private class SoundTrack(format: MediaFormat, private val startUs: Long) {
         runCatching { encoder?.release() }
     }
 
-    private companion object { const val FRAME = 1024 }
+    private companion object {
+        const val FRAME = 1024
+        /** Android's AAC encoder gives the sound back this many samples late (measured). */
+        const val ENCODER_DELAY = 2048
+    }
 }
 
 private typealias PcmSink = (pcm: ShortArray, frames: Int, channels: Int, rate: Int, timeUs: Long) -> Unit

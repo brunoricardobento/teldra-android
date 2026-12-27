@@ -161,7 +161,10 @@ jobs:
             st=$(ffprobe -v error -show_entries stream=codec_name,channels,start_time,duration -of csv=p=0 $f.mp4 | tr '\n' ' ')
             er=$(ffmpeg -v warning -i $f.mp4 -f null - 2>&1 | head -5 | tr '\n' ' ')
             # Where each beep is, in film time: it has to be a multiple of 5 s.
-            bp=$(ffmpeg -hide_banner -i $f.mp4 -vn -af silencedetect=n=-35dB:d=1 -f null - 2>&1 | sed -n 's/.*silence_end: \([0-9.]*\).*/\1/p' | awk -v s="$s" '{printf "%.3f ", $1 + s/1000000 - 0.2}')
-            echo "::notice::$f inicio=$s [$st] bips: $bp avisos: $er"
+            bp=$(ffmpeg -hide_banner -i $f.mp4 -vn -af silencedetect=n=-35dB:d=1 -f null - 2>&1 | sed -n 's/.*silence_end: \([0-9.]*\).*/\1/p' | awk -v s="$s" '{printf "%.3f ", $1 + s/1000000}')
+            # ffmpeg counts from the start of the stream, so the 0.2 s it starts late is already out.
+            for b in $(echo "$bp" | awk '{NF--; print}'); do awk -v b="$b" 'BEGIN{d=b-5*int(b/5+0.5); exit !(d>-0.03 && d<0.03)}' || bad=1; done
+            ms=$(adb logcat -d | grep -o "TELDRA $f.*" | head -1)
+            echo "::notice::$ms $f inicio=$s [$st] bips: $bp avisos: $er"
           done
           if [ -n "$bad" ]; then grep -vE '^$' /tmp/res.txt | head -40 | while read -r l; do echo "::error::$l"; done; exit 1; fi
