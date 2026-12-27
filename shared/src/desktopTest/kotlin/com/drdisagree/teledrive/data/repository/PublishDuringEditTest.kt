@@ -44,7 +44,7 @@ class PublishDuringEditTest {
                 createdAt = 1_000, modifiedAt = 1_000, changedAt = 1_000
             )
         )
-        folders.markPendingPublish()
+        folders.markPendingPublish(TEST_CHAT)
         telegram.onFetch = {
             telegram.onFetch = {}
             folders.rename("trips", "Holidays", 9_000)

@@ -21,6 +21,7 @@ internal class FakeTelegram : TelegramClient by unused() {
     var keyTexts: List<com.drdisagree.teledrive.core.telegram.RemoteKeyText> = emptyList()
     val editedCaptions = mutableMapOf<Long, String>()
     val uploads = mutableListOf<Pair<String, String>>()
+    val uploadChats = mutableListOf<Long>()
     val deletedMessages = mutableListOf<Long>()
     var failDownloads = false
     val changes = MutableSharedFlow<MessageChange>(extraBufferCapacity = 1_000)
@@ -115,6 +116,7 @@ internal class FakeTelegram : TelegramClient by unused() {
     ): Flow<TelegramUploadEvent> {
         val content = File(localPath).readText()
         uploads += fileName to content
+        uploadChats += chatId
         val messageId = nextMessageId++
         val uploaded = RemoteDocument(
             chatId = chatId,
