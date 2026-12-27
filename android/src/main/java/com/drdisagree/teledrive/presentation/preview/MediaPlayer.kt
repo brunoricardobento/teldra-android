@@ -321,17 +321,37 @@ fun MediaPlayer(
         )
         onDispose { VideoSessionService.close(notification) }
     }
+    // Vídeo com codec que o telemóvel não tem: abre logo no VLC interno.
+    var useVlc by remember(content) { mutableStateOf(false) }
+    // Vídeos que o Chromecast não descodifica (Xvid/DivX em .avi…): transmitir pelo VLC, que converte.
+    var vlcCastPicker by remember(content) { mutableStateOf(false) }
+    // Trocar a faixa de áudio na TV: o recetor do Google não troca faixas num ficheiro
+    // normal, por isso o Teldra passa a transmitir pelo VLC (para o mesmo aparelho).
+    var vlcHandoff by remember(content) { mutableStateOf<Triple<String, Long, Int>?>(null) }
+    val castThroughVlc = { device: String, at: Long, audio: Int ->
+        runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
+        vlcHandoff = Triple(device, at, audio)
+        vlcCastPicker = true
+        useVlc = true
+    }
+
+    // Chromecast: o vídeo (e as legendas ao lado dele) vai para a TV; o telemóvel fica de comando.
+    val castState = rememberVideoCast(
+        fileId, title, player, isActivePage,
+        // An .mkv the Chromecast cannot play as it is goes through VLC, with the audio track heard now.
+        onNeedsVlc = { device, at ->
+            val audio = player?.currentTracks?.playerTracks(C.TRACK_TYPE_AUDIO, "").orEmpty().indexOfFirst { it.selected }
+            castThroughVlc(device, at, audio)
+        },
+    )
     LaunchedEffect(player, isActivePage, session.sleep) {
         val current = player ?: return@LaunchedEffect
         val timer = session.sleep as? SleepTimer.At ?: return@LaunchedEffect
         if (!isActivePage) return@LaunchedEffect
         delay((timer.stopAtMs - System.currentTimeMillis()).coerceAtLeast(0))
-        current.pause()
+        if (castState.active) castState.pause() else current.pause()
         session.sleep = SleepTimer.Off
     }
-
-    // Chromecast: o vídeo (e as legendas ao lado dele) vai para a TV; o telemóvel fica de comando.
-    val castState = rememberVideoCast(fileId, title, player, isActivePage)
     // A transmitir: o leitor do Teldra passa a comandar a TV (sem o leitor local por cima).
     val castUi = castState.active
     LaunchedEffect(castUi, dockSession) { if (dockSession >= 0) VideoDock.setCasting(dockSession, castUi) }
@@ -375,13 +395,6 @@ fun MediaPlayer(
         mutableStateOf(player?.videoSize?.toRational())
     }
     var decoderFailed by remember(player) { mutableStateOf(false) }
-    // Vídeo com codec que o telemóvel não tem: abre logo no VLC interno.
-    var useVlc by remember(content) { mutableStateOf(false) }
-    // Vídeos que o Chromecast não descodifica (Xvid/DivX em .avi…): transmitir pelo VLC, que converte.
-    var vlcCastPicker by remember(content) { mutableStateOf(false) }
-    // Trocar a faixa de áudio na TV: o recetor do Google não troca faixas num ficheiro
-    // normal, por isso o Teldra passa a transmitir pelo VLC (para o mesmo aparelho).
-    var vlcHandoff by remember(content) { mutableStateOf<Triple<String, Long, Int>?>(null) }
     val castNeedsConversion = needsConversionForCast(title)
     if (!audioOnly && isActivePage && !useVlc) VideoCastScreenEffect()
     // Aviso no próprio leitor, 5 s (o toast era rápido demais para ler).
@@ -395,6 +408,7 @@ fun MediaPlayer(
         }
     }
     var playbackFailed by remember(player) { mutableStateOf(false) }
+    var knownTracks by remember(player) { mutableStateOf(player?.currentTracks ?: Tracks.EMPTY) }
 
     DisposableEffect(player) {
         if (player == null) return@DisposableEffect onDispose { }
@@ -414,6 +428,7 @@ fun MediaPlayer(
             }
 
             override fun onTracksChanged(tracks: Tracks) {
+                knownTracks = tracks
                 if (tracks.containsType(C.TRACK_TYPE_VIDEO) &&
                     !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)
                 ) {
@@ -811,24 +826,22 @@ fun MediaPlayer(
         }
         if (castUi && !useVlc) {
             val audioWord = musicString(R.string.video_audio_track)
-            val audioLabels = remember(player, castState.casting) {
-                player?.currentTracks?.playerTracks(C.TRACK_TYPE_AUDIO, audioWord).orEmpty().map { it.label }
-            }
-            val audioNow = remember(player, castState.casting) {
-                player?.currentTracks?.playerTracks(C.TRACK_TYPE_AUDIO, audioWord).orEmpty().indexOfFirst { it.selected }.coerceAtLeast(0)
+            val audioLabels = remember(knownTracks, audioWord) {
+                knownTracks.playerTracks(C.TRACK_TYPE_AUDIO, audioWord).map { it.label }
             }
             VideoCastOverlay(
                 castState, Modifier.matchParentSize(), fileId = fileId,
                 // A troca de faixa vai pelo VLC, que só conhece o Chromecast.
-                audioTracks = if (castState.tv != null) emptyList() else audioLabels, currentAudio = audioNow,
+                audioTracks = if (castState.tv != null) emptyList() else audioLabels,
+                // The receiver always plays the first track of the file.
+                currentAudio = 0, session = session,
                 playlist = playlist, docked = docked || inPipMode,
                 onAudio = { index ->
                     val device = castState.deviceName
                     val at = castState.positionMs
-                    runCatching { Cast.getSingletonInstance(context).endCurrentSession(true) }
-                    vlcHandoff = Triple(device, at, index)
-                    vlcCastPicker = true
-                    useVlc = true
+                    // Not a stop: the phone must not start playing when the connection ends.
+                    castState.loaded = false
+                    castThroughVlc(device, at, index)
                 },
             )
         }

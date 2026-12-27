@@ -43,7 +43,7 @@ fun TeldraCastButton(videoOnly: Boolean = false, dlna: Boolean = false, onMenuOp
     val tv by DlnaCast.selected.collectAsState()
     val device = tv
     if (dlna && device != null) {
-        ConnectedCastButton(device.name, onMenuOpenChanged) { DlnaCast.stop(context) }
+        ConnectedCastButton(device.name, videoOnly, dlna, onMenuOpenChanged) { DlnaCast.stop(context) }
         return
     }
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() }
@@ -75,7 +75,7 @@ fun TeldraCastButton(videoOnly: Boolean = false, dlna: Boolean = false, onMenuOp
         PickCastButton(videoOnly, dlna, onMenuOpenChanged)
         return
     }
-    ConnectedCastButton(connected.castDevice?.friendlyName.orEmpty(), onMenuOpenChanged) { castContext.sessionManager.endCurrentSession(true) }
+    ConnectedCastButton(connected.castDevice?.friendlyName.orEmpty(), videoOnly, dlna, onMenuOpenChanged) { castContext.sessionManager.endCurrentSession(true) }
 }
 
 /** Seletor do Teldra: fecha sozinho quando a TV liga (o do sistema ficava no ecrã). */
@@ -92,9 +92,11 @@ private fun PickCastButton(videoOnly: Boolean, dlna: Boolean, onMenuOpenChanged:
 }
 
 @Composable
-private fun ConnectedCastButton(device: String, onMenuOpenChanged: (Boolean) -> Unit, onStop: () -> Unit) {
+private fun ConnectedCastButton(device: String, videoOnly: Boolean, dlna: Boolean, onMenuOpenChanged: (Boolean) -> Unit, onStop: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    if (open) ReportMenuOpen(onMenuOpenChanged)
+    var picking by remember { mutableStateOf(false) }
+    if (open || picking) ReportMenuOpen(onMenuOpenChanged)
+    if (picking) CastDevicePicker(onDismiss = { picking = false }, videoOnly = videoOnly, dlna = dlna, current = device)
     Box {
         IconButton(onClick = { open = true }) {
             Icon(
@@ -109,6 +111,11 @@ private fun ConnectedCastButton(device: String, onMenuOpenChanged: (Boolean) -> 
                 leadingIcon = { Icon(Icons.Filled.CastConnected, contentDescription = null) },
                 enabled = false,
                 onClick = {},
+            )
+            DropdownMenuItem(
+                text = { Text(musicString(R.string.cast_change_device)) },
+                leadingIcon = { Icon(Icons.Filled.Cast, contentDescription = null) },
+                onClick = { open = false; picking = true },
             )
             DropdownMenuItem(
                 text = { Text(musicString(R.string.video_stop_casting)) },

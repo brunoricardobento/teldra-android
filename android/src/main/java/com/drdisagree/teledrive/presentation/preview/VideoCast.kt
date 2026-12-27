@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -40,6 +45,7 @@ import androidx.compose.ui.Alignment
 import com.drdisagree.teledrive.presentation.music.TeldraColors
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,7 +59,10 @@ import com.drdisagree.teledrive.core.dlna.DlnaItem
 import com.drdisagree.teledrive.core.dlna.DlnaState
 import com.drdisagree.teledrive.core.music.CastMime
 import com.drdisagree.teledrive.core.music.CastStreamServer
+import com.drdisagree.teledrive.core.music.SleepTimer
 import com.drdisagree.teledrive.core.video.SidecarSubtitles
+import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.player_unlock_controls
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.music.musicString
 import com.google.android.gms.cast.MediaInfo
@@ -100,6 +109,11 @@ class VideoCastState {
     private val tvPlayer get() = DlnaCast.now.value?.player
 
     fun togglePlay() { if (tv != null) tvPlayer?.togglePlay() else client?.togglePlayback() }
+    fun pause() { if (tv != null) { if (playing) tvPlayer?.togglePlay() } else client?.pause() }
+    fun changeVolume(up: Boolean) {
+        if (tv != null) tvPlayer?.changeVolume(if (up) 2 else -2)
+        else runCatching { session?.let { it.volume = (it.volume + if (up) 0.05 else -0.05).coerceIn(0.0, 1.0) } }
+    }
     fun seekTo(ms: Long) {
         if (tv != null) tvPlayer?.seek(ms) else client?.seek(MediaSeekOptions.Builder().setPosition(ms).build())
         positionMs = ms
@@ -146,6 +160,8 @@ fun rememberVideoCast(
     localPosition: (() -> Long)? = null,
     onLocalPause: (() -> Unit)? = null,
     onLocalResume: ((Long) -> Unit)? = null,
+    /** The Chromecast cannot play this .mkv as it is: (device, position) to cast it through VLC. */
+    onNeedsVlc: ((String, Long) -> Unit)? = null,
 ): VideoCastState {
     val context = LocalContext.current
     val state = remember(fileId) { VideoCastState() }
@@ -162,11 +178,17 @@ fun rememberVideoCast(
     // TV se se escolher um aparelho neste ecrã.
     val playHere = LocalPlayHere.current
     val res = com.drdisagree.teledrive.presentation.music.musicResources()
+    val needsVlc by rememberUpdatedState(onNeedsVlc)
+    /** Where to load from, when it is not the position of the phone's player. */
+    var reloadAt by remember(fileId) { mutableStateOf<Long?>(null) }
 
     DisposableEffect(cast, fileId) {
         if (cast == null) return@DisposableEffect onDispose { }
         val listener = object : SessionManagerListener<CastSession> {
-            override fun onSessionStarted(session: CastSession, sessionId: String) { if (active) state.session = session }
+            override fun onSessionStarted(session: CastSession, sessionId: String) {
+                CastScreen.changing = false
+                if (active) state.session = session
+            }
             override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
                 if (active && !playHere) state.session = session
                 // Voltou a ligar a meio do filme: o telemóvel continua acordado a servir o vídeo.
@@ -183,7 +205,7 @@ fun rememberVideoCast(
                 CastLog.i(context, "ligação à TV suspensa (motivo $reason); o vídeo continua na TV")
             }
             override fun onSessionStarting(session: CastSession) {}
-            override fun onSessionStartFailed(session: CastSession, error: Int) {}
+            override fun onSessionStartFailed(session: CastSession, error: Int) { CastScreen.changing = false; reloadAt = null }
             override fun onSessionEnding(session: CastSession) {}
             override fun onSessionResuming(session: CastSession, sessionId: String) {}
             override fun onSessionResumeFailed(session: CastSession, error: Int) = stopped(handBack = false)
@@ -192,7 +214,13 @@ fun rememberVideoCast(
                 com.drdisagree.teledrive.core.music.CastKeepAliveService.stop(context)
                 // O Teldra está a trocar de modo na TV: não volta a tocar no telemóvel.
                 if (state.loaded && !com.drdisagree.teledrive.core.music.CastHandoff.reconnecting && com.drdisagree.teledrive.core.music.CastHandoff.owner.let { it == null || it == com.drdisagree.teledrive.core.music.CastMode.VIDEO }) {
-                    if (handBack) {
+                    if (state.tv != null) {
+                        // A DLNA TV took over and already has the video.
+                    } else if (CastScreen.changing) {
+                        // On the way to another device: it goes on there from the same point.
+                        reloadAt = state.positionMs
+                        localPlayer?.let { p -> p.pause(); p.seekTo(state.positionMs) }
+                    } else if (handBack) {
                         resume?.invoke(state.positionMs) ?: localPlayer?.let { p -> p.seekTo(state.positionMs); p.play() }
                     } else {
                         // Fica pronto no ponto onde a TV ia, mas parado: quem quiser carrega no Play.
@@ -201,7 +229,7 @@ fun rememberVideoCast(
                     }
                 }
                 state.session = null
-                state.loaded = false
+                if (state.tv == null) state.loaded = false
             }
         }
         cast.addSessionManagerListener(listener)
@@ -233,7 +261,6 @@ fun rememberVideoCast(
     val subsVersions by VideoSubtitleChoices.versions.collectAsState()
     val subsVersion = subsVersions[fileId] ?: 0
     var loadedSubsVersion by remember(fileId) { mutableStateOf(subsVersion) }
-    var reloadAt by remember(fileId) { mutableStateOf<Long?>(null) }
     var reloadTick by remember(fileId) { mutableStateOf(0) }
     LaunchedEffect(subsVersion) {
         if (subsVersion == loadedSubsVersion || !state.loaded) return@LaunchedEffect
@@ -280,7 +307,7 @@ fun rememberVideoCast(
             return@LaunchedEffect
         }
         if (!isActivePage) return@LaunchedEffect
-        val from = reloadAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L
+        val from = reloadAt ?: state.positionMs.takeIf { state.active && state.loaded } ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L
         val again = reloadAt != null
         pause?.invoke() ?: localPlayer?.pause()
         state.tv = device; state.loaded = false; state.positionMs = from
@@ -302,6 +329,7 @@ fun rememberVideoCast(
         }
         CastLog.i(context, "TV DLNA ${device.name}: $name ($mime, legenda: ${srt != null})")
         reloadAt = null
+        CastScreen.changing = false
         state.loaded = true
         DlnaCast.load(context, fileId, DlnaItem(url, mime, title, srt), from, state.tvSub)
         com.drdisagree.teledrive.core.permissions.askBatteryOnceForCasting(context)
@@ -328,7 +356,9 @@ fun rememberVideoCast(
     // Aparelho escolhido: carrega o vídeo nele.
     LaunchedEffect(state.session, isActivePage, reloadTick) {
         val first = state.session ?: return@LaunchedEffect
-        if (!isActivePage || state.loaded) return@LaunchedEffect
+        if (!isActivePage || (state.loaded && state.tv == null)) return@LaunchedEffect
+        // Coming from a DLNA TV: go on from where it was.
+        val tvAt = state.positionMs.takeIf { state.tv != null && state.loaded }
         loadedSubsVersion = subsVersion
         DlnaCast.stop(context)  // uma TV de cada vez
         // Um só dono da TV: a foto, a música ou o VLC que lá estavam param por completo.
@@ -357,6 +387,24 @@ fun rememberVideoCast(
             state.loaded = true
             return@LaunchedEffect
         }
+        val mkv = isMkv(name)
+        val convert = needsVlc
+        if (mkv && convert != null) {
+            // The phone's player knows the codecs a moment after opening the file.
+            val tracks = kotlinx.coroutines.withTimeoutOrNull(8_000) {
+                while (localPlayer?.currentTracks?.isEmpty != false) delay(200)
+                localPlayer?.currentTracks
+            }
+            if (tracks != null && !tracks.mkvFitsCast(session.castDevice?.modelName.orEmpty())) {
+                CastLog.i(context, "mkv: a TV não lê estes codecs; vai pelo VLC")
+                val at = reloadAt ?: tvAt ?: localPlayer?.currentPosition ?: 0L
+                reloadAt = null
+                localPlayer?.pause()
+                convert(session.castDevice?.friendlyName.orEmpty(), at)
+                return@LaunchedEffect
+            }
+        }
+        server.announceAsMp4(fileId, mkv)
         // (id, nome do ficheiro, nome mostrado, língua); o recetor só mostra WebVTT (o .srt é convertido).
         val chosen = VideoSubtitleChoices.added(fileId).map { listOf(it.fileId, it.name, it.label, it.language) }
         val subs = (subtitles?.let { list -> chosen + list.map { (id, n) -> listOf(id, n, n, n.substringBeforeLast('.').substringAfterLast('.', "").takeIf { it.length in 2..3 }) } }
@@ -379,7 +427,7 @@ fun rememberVideoCast(
             }
         }
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply { putString(MediaMetadata.KEY_TITLE, title) }
-        val mime = fileMime.takeIf { it.startsWith("video/") } ?: CastMime.of(name)
+        val mime = if (mkv) "video/mp4" else fileMime.takeIf { it.startsWith("video/") } ?: CastMime.of(name)
         val info = MediaInfo.Builder(url)
             .setContentUrl(url)
             .setContentType(mime)
@@ -391,7 +439,7 @@ fun rememberVideoCast(
         val request = MediaLoadRequestData.Builder()
             .setMediaInfo(info)
             .setAutoplay(true)
-            .setCurrentTime(reloadAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
+            .setCurrentTime(reloadAt ?: tvAt ?: position?.invoke() ?: localPlayer?.currentPosition ?: 0L)
             .apply {
                 if (tracks.isNotEmpty()) setActiveTrackIds(longArrayOf(castTrackId(0,
                     com.drdisagree.teledrive.core.video.SubtitleStyle.castLineIndex(VideoSubtitleChoices.style.value.line))))
@@ -490,6 +538,7 @@ private suspend fun tvSubtitles(fileId: String, given: List<Pair<String, String>
 }
 
 /** Ecrã do vídeo enquanto está na TV: o telemóvel serve de comando. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VideoCastOverlay(
     state: VideoCastState,
@@ -503,11 +552,19 @@ fun VideoCastOverlay(
     playlist: VideoPlaylist? = null,
     /** Encolhido na janela do canto: só o ícone e a barra de progresso fina. */
     docked: Boolean = false,
+    /** For the sleep timer. */
+    session: PlayerSession? = null,
 ) {
     val context = LocalContext.current
     var scrub by remember { mutableStateOf<Float?>(null) }
     var showSubs by remember { mutableStateOf(false) }
     var showAudio by remember { mutableStateOf(false) }
+    var showSleep by remember { mutableStateOf(false) }
+    var locked by remember { mutableStateOf(false) }
+    DisposableEffect(locked, docked) {
+        CastScreen.locked = locked && !docked
+        onDispose { CastScreen.locked = false }
+    }
     // Pedido do Bruno: a transmitir fica o leitor do Teldra (sem ecrã por cima): no lugar
     // da imagem o ícone e «A transmitir para…», em baixo os botões do leitor a comandar a
     // TV (o Stop vermelho pára a transmissão) e as legendas no botão de cima.
@@ -534,15 +591,31 @@ fun VideoCastOverlay(
                 Text(musicString(R.string.cast_dlna_check), color = TeldraColors.accentText, textAlign = TextAlign.Center)
             }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-        ) {
-            if (state.tv != null) {
-                CastTopButton(Icons.AutoMirrored.Filled.VolumeDown, musicString(R.string.cast_dlna_volume_down)) { DlnaCast.now.value?.player?.changeVolume(-2) }
-                CastTopButton(Icons.AutoMirrored.Filled.VolumeUp, musicString(R.string.cast_dlna_volume_up)) { DlnaCast.now.value?.player?.changeVolume(2) }
+        if (locked) {
+            // Swallows every touch, so nothing changes on the TV until it is unlocked.
+            Box(
+                Modifier.matchParentSize().pointerInput(Unit) {
+                    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+                }
+            )
+            Box(Modifier.align(Alignment.CenterStart).padding(start = 24.dp)) {
+                CastTopButton(Icons.Filled.LockOpen, org.jetbrains.compose.resources.stringResource(Res.string.player_unlock_controls)) { locked = false }
             }
+            return@Box
+        }
+        // Below the title bar, like the buttons of the normal player: under it they could not be seen.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()
+                .padding(top = TOP_BAR_HEIGHT, start = 12.dp, end = 12.dp).fillMaxWidth(),
+        ) {
+            CastTopButton(Icons.AutoMirrored.Filled.VolumeDown, musicString(R.string.cast_dlna_volume_down)) { state.changeVolume(false) }
+            CastTopButton(Icons.AutoMirrored.Filled.VolumeUp, musicString(R.string.cast_dlna_volume_up)) { state.changeVolume(true) }
+            if (session != null) {
+                CastTopButton(Icons.Filled.Bedtime, musicString(R.string.music_sleep_timer), active = session.sleep != SleepTimer.Off) { showSleep = true }
+            }
+            CastTopButton(Icons.Filled.Lock, musicString(R.string.video_vlc_lock)) { locked = true }
             if (audioTracks.size > 1 && onAudio != null) {
                 CastTopButton(Icons.Filled.Audiotrack, musicString(R.string.video_audio_track)) { showAudio = true }
             }
@@ -575,6 +648,8 @@ fun VideoCastOverlay(
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
+
+    if (showSleep && session != null) SleepTimerSheet(session, endOfVideo = false) { showSleep = false }
 
     if (showAudio && onAudio != null) {
         AudioTrackSheet(audioTracks, currentAudio, hint = musicString(R.string.video_audio_via_vlc), onPick = { i ->
@@ -643,12 +718,12 @@ internal fun com.drdisagree.teledrive.core.video.SubtitleStyle.toCast(): com.goo
 
 /** Botão redondo da fila de cima (como os do leitor do Teldra). */
 @Composable
-private fun CastTopButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun CastTopButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = TeldraColors.bg2.copy(alpha = 0.85f),
-            contentColor = TeldraColors.text,
+            containerColor = if (active) TeldraColors.accentSoft else TeldraColors.bg2.copy(alpha = 0.85f),
+            contentColor = if (active) TeldraColors.accentText else TeldraColors.text,
         ),
         modifier = Modifier.border(1.dp, TeldraColors.border, androidx.compose.foundation.shape.CircleShape),
     ) { Icon(icon, contentDescription = label) }
@@ -657,4 +732,8 @@ private fun CastTopButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
 /** O vídeo à vista está a transmitir: o ecrã não esconde os botões do Android (pedido do Bruno). */
 object CastScreen {
     var videoCasting by mutableStateOf(false)
+    /** The cast screen is locked: the title bar goes away too. */
+    var locked by mutableStateOf(false)
+    /** Going from one device to another: the video must not come back to the phone in between. */
+    @Volatile var changing = false
 }

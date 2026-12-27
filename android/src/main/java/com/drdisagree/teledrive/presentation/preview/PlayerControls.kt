@@ -568,40 +568,7 @@ fun PlayerControls(
       }
     }
 
-    if (showSleep) {
-        ModalBottomSheet(
-            onDismissRequest = { showSleep = false },
-            containerColor = TeldraColors.bg2,
-            contentColor = TeldraColors.text
-        ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
-                Text(musicString(R.string.music_sleep_title), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SleepTimer.PRESETS_MIN.forEach { m ->
-                        FilterChip(
-                            selected = false,
-                            onClick = { session.sleep = SleepTimer.inMinutes(System.currentTimeMillis(), m); showSleep = false },
-                            label = { Text(musicString(R.string.music_minutes, m)) }
-                        )
-                    }
-                    FilterChip(
-                        selected = session.sleep == SleepTimer.EndOfTrack,
-                        onClick = { session.sleep = SleepTimer.EndOfTrack; showSleep = false },
-                        label = { Text(musicString(R.string.video_end_of_video)) }
-                    )
-                    if (session.sleep != SleepTimer.Off) {
-                        FilterChip(
-                            selected = false,
-                            onClick = { session.sleep = SleepTimer.Off; showSleep = false },
-                            label = { Text(musicString(R.string.music_turn_off)) }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-    }
+    if (showSleep) SleepTimerSheet(session) { showSleep = false }
 
     if (showSpeeds) {
         ModalBottomSheet(onDismissRequest = { showSpeeds = false }) {
@@ -748,6 +715,46 @@ fun PlayerControls(
             onDelay = { ms -> VideoSubtitleChoices.setDelay(videoId, ms) },
             onDismiss = { showTextTracks = false },
         )
+    }
+}
+
+/** The sleep timer choices. [endOfVideo] is off while casting: the phone does not decide what follows on the TV. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun SleepTimerSheet(session: PlayerSession, endOfVideo: Boolean = true, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = { onDismiss() },
+        containerColor = TeldraColors.bg2,
+        contentColor = TeldraColors.text
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+            Text(musicString(R.string.music_sleep_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SleepTimer.PRESETS_MIN.forEach { m ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { session.sleep = SleepTimer.inMinutes(System.currentTimeMillis(), m); onDismiss() },
+                        label = { Text(musicString(R.string.music_minutes, m)) }
+                    )
+                }
+                if (endOfVideo) {
+                    FilterChip(
+                        selected = session.sleep == SleepTimer.EndOfTrack,
+                        onClick = { session.sleep = SleepTimer.EndOfTrack; onDismiss() },
+                        label = { Text(musicString(R.string.video_end_of_video)) }
+                    )
+                }
+                if (session.sleep != SleepTimer.Off) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { session.sleep = SleepTimer.Off; onDismiss() },
+                        label = { Text(musicString(R.string.music_turn_off)) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
 

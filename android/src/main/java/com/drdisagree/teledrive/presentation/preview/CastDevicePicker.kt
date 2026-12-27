@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
  * Se não encontrar nada, deixa abrir o seletor do sistema.
  */
 @Composable
-fun CastDevicePicker(onDismiss: () -> Unit, videoOnly: Boolean = false, /** Também as TVs DLNA. */ dlna: Boolean = false) {
+fun CastDevicePicker(onDismiss: () -> Unit, videoOnly: Boolean = false, /** Também as TVs DLNA. */ dlna: Boolean = false, /** The device in use, when changing to another. */ current: String? = null) {
     val context = LocalContext.current
     val tvs by DlnaCast.devices.collectAsState()
     val searchingTvs by DlnaCast.searching.collectAsState()
@@ -146,8 +146,10 @@ fun CastDevicePicker(onDismiss: () -> Unit, videoOnly: Boolean = false, /** Tamb
                         .background(if (busy) TeldraColors.accentSoft else TeldraColors.bg3, rowShape)
                         .border(1.dp, if (busy) TeldraColors.accent else TeldraColors.border, rowShape)
                         .clickable(enabled = connecting == null) {
+                            if (route.name.toString() == current) { onDismiss(); return@clickable }
+                            CastScreen.changing = current != null
                             connecting = route.id
-                            runCatching { router?.selectRoute(route) }.onFailure { connecting = null }
+                            runCatching { router?.selectRoute(route) }.onFailure { connecting = null; CastScreen.changing = false }
                         }
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
@@ -165,7 +167,17 @@ fun CastDevicePicker(onDismiss: () -> Unit, videoOnly: Boolean = false, /** Tamb
             for (entry in shownTvs) {
                 DlnaRow(
                     entry,
-                    onPick = { DlnaCast.select(entry.device); onDismiss() },
+                    onPick = {
+                        if (entry.device.name != current) {
+                            CastScreen.changing = current != null
+                            // Changing between DLNA TVs: the first one stops before the other starts.
+                            if (current != null) DlnaCast.stop(context)
+                            DlnaCast.select(entry.device)
+                            // One TV at a time: the Chromecast stops when a DLNA TV takes over.
+                            runCatching { castContext?.sessionManager?.endCurrentSession(true) }
+                        }
+                        onDismiss()
+                    },
                     onRemove = { DlnaCast.remove(context, entry.device.udn) },
                 )
             }

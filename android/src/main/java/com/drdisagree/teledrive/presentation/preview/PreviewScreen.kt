@@ -286,7 +286,7 @@ fun PreviewScreen(
     val playerSession = remember { PlayerSession() }
     val pipController = koinInject<PipController>()
     val inPipMode by pipController.inPipMode.collectAsStateWithLifecycle()
-    val chromeShown = (chromeVisible || !immersive) && !inPipMode && !docked
+    val chromeShown = (chromeVisible || !immersive) && !inPipMode && !docked && !CastScreen.locked
     // Voltar com um vídeo à vista encolhe-o para o canto (como no YouTube).
     val isVideoPage = currentFile.category == FileCategory.VIDEO
     val dockSession = LocalDockSession.current

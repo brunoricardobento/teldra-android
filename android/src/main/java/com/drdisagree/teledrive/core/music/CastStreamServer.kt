@@ -118,6 +118,14 @@ class CastStreamServer(
     fun srtUrlFor(fileId: String, delayMs: Long = 0L): String? =
         urlFor(fileId + (if (delayMs != 0L) "$DELAY$delayMs" else "") + SRT, "x.srt")
 
+    /**
+     * Files sent to the Chromecast under the MP4 name: its receiver does not know Matroska, but reads
+     * the .mkv when the codecs fit (same as the PC version).
+     */
+    private val sentAsMp4 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun announceAsMp4(fileId: String, on: Boolean) { if (on) sentAsMp4.add(fileId) else sentAsMp4.remove(fileId) }
+
     private fun vttId(fileId: String, delayMs: Long, line: Int = 88) =
         fileId + (if (delayMs != 0L) "$DELAY$delayMs" else "") + (if (line != 88) "$LINE$line" else "") + VTT
 
@@ -177,7 +185,7 @@ class CastStreamServer(
         }
         val file = info(fileId) ?: return status(out, "404 Not Found")
         val total = file.size
-        val mime = dlna?.mime ?: CastMime.of(file.name).takeIf { !it.startsWith("audio/") && !it.startsWith("video/") }
+        val mime = dlna?.mime ?: "video/mp4".takeIf { fileId in sentAsMp4 } ?: CastMime.of(file.name).takeIf { !it.startsWith("audio/") && !it.startsWith("video/") }
             ?: file.mime.takeIf { it.startsWith("audio/") || it.startsWith("video/") }
             ?: CastMime.of(file.name)
 

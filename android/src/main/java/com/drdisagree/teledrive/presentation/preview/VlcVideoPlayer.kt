@@ -216,6 +216,7 @@ fun VlcVideoPlayer(
         val target = castTarget
         // Um só dono da TV: a foto, o vídeo ou a música que lá estavam param por completo.
         if (target != null) com.drdisagree.teledrive.core.music.CastHandoff.claim(context, com.drdisagree.teledrive.core.music.CastMode.VLC, target.displayName ?: target.name)
+        server.announceAsMp4(fileId, false)
         val at = player.time.takeIf { it > 0 } ?: startAtMs
         if (player.isPlaying || player.media != null) player.stop()
         player.setRenderer(target)
@@ -322,8 +323,9 @@ fun VlcVideoPlayer(
             delay(400)
         }
     }
-    LaunchedEffect(controls, playing, controlsTick, castMenuOpen) {
-        if (controls && playing && scrub == null && !castMenuOpen) { delay(3500); controls = false }
+    LaunchedEffect(controls, playing, controlsTick, castMenuOpen, castTarget) {
+        // Casting, the phone is the remote: the buttons stay.
+        if (castTarget == null && controls && playing && scrub == null && !castMenuOpen) { delay(3500); controls = false }
     }
 
     // Chromecast (só para os vídeos do Google Drive; os do Telegram já o têm no leitor normal).
@@ -481,7 +483,7 @@ fun VlcVideoPlayer(
         StreamGuardOverlay(guard, Modifier.matchParentSize())
         castTarget?.let { t ->
             Column(
-                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp)
+                Modifier.align(Alignment.Center)
                     .background(Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

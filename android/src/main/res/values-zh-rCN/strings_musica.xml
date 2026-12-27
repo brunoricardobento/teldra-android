@@ -136,6 +136,7 @@
     <string name="video_subs_saved">你的选择会保留到下次。</string>
     <string name="video_subs_reset_all">全部重置</string>
     <string name="video_subs_vlc_style">在 VLC 播放器中，大小、颜色和背景会在重新打开视频时生效。</string>
+    <string name="cast_change_device">更换设备</string>
     <string name="cast_pick_title">投屏到</string>
     <string name="cast_searching">正在搜索网络上的设备…</string>
     <string name="cast_system_picker">没找到？打开系统选择器</string>
