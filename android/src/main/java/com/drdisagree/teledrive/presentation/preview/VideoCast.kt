@@ -545,7 +545,7 @@ fun rememberVideoCast(
                 val source = tracks.castSource(state.audio)
                 audio = source.audio
                 audioId = source.audioId
-                tracks.insideSubtitles(trackWord).let { (all, shown) -> state.insideSubs = all; if (localPlayer.externalSubtitle() == null) shownInside = shown }
+                tracks.insideSubtitles(trackWord).let { (all, shown) -> state.insideSubs = all; if (localPlayer?.externalSubtitle() == null) shownInside = shown }
                 state.audio = audio
                 state.h264 = source.h264
                 plan = source.plan(name, session.castDevice?.modelName.orEmpty())
