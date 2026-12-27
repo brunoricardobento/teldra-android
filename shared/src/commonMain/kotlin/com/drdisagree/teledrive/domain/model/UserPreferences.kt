@@ -34,7 +34,8 @@ data class UserPreferences(
     val themeStyle: ThemeStyle = ThemeStyle.VIBRANT,
     val liquidGlass: Boolean = false,
     val liquidGlassBatterySaver: Boolean = true,
-    val viewMode: ViewMode = ViewMode.GRID,
+    /** Teldra: os Ficheiros abrem em lista por omissão, como o painel do PC (a Galeria fica em grelha). */
+    val viewMode: ViewMode = ViewMode.LIST,
     val gridSize: Int = 3,
     val galleryViewMode: ViewMode = ViewMode.GRID,
     val galleryGridSize: Int = 3,
