@@ -1,6 +1,6 @@
 name: Release draft
 
-# Temporary, only in the test branch: puts the tested APK in the draft of the public release.
+# Temporary, only in the test branch: reads back the draft of the public release.
 on:
   push:
     branches: [teste-final-3.16.0]
@@ -16,26 +16,17 @@ jobs:
       R: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check the APK and prepare the draft
+      - name: Read the draft
         run: |
           set -eo pipefail
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          gh release list -R "$R" -L 100 --json name,tagName,isDraft,createdAt --jq '.[] | select(.isDraft) | .tagName + " | " + .createdAt[:10]' | while read -r l; do echo "::notice::rascunho $l"; done
+          echo "::notice::drafts: $(gh api "repos/$R/releases?per_page=100" --jq '[.[] | select(.draft) | .tag_name + " (" + .created_at[:10] + ")"] | join(", ")')"
           mkdir new old
-          gh release download apk-final-31 -R "$R" -p Teldra-Android.apk -D new
+          gh release download v3.16.0 -R "$R" -p Teldra-Android.apk -D new
           gh release download v3.15.0 -R "$R" -p Teldra-Android.apk -D old
           for d in old new; do
-            "$BT/apksigner" verify --print-certs $d/Teldra-Android.apk | grep -i 'certificate SHA-256' | sort -u > $d/cert
-            "$BT/aapt2" dump badging $d/Teldra-Android.apk | grep '^package' | grep -oE "name='[^']*'|versionCode='[^']*'|versionName='[^']*'" | head -3 | tr '\n' ' ' > $d/info
-            echo "::notice::$d $(cat $d/info) $(cat $d/cert) $(sha256sum $d/Teldra-Android.apk | cut -c1-64)"
+            c=$("$BT/apksigner" verify --print-certs $d/Teldra-Android.apk | grep -i 'certificate SHA-256' | sort -u)
+            i=$("$BT/aapt2" dump badging $d/Teldra-Android.apk | grep '^package')
+            echo "::notice::$d $i / $c / $(sha256sum $d/Teldra-Android.apk | cut -c1-64)"
           done
-          test -s new/cert; cmp old/cert new/cert
-          code() { grep -o "versionCode='[0-9]*" $1/info | grep -o '[0-9]*$'; }
-          test "$(code new)" -gt "$(code old)"
-          grep -q "versionName='3.16.0'" new/info
-          MAIN=$(gh api "repos/$R/commits/main" --jq .sha)
-          # The tested build and main have the same code: only the README and this file differ.
-          git fetch -q --depth 1 origin cae28ad2a9b2b3dfaddbff73385135a3f16ed1ab "$MAIN"
-          test -z "$(git diff --name-only cae28ad2a9b2b3dfaddbff73385135a3f16ed1ab "$MAIN" | grep -vxE 'README.md|.github/workflows/verificar.yml')"
-          gh release create v3.16.0 new/Teldra-Android.apk -R "$R" --draft --target "$MAIN" --title "Teldra for Android 3.16.0" --notes-file .github/notes-3.16.0.md
-          echo "::notice::pronto $(gh release view v3.16.0 -R "$R" --json url,isDraft,targetCommitish --jq '.url + " draft=" + (.isDraft|tostring) + " " + .targetCommitish')"
+          echo "::notice::$(gh api "repos/$R/releases?per_page=100" --jq '.[] | select(.tag_name=="v3.16.0") | .html_url + " draft=" + (.draft|tostring) + " pre=" + (.prerelease|tostring) + " target=" + .target_commitish + " assets=" + ([.assets[] | .name + ":" + (.digest // "")] | join(","))')"
