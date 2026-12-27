@@ -576,7 +576,7 @@ fun rememberVideoCast(
         state.fileSubs = findFileSubs()
         val meta = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply { putString(MediaMetadata.KEY_TITLE, title) }
         val mime = if (mkv) "video/mp4" else fileMime.takeIf { it.startsWith("video/") } ?: CastMime.of(name)
-        fun loadRequest(address: String, type: String, texts: List<MediaTrack>, fromMs: Long, shown: LongArray, lengthMs: Long): MediaLoadRequestData {
+        fun loadRequest(address: String, type: String, texts: List<MediaTrack>, fromMs: Long, shown: LongArray, lengthMs: Long, play: Boolean = true): MediaLoadRequestData {
             val info = MediaInfo.Builder(address)
                 .setContentUrl(address)
                 .setContentType(type)
@@ -588,7 +588,7 @@ fun rememberVideoCast(
                 .build()
             return MediaLoadRequestData.Builder()
                 .setMediaInfo(info)
-                .setAutoplay(true)
+                .setAutoplay(play)
                 .setCurrentTime(fromMs)
                 .apply { if (shown.isNotEmpty()) setActiveTrackIds(shown) }
                 .build()
@@ -610,10 +610,11 @@ fun rememberVideoCast(
                 val remote = currentCast()?.remoteMediaClient
                 if (remote == null || CastVideo.videoId != fileId) false else {
                     CastLog.i(context, "volta a carregar aos ${ms / 1000} s (legenda: ${shown.isNotEmpty()})")
+                    val play = remote.playerState != MediaStatus.PLAYER_STATE_PAUSED
                     if (next != null) {
                         CastFilm.started(next, ms, again!!)
-                        remote.load(loadRequest(next.url, "video/mp4", texts, 0L, shown, (total - next.offsetMs).takeIf { total > 0 } ?: 0L))
-                    } else remote.load(loadRequest(url, mime, texts, ms, shown, total))
+                        remote.load(loadRequest(next.url, "video/mp4", texts, 0L, shown, (total - next.offsetMs).takeIf { total > 0 } ?: 0L, play))
+                    } else remote.load(loadRequest(url, mime, texts, ms, shown, total, play))
                     true
                 }
             }

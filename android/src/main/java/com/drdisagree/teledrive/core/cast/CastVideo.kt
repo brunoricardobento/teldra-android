@@ -91,7 +91,7 @@ object CastVideo {
     }
 
     /** What to show in the load that follows; it does not touch the TV. */
-    fun select(choice: CastSubtitle?) { subtitle = choice; onTv = Cover(); if (choice?.fileId != null || choice == null) stopReading() }
+    fun select(choice: CastSubtitle?) { subtitle = choice; onTv = Cover(); stopReading() }
 
     /** Casting stopped, or something else took the TV. */
     fun end() {

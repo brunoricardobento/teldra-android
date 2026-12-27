@@ -268,7 +268,6 @@ fun VlcVideoPlayer(
     val inPipMode by pipController.inPipMode.collectAsState()
     val pipOwner = remember { Any() }
     val pipDock = LocalDockSession.current
-    val playlistNow by androidx.compose.runtime.rememberUpdatedState(LocalVideoPlaylist.current)
     var videoRatio by remember(fileId) { mutableStateOf<android.util.Rational?>(null) }
     val pauseHere = { if (castTarget == null) { guard.cancelLoading(); player.pause() } }
     DisposableEffect(isActivePage, castTarget, videoRatio, playing, guard.loading) {
