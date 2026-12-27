@@ -1,180 +1,41 @@
-name: Verificar ramo
+name: Release draft
 
-# Compila o APK do Teldra para Android em cada envio para o main (ou à mão,
-# em Actions > APK > Run workflow). Só Android: os trabalhos de Windows, Linux
-# e macOS do TeleDrive original foram retirados para não gastar minutos.
-
+# Temporary, only in the test branch: puts the tested APK in the draft of the public release.
 on:
   push:
     branches: [teste-final-3.16.0]
 
-concurrency:
-  group: verificar-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  android:
-    name: Android
+  draft:
+    name: Draft
     runs-on: ubuntu-latest
-    # An intermediate build: the result of each job is seen, but no e-mail goes out.
-    continue-on-error: ${{ contains(github.event.head_commit.message, '[wip]') }}
     permissions:
-      contents: write          # para publicar o APK como release
+      contents: write
     env:
-      TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      - name: Descodificador de áudio FFmpeg
-        uses: ./.github/actions/build-ffmpeg-decoder
-
-      # Só há um APK: o build release assinado com a chave própria do Teldra, guardada
-      # nos Secrets do repositório (TELDRA_KEYSTORE_BASE64, TELDRA_KEYSTORE_PASSWORD,
-      # TELDRA_KEY_ALIAS). É o mesmo que se testa e o que se publica (16/12, decisão do Bruno).
-      - name: Compilar o APK (chave própria)
-        env:
-          KEYSTORE_FILE: ${{ runner.temp }}/teldra-release.keystore
-          KEYSTORE_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.TELDRA_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+      - name: Check the APK and prepare the draft
         run: |
-          test -n "$TELDRA_KS" || { echo "Faltam os Secrets da chave de assinatura"; exit 1; }
-          echo "$TELDRA_KS" | base64 -d > "$KEYSTORE_FILE"
-          ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
-          rm -f "$KEYSTORE_FILE"
-          cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" Teldra-Android.apk
-
-      # libVLC finds these classes by name from native code: if R8 strips or renames one,
-      # the app dies when it opens an .avi/.rmvb, and nothing else in the build notices.
-      - name: Check that R8 kept the libVLC classes
-        run: |
-          mkdir -p "$RUNNER_TEMP/dex"
-          unzip -qo Teldra-Android.apk 'classes*.dex' -d "$RUNNER_TEMP/dex"
-          missing=0
-          for c in Dialog Media VLCObject MediaPlayer 'MediaPlayer$Title' 'MediaPlayer$Chapter' \
-            'MediaPlayer$TrackDescription' 'MediaPlayer$Equalizer' MediaDiscoverer 'MediaDiscoverer$Description' \
-            RendererDiscoverer 'RendererDiscoverer$Description' RendererItem \
-            'interfaces/IMedia$Track' 'interfaces/IMedia$Slave' 'interfaces/IMedia$Stats'; do
-            grep -aqF "Lorg/videolan/libvlc/$c;" "$RUNNER_TEMP"/dex/*.dex || { echo "::error::Missing from the APK: org/videolan/libvlc/$c"; missing=1; }
+          set -eo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          gh release list -R "$R" -L 100 --json name,tagName,isDraft,createdAt --jq '.[] | select(.isDraft) | .tagName + " | " + .createdAt[:10]' | while read -r l; do echo "::notice::rascunho $l"; done
+          mkdir new old
+          gh release download apk-final-31 -R "$R" -p Teldra-Android.apk -D new
+          gh release download v3.15.0 -R "$R" -p Teldra-Android.apk -D old
+          for d in old new; do
+            "$BT/apksigner" verify --print-certs $d/Teldra-Android.apk | grep -i 'certificate SHA-256' | sort -u > $d/cert
+            "$BT/aapt2" dump badging $d/Teldra-Android.apk | grep '^package' | grep -oE "name='[^']*'|versionCode='[^']*'|versionName='[^']*'" | head -3 | tr '\n' ' ' > $d/info
+            echo "::notice::$d $(cat $d/info) $(cat $d/cert) $(sha256sum $d/Teldra-Android.apk | cut -c1-64)"
           done
-          exit $missing
-
-      # Release em RASCUNHO (não pública): só o dono do repositório a vê e descarrega.
-      # O APK público vai à mão para as releases vX.Y.Z do Teldra e deste repositório.
-      # Fica só o rascunho mais recente.
-      - name: Guardar o APK num rascunho de release
-        if: ${{ !contains(github.event.head_commit.message, '[wip]') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="apk-final-${{ github.run_number }}"
-          MSG="$(git log -1 --format=%s ${{ github.sha }})"
-          gh release create "$TAG" Teldra-Android.apk --draft --target "${{ github.sha }}" \
-            --title "Teldra Android — compilação ${{ github.run_number }}" \
-            --notes "Compilação interna (rascunho). Commit ${GITHUB_SHA::7}: ${MSG}"
-
-  testes:
-    name: Testes
-    runs-on: ubuntu-latest
-    continue-on-error: ${{ contains(github.event.head_commit.message, '[wip]') }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      - name: Testes
-        run: |
-          set -o pipefail
-          ./gradlew testDebugUnitTest :shared:desktopTest --continue 2>&1 | tee /tmp/saida.txt || {
-            grep -E '^e: |FAILED|AssertionError|Exception|Test.kt:[0-9]+' /tmp/saida.txt | head -45 | while read -r l; do echo "::error::$l"; done; exit 1; }
-      - name: Esquema da base de dados
-        run: |
-          h=$(grep -o '"identityHash": "[^"]*"' shared/schemas/*/20.json); echo "ESQUEMA $h"
-
-
-  conversor:
-    name: Conversor de som (emulador)
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    continue-on-error: ${{ contains(github.event.head_commit.message, '[wip]') }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      - name: Descodificador de áudio FFmpeg
-        uses: ./.github/actions/build-ffmpeg-decoder
-
-      - name: Filmes de teste
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          D=android/src/androidTest/assets; mkdir -p $D
-          V='testsrc=size=1280x720:rate=24000/1001'
-          # A short beep every 5 s: it shows whether picture and sound stay in step.
-          B='aevalsrc=if(lt(mod(t\,5)\,0.2)\,0.6*sin(2*PI*880*t)\,0):s=48000'
-          H='-c:v libx264 -preset veryfast -pix_fmt yuv420p -bf 3 -g 48'
-          # The second sound track beeps 2 s later: that tells which of them was converted.
-          C='aevalsrc=if(lt(mod(t+3\,5)\,0.2)\,0.6*sin(2*PI*880*t)\,0):s=48000'
-          for i in 1 2 3 4 5 6 7; do printf '%d\n00:00:%02d,000 --> 00:00:%02d,500\nLinha %d, sim\n\n' $i $((i*5)) $((i*5+1)) $i; done > /tmp/t.srt
-          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -f lavfi -i "$C" -i /tmp/t.srt -t 40 -map 0:v -map 1:a -map 2:a -map 3:s -map 3:s $H -c:a:0 eac3 -ac:a:0 6 -c:a:1 aac -ac:a:1 2 -c:s:0 srt -c:s:1 ass -metadata:s:s:0 language=por -disposition:s:0 default $D/eac3.mkv
-          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -t 40 $H -c:a dca -strict -2 -ac 6 $D/dts.mkv
-          ls -l $D
-
-      - name: Compilar a app de teste
-        run: |
-          set -o pipefail
-          ./gradlew :android:assembleDebug :android:assembleDebugAndroidTest -PwithFfmpegDecoder -PsplitAbis=false -Pabi=x86_64 2>&1 | tee /tmp/saida.txt || {
-            grep -E '^e: |FAILED|error:' /tmp/saida.txt | head -30 | while read -r l; do echo "::error::$l"; done; exit 1; }
-
-      - name: Converter no emulador
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
-          yes | sdkmanager --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' >/dev/null
-          echo no | avdmanager create avd -n t -k 'system-images;android-34;google_apis;x86_64' -d pixel_6 >/dev/null
-          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/tmp/emu.txt 2>&1 &)
-          for i in $(seq 1 120); do [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ] && break; sleep 5; done
-          [ "$i" -lt 120 ] || { tail -25 /tmp/emu.txt | while read -r l; do echo "::error::$l"; done; exit 1; }
-          sleep 10
-          adb install -r -t "$(find android/build/outputs/apk/debug -name '*.apk' | head -1)"
-          adb install -r -t "$(find android/build/outputs/apk/androidTest -name '*.apk' | head -1)"
-          adb logcat -c
-          R=$(adb shell pm list instrumentation | sed -n 's/^instrumentation:\([^ ]*teldra[^ ]*\).*/\1/p' | head -1)
-          adb shell am instrument -w -e class com.drdisagree.teledrive.core.cast.SoundConverterTest "$R" | tee /tmp/res.txt
-          adb logcat -d | grep -E 'TELDRA|TeldraCast|AndroidRuntime' | tail -40
-          PKG=$(adb shell pm list instrumentation | sed -n 's/.*target=\([^)]*\)).*/\1/p' | grep teldra | head -1 | tr -d '\r')
-          grep -q '^OK' /tmp/res.txt || bad=1
-          for f in eac3-0 eac3-17 dts-9 aac-9 num-9; do
-            case $f in aac-9|num-9) o=2;; *) o=0;; esac
-            adb exec-out run-as "$PKG" cat files/$f.mp4 > $f.mp4
-            s=$(adb exec-out run-as "$PKG" cat files/$f.mp4.start)
-            st=$(ffprobe -v error -show_entries stream=codec_name,channels,start_time,duration -of csv=p=0 $f.mp4 | tr '\n' ' ')
-            er=$(ffmpeg -v warning -i $f.mp4 -f null - 2>&1 | head -5 | tr '\n' ' ')
-            # ffmpeg counts from the first packet of the file, whichever it is.
-            z=$(ffprobe -v error -show_entries format=start_time -of csv=p=0 $f.mp4)
-            # Where each beep is, in film time: it has to be a multiple of 5 s.
-            bp=$(ffmpeg -hide_banner -i $f.mp4 -vn -af silencedetect=n=-35dB:d=1 -f null - 2>&1 | sed -n 's/.*silence_end: \([0-9.]*\).*/\1/p' | awk -v s="$s" -v z="$z" '{printf "%.3f ", $1 + z + s/1000000 - 0.2}')
-            for b in $(echo "$bp" | awk '{NF--; print}'); do awk -v b="$b" -v o=$o 'BEGIN{b=b-o; d=b-5*int(b/5+0.5); exit !(d>-0.03 && d<0.03)}' || bad=1; done
-            ms=$(adb logcat -d | grep -o "TELDRA $f.*" | head -1)
-            echo "::notice::$ms $f inicio=$s [$st] bips: $bp avisos: $er"
-          done
-          if [ -n "$bad" ]; then grep -vE '^$' /tmp/res.txt | head -40 | while read -r l; do echo "::error::$l"; done; exit 1; fi
+          test -s new/cert; cmp old/cert new/cert
+          code() { grep -o "versionCode='[0-9]*" $1/info | grep -o '[0-9]*$'; }
+          test "$(code new)" -gt "$(code old)"
+          grep -q "versionName='3.16.0'" new/info
+          MAIN=$(gh api "repos/$R/commits/main" --jq .sha)
+          # The tested build and main have the same code: only the README and this file differ.
+          git fetch -q --depth 1 origin cae28ad2a9b2b3dfaddbff73385135a3f16ed1ab "$MAIN"
+          test -z "$(git diff --name-only cae28ad2a9b2b3dfaddbff73385135a3f16ed1ab "$MAIN" | grep -vxE 'README.md|.github/workflows/verificar.yml')"
+          gh release create v3.16.0 new/Teldra-Android.apk -R "$R" --draft --target "$MAIN" --title "Teldra for Android 3.16.0" --notes-file .github/notes-3.16.0.md
+          echo "::notice::pronto $(gh release view v3.16.0 -R "$R" --json url,isDraft,targetCommitish --jq '.url + " draft=" + (.isDraft|tostring) + " " + .targetCommitish')"
