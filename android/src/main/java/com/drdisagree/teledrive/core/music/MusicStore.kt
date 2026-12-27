@@ -89,8 +89,14 @@ class MusicStore(context: Context) {
 
     fun saveSession(session: SavedSession) = write("sessao.json", SavedSession.serializer(), session)
 
+    /**
+     * Something is playing or paused, or was before a video took its place. Only then does the
+     * restored list get a media card: a saved list alone shows nothing until it is asked to play.
+     */
+    @Volatile var live: Boolean = false
+
     fun loadSession(): SavedSession? {
-        val saved = read("sessao.json", SavedSession.serializer()) ?: return null
+        val saved = read("sessao.json", SavedSession.serializer())?.onlyMusic() ?: return null
         // Bateria (13/12): de 10 em 10 s só se grava onde se vai (ficheiro pequeno); a lista
         // inteira só quando muda. O sítio mais recente ganha, se for da mesma música.
         val place = read("sessao-posicao.json", SavedPlace.serializer()) ?: return saved
@@ -145,4 +151,23 @@ data class SavedSession(
     /** Quantas músicas a seguir à atual vieram da fila «A seguir». */
     val queuedAfterCurrent: Int = 0,
     val queue: List<String> = emptyList(),
-)
+) {
+    /** Without what is not music (see [isFromTv]), which older versions saved; null when nothing is left. */
+    fun onlyMusic(): SavedSession? {
+        if (tracks.none { isFromTv(it.id) }) return this
+        val kept = tracks.filterNot { isFromTv(it.id) }
+        if (kept.isEmpty()) return null
+        val same = tracks.getOrNull(index)?.takeUnless { isFromTv(it.id) }
+        return copy(
+            tracks = kept,
+            index = if (same == null) 0 else tracks.take(index).count { !isFromTv(it.id) },
+            positionMs = if (same == null) 0 else positionMs,
+        )
+    }
+}
+
+/**
+ * The music player also sees the films and photos that other screens put on the TV. Those come back
+ * with the address they were served from as id (or «tv:»), and no file of the drive has one like it.
+ */
+fun isFromTv(id: String): Boolean = "://" in id || id.startsWith("tv:")

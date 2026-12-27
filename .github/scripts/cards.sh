@@ -8,6 +8,7 @@ cards() {
   say "  [$1] services: $(adb shell dumpsys activity services "$P" | tr -d '\r' | grep -oE 'ServiceRecord\{[^}]*|isForeground=[a-z]*' | sed 's/.*\///' | tr '\n' ' ')"
   say "  [$1] playing: $(adb shell dumpsys media_session | tr -d '\r' | grep -E 'state=PlaybackState' | grep -oE 'state=[A-Z]+\([0-9]\)|state=[0-9]+, position' | tr '\n' ' ')"
 }
+START=$(date +%s)
 adb shell pm grant "$P" android.permission.POST_NOTIFICATIONS
 adb logcat -c
 say "== A. A film from the TV was saved as if it were music; another video opens and closes"

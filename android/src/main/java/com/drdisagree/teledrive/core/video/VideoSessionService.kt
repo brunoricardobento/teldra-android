@@ -1,8 +1,13 @@
 package com.drdisagree.teledrive.core.video
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -44,6 +49,8 @@ private class VideoSessionPlayer(player: Player, private val queue: VideoQueueCo
     override fun seekToPreviousMediaItem() = seekToPrevious()
     override fun stop() {
         pause()
+        // Swiped away with the app out of sight, the screen only closes on return: the card goes now.
+        Handler(Looper.getMainLooper()).post { VideoSessionService.closeCurrent() }
         queue.close()
     }
 
@@ -64,6 +71,9 @@ class VideoSessionService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Media3 holds the card in place for 10 minutes after a pause (foreground service), and
+        // Android does not let that one be swiped away. Paused, it is let go at once.
+        setForegroundServiceTimeoutMs(0)
         current?.let { attach(it) }
     }
 

@@ -200,6 +200,7 @@ class MusicPlaybackService : MediaLibraryService() {
     /** Parado de fora: grava a sessão para «Retomar», limpa a lista e fecha o serviço. */
     private fun onStopRequested() {
         saveSession()
+        store.live = false
         sp.clearMediaItems()
         store.setQueue(emptyList())
         stopSelf()
@@ -252,6 +253,7 @@ class MusicPlaybackService : MediaLibraryService() {
                 return
             }
 
+            if (isFromTv(mediaItem.mediaId)) return
             val track = MusicItems.trackOf(mediaItem)
             store.recordPlay(track.id)
             if (ResumePositions.isLong(track)) {
@@ -287,6 +289,7 @@ class MusicPlaybackService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying && sp.currentMediaItem?.let { isFromTv(it.mediaId) } == false) store.live = true
             pushWidget()
             if (!isPlaying) {
                 recordPosition()
@@ -453,6 +456,7 @@ class MusicPlaybackService : MediaLibraryService() {
 
     private fun recordPosition() {
         val item = sp.currentMediaItem ?: return
+        if (isFromTv(item.mediaId)) return
         store.recordPosition(MusicItems.trackOf(item), sp.currentPosition, sp.playbackParameters.speed)
     }
 
@@ -462,6 +466,7 @@ class MusicPlaybackService : MediaLibraryService() {
     private fun saveSession() {
         if (!::sp.isInitialized || session == null || sp.mediaItemCount == 0) return
         val ids = items().map { it.mediaId }
+        if (ids.any(::isFromTv)) return               // the TV is showing something else: keep the last list of music
         val signature = listOf(ids, sp.shuffleModeEnabled, sp.repeatMode, store.queue.value).hashCode()
         val index = sp.currentMediaItemIndex.coerceAtLeast(0)
         if (signature == savedSignature) {
@@ -494,7 +499,9 @@ class MusicPlaybackService : MediaLibraryService() {
         sp.repeatMode = saved.repeat.toPlayer()
         sp.shuffleModeEnabled = saved.shuffle
         store.setQueue(saved.queue)
-        sp.prepare()                                  // pronto, mas sem tocar
+        // Preparing it brings up the media card. With nothing played yet that was a card for a song
+        // nobody asked for, on opening the app or closing a video; Play prepares it by itself.
+        if (store.live) sp.prepare()
     }
 
     // ---------------------------------------------------------------- sessão
