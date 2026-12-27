@@ -111,8 +111,21 @@ object VideoDock {
     fun dock(id: Int) {
         if (sessions.none { it.id == id }) return
         dockedId?.takeIf { it != id }?.let(::close)
+        // On the TV there is no small window: the bar «A transmitir para…» is enough.
+        if (casting[id] == true) { close(id); return }
         dockedId = id
+        leavingId = id.takeIf { it in casting }
     }
+
+    /**
+     * Left while the TV was still getting the film: it stays, out of sight, until the TV has it
+     * (closing it sooner would stop the film from getting there).
+     */
+    var leavingId by mutableStateOf<Int?>(null)
+        private set
+
+    /** It takes too long: the small window shows, instead of nothing at all. */
+    fun showLeaving() { leavingId = null }
 
     /** Ecrã inteiro: o vídeo do canto volta a ocupar tudo (o que estava por cima fecha). */
     fun expand() {
@@ -120,10 +133,11 @@ object VideoDock {
         sessions.filter { it.id != d }.forEach { videoPages.remove(it.id) }
         sessions = sessions.filter { it.id == d }
         dockedId = null
+        leavingId = null
     }
 
-    /** Leitores que estão a transmitir para a TV. */
-    private val castingIds = mutableSetOf<Int>()
+    /** Leitores que estão a transmitir para a TV, e se ela já tem o vídeo. */
+    private val casting = mutableMapOf<Int, Boolean>()
 
     /**
      * O último vídeo que se fechou enquanto estava na TV: tocar na barra «A transmitir
@@ -132,8 +146,10 @@ object VideoDock {
     var lastCast by mutableStateOf<Session?>(null)
         private set
 
-    fun setCasting(id: Int, casting: Boolean) {
-        if (casting) castingIds += id else castingIds -= id
+    fun setCasting(id: Int, casting: Boolean, tvHasIt: Boolean) {
+        if (casting) this.casting[id] = tvHasIt else this.casting -= id
+        if (id != dockedId) return
+        if (casting && tvHasIt) close(id) else leavingId = id.takeIf { casting }
     }
 
     /** Visores de fotos com uma foto na TV: a foto que lá está (para reabrir nela). */
@@ -158,15 +174,16 @@ object VideoDock {
         sessions.firstOrNull { it.id == id }?.let { session ->
             val photo = castingPhotos[id]
             when {
-                id in castingIds -> { lastCast = session; lastCastPhoto = false }
+                id in casting -> { lastCast = session; lastCastPhoto = false }
                 photo != null -> { lastCast = Session(session.id, session.route.copy(fileId = photo), session.nav); lastCastPhoto = true }
             }
         }
-        castingIds -= id
+        casting -= id
         castingPhotos -= id
         sessions = sessions.filter { it.id != id }
         videoPages.remove(id)
         if (dockedId == id) dockedId = null
+        if (leavingId == id) leavingId = null
     }
 
     /** Há um vídeo à vista em ecrã inteiro (sem minileitor nem barra de transmissão por cima). */
@@ -224,6 +241,7 @@ fun VideoDockHost() {
     if (sessions.isEmpty()) return
     val inSystemPip by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()
     val top = sessions.lastOrNull { it.id != VideoDock.dockedId }
+    LaunchedEffect(VideoDock.leavingId) { if (VideoDock.leavingId != null) { delay(60_000); VideoDock.showLeaving() } }
     BackHandler(enabled = top != null) { top?.let { VideoDock.back(it.id) } }
     // O leitor fica fora do tema da app: aplica-se aqui o tema escuro do Teldra.
     com.drdisagree.teledrive.presentation.theme.TeleDriveTheme(darkTheme = true) {
@@ -236,6 +254,7 @@ fun VideoDockHost() {
                     // Na janela do sistema só se vê o vídeo.
                     val hidden = inSystemPip && VideoDock.dockedId != null && !isDocked
                     val stage = when {
+                        docked && VideoDock.leavingId == session.id -> Modifier.align(Alignment.BottomEnd).size(1.dp).graphicsLayer { alpha = 0f }
                         docked -> Modifier
                             .align(Alignment.BottomEnd)
                             .windowInsetsPadding(WindowInsets.navigationBars)

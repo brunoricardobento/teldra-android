@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -375,6 +376,12 @@ fun VlcVideoPlayer(
         // A barra de cima do ecrã (título, voltar) acompanha sempre os botões do VLC:
         // antes cada uma tinha o seu estado e os botões ficavam escondidos por baixo dela.
         LaunchedEffect(controls, docked, locked) { notifyChrome(controls && !docked && !locked) }
+        LaunchedEffect(castTarget) { if (castTarget != null) locked = false }
+        DisposableEffect(locked, docked) {
+            CastScreen.locked = locked && !docked
+            onDispose { CastScreen.locked = false }
+        }
+        BackHandler(enabled = locked && !docked && isActivePage) { unlockHint = true }
         LaunchedEffect(unlockHint) { if (unlockHint) { delay(3000); unlockHint = false } }
         if (!inPipMode && (docked || !controls)) {
             ThinVideoProgress(position = { position }, duration = { length }, withNavigationPadding = !docked)
@@ -426,7 +433,7 @@ fun VlcVideoPlayer(
                                     TeldraCastButton(videoOnly = true, dlna = true, onMenuOpenChanged = { castMenuOpen = it })
                                 }
                             }
-                            ControlButton(
+                            if (castTarget == null) ControlButton(
                                 icon = Icons.Filled.Lock,
                                 description = musicString(R.string.video_vlc_lock),
                                 onClick = { locked = true; controls = false; unlockHint = true },

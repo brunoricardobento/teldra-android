@@ -133,7 +133,7 @@ jobs:
           # The second sound track beeps 2 s later: that tells which of them was converted.
           C='aevalsrc=if(lt(mod(t+3\,5)\,0.2)\,0.6*sin(2*PI*880*t)\,0):s=48000'
           for i in 1 2 3 4 5 6 7; do printf '%d\n00:00:%02d,000 --> 00:00:%02d,500\nLinha %d, sim\n\n' $i $((i*5)) $((i*5+1)) $i; done > /tmp/t.srt
-          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -f lavfi -i "$C" -i /tmp/t.srt -t 40 -map 0:v -map 1:a -map 2:a -map 3:s -map 3:s $H -c:a:0 eac3 -ac:a:0 6 -c:a:1 aac -ac:a:1 2 -c:s:0 srt -c:s:1 ass $D/eac3.mkv
+          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -f lavfi -i "$C" -i /tmp/t.srt -t 40 -map 0:v -map 1:a -map 2:a -map 3:s -map 3:s $H -c:a:0 eac3 -ac:a:0 6 -c:a:1 aac -ac:a:1 2 -c:s:0 srt -c:s:1 ass -metadata:s:s:0 language=por -disposition:s:0 default $D/eac3.mkv
           ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -t 40 $H -c:a dca -strict -2 -ac 6 $D/dts.mkv
           ls -l $D
 

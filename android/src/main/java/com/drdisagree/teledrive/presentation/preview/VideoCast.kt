@@ -19,8 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -45,7 +43,6 @@ import androidx.compose.ui.Alignment
 import com.drdisagree.teledrive.presentation.music.TeldraColors
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,8 +59,6 @@ import com.drdisagree.teledrive.core.music.CastMime
 import com.drdisagree.teledrive.core.music.CastStreamServer
 import com.drdisagree.teledrive.core.music.SleepTimer
 import com.drdisagree.teledrive.core.video.SidecarSubtitles
-import com.drdisagree.teledrive.resources.Res
-import com.drdisagree.teledrive.resources.player_unlock_controls
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.music.musicString
 import com.google.android.gms.cast.MediaInfo
@@ -117,7 +112,7 @@ class VideoCastState {
     var startMs = 0L
     var fellBack = false
     /** The TV accepted the video: an error seen from here on is about this one. */
-    var accepted = false
+    var accepted by mutableStateOf(false)
     fun pause() { if (tv != null) { if (playing) tvPlayer?.togglePlay() } else client?.pause() }
     fun changeVolume(up: Boolean) {
         if (tv != null) tvPlayer?.changeVolume(if (up) 2 else -2)
@@ -550,7 +545,7 @@ fun rememberVideoCast(
                 val source = tracks.castSource(state.audio)
                 audio = source.audio
                 audioId = source.audioId
-                tracks.insideSubtitles(trackWord).let { (all, shown) -> state.insideSubs = all; shownInside = shown }
+                tracks.insideSubtitles(trackWord).let { (all, shown) -> state.insideSubs = all; if (localPlayer.externalSubtitle() == null) shownInside = shown }
                 state.audio = audio
                 state.h264 = source.h264
                 plan = source.plan(name, session.castDevice?.modelName.orEmpty())
@@ -626,8 +621,10 @@ fun rememberVideoCast(
         )
         CastVideo.totalMs = total
         CastVideo.lastMs = at
-        // The first time, the subtitle the phone is showing; after that, whatever was chosen.
-        if (!reopening) CastVideo.select(shownInside ?: state.fileSubs.firstOrNull())
+        // The first time, the subtitle the phone is showing (there, one in a file comes before the
+        // ones inside the film); after that, whatever was chosen.
+        val shownFile = localPlayer?.externalSubtitle()
+        if (!reopening) CastVideo.select(shownInside ?: state.fileSubs.firstOrNull { it.fileId == shownFile } ?: state.fileSubs.firstOrNull())
         val (tracks, firstText) = CastVideo.tracks(film?.offsetMs ?: 0L)
         val request = if (film != null) loadRequest(film.url, "video/mp4", tracks, 0L, firstText, (total - film.offsetMs).takeIf { total > 0 } ?: 0L)
             else loadRequest(url, mime, tracks, at, firstText, total)
@@ -779,11 +776,6 @@ fun VideoCastOverlay(
     var showSubs by remember { mutableStateOf(false) }
     var showAudio by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
-    var locked by remember { mutableStateOf(false) }
-    DisposableEffect(locked, docked) {
-        CastScreen.locked = locked && !docked
-        onDispose { CastScreen.locked = false }
-    }
     // Pedido do Bruno: a transmitir fica o leitor do Teldra (sem ecrã por cima): no lugar
     // da imagem o ícone e «A transmitir para…», em baixo os botões do leitor a comandar a
     // TV (o Stop vermelho pára a transmissão) e as legendas no botão de cima.
@@ -814,18 +806,6 @@ fun VideoCastOverlay(
                 Text(musicString(R.string.cast_dlna_check), color = TeldraColors.accentText, textAlign = TextAlign.Center)
             }
         }
-        if (locked) {
-            // Swallows every touch, so nothing changes on the TV until it is unlocked.
-            Box(
-                Modifier.matchParentSize().pointerInput(Unit) {
-                    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
-                }
-            )
-            Box(Modifier.align(Alignment.CenterStart).padding(start = 24.dp)) {
-                CastTopButton(Icons.Filled.LockOpen, org.jetbrains.compose.resources.stringResource(Res.string.player_unlock_controls)) { locked = false }
-            }
-            return@Box
-        }
         // Below the title bar, like the buttons of the normal player: under it they could not be seen.
         FlowRow(
             // Close together: with the sound track button there are seven, and they fit in one row.
@@ -839,7 +819,6 @@ fun VideoCastOverlay(
             if (session != null) {
                 CastTopButton(Icons.Filled.Bedtime, musicString(R.string.music_sleep_timer), active = session.sleep != SleepTimer.Off) { showSleep = true }
             }
-            CastTopButton(Icons.Filled.Lock, musicString(R.string.video_vlc_lock)) { locked = true }
             if (audioTracks.size > 1 && onAudio != null) {
                 CastTopButton(Icons.Filled.Audiotrack, musicString(R.string.video_audio_track)) { showAudio = true }
             }
@@ -947,7 +926,7 @@ private fun CastTopButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
 /** O vídeo à vista está a transmitir: o ecrã não esconde os botões do Android (pedido do Bruno). */
 object CastScreen {
     var videoCasting by mutableStateOf(false)
-    /** The cast screen is locked: the title bar goes away too. */
+    /** The video on the phone is locked: no title bar, and no going to the next one. */
     var locked by mutableStateOf(false)
     /** Going from one device to another: the video must not come back to the phone in between. */
     @Volatile var changing = false

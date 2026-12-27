@@ -28,6 +28,11 @@ class CastMkvTest {
     @Test
     fun `tracks go in the order of the file`() {
         assertEquals(listOf("1", "2", "10"), listOf("10", "2", "1").sortedWith(::compareFileOrder))
+        assertEquals("abc", externalSubtitleFile("1:abc#0"))
+        assertEquals("local~1", externalSubtitleFile("local~1#-500"))
+        assertEquals("x:y~z", externalSubtitleFile("2:x:y~z#0"))
+        assertEquals(null, externalSubtitleFile("0:3"))
+        assertEquals(null, externalSubtitleFile(null))
         assertEquals(listOf("0:1", "0:2", "1:0"), listOf("1:0", "0:2", "0:1").sortedWith(::compareFileOrder))
     }
 

@@ -370,7 +370,7 @@ fun PreviewScreen(
             HorizontalPager(
                 state = pagerState,
                 beyondViewportPageCount = 1,
-                userScrollEnabled = !docked,
+                userScrollEnabled = !docked && !CastScreen.locked,
                 modifier = Modifier
                     .fillMaxSize()
                     .glassSource(previewBackdrop)

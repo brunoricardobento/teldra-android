@@ -1,9 +1,17 @@
 package com.drdisagree.teledrive.core.cast
 
 import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.datasource.FileDataSource
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.drdisagree.teledrive.presentation.preview.ExternalSubtitle
+import com.drdisagree.teledrive.presentation.preview.externalSubtitle
+import com.drdisagree.teledrive.presentation.preview.externalSubtitleFile
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -57,6 +65,63 @@ class SoundConverterTest {
             later.read(20_000)
             assertTrue(later.vtt().contains("Linha 7, sim"))
             assertTrue(!later.vtt().contains("Linha 1, sim"))
+        }
+    }
+
+    /** The film marks its own subtitle as the first choice, in the user's language; the file still wins. */
+    @Test fun theSubtitleInAFileComesFirst() {
+        assumeTrue(assets.list("")!!.contains("eac3.mkv"))
+        val film = File(context.filesDir, "first.mkv")
+        assets.open("eac3.mkv").use { i -> film.outputStream().use { i.copyTo(it) } }
+        val srt = File(context.filesDir, "first.srt").apply { writeText("1\n00:00:01,000 --> 00:00:02,000\nFora\n\n") }
+        val main = InstrumentationRegistry.getInstrumentation()
+        fun item(id: String) = MediaItem.Builder().setUri(Uri.fromFile(film)).setSubtitleConfigurations(listOf(
+            MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(srt)).setId(id).setMimeType(MimeTypes.APPLICATION_SUBRIP).build(),
+        )).build()
+        lateinit var player: ExoPlayer
+        lateinit var first: ExternalSubtitle
+        fun shown(): String? {
+            var id: String? = null
+            main.runOnMainSync {
+                id = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.isSelected }?.getTrackFormat(0)?.id
+            }
+            return id
+        }
+        fun waitFor(what: String, ok: (String?) -> Boolean) {
+            repeat(100) { if (ok(shown())) return; Thread.sleep(100) }
+            throw AssertionError("$what: ${shown()}")
+        }
+        try {
+            main.runOnMainSync {
+                player = ExoPlayer.Builder(context).build()
+                first = ExternalSubtitle(player).also { it.wanted = "abc"; player.addListener(it) }
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setPreferredTextLanguage("pt").build()
+                player.setMediaItem(item("abc#0"))
+                player.prepare()
+            }
+            waitFor("the file") { externalSubtitleFile(it) == "abc" }
+            // Another delay: the same one, with a new id.
+            main.runOnMainSync {
+                assertEquals("abc", player.externalSubtitle())
+                first.beforeReopening(null)
+                player.setMediaItem(item("abc#500"))
+            }
+            waitFor("another delay") { it?.endsWith("abc#500") == true }
+            // One from inside the film, chosen by hand, stays.
+            main.runOnMainSync {
+                val inside = player.currentTracks.groups.first { it.type == C.TRACK_TYPE_TEXT && externalSubtitleFile(it.getTrackFormat(0).id) == null }
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setOverrideForType(TrackSelectionOverride(inside.mediaTrackGroup, 0)).build()
+            }
+            waitFor("inside") { it != null && externalSubtitleFile(it) == null }
+            main.runOnMainSync {
+                first.beforeReopening(null)
+                player.setMediaItem(item("abc#900"))
+            }
+            Thread.sleep(3_000)
+            waitFor("inside, after another delay") { it != null && externalSubtitleFile(it) == null }
+        } finally {
+            main.runOnMainSync { player.release() }
         }
     }
 

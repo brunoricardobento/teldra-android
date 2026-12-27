@@ -18,7 +18,9 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,7 +62,7 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
     val onTv by DlnaCast.now.collectAsStateWithLifecycle()
     val tv = onTv
     if (tv != null) {
-        if (screens == 0) DlnaMiniBar(tv, withNavigationPadding)
+        if (screens == 0 || VideoDock.leavingId != null) DlnaMiniBar(tv, withNavigationPadding)
         return
     }
     val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() } ?: return
@@ -106,8 +108,9 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
         }
     }
     val cast = now ?: return
-    if (!cast.music && screens > 0) return   // o ecrã do vídeo está aberto: já tem os comandos
+    if (!cast.music && screens > 0 && VideoDock.leavingId == null) return   // o ecrã do vídeo está aberto: já tem os comandos
     if (cast.music && musicShown) return     // o minileitor da música já tem os comandos
+    CastBar.Showing()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -115,6 +118,7 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
             .background(TeldraColors.bg2)
             .then(when {
                 cast.music -> Modifier.clickable { onOpenMusic() }
+                VideoDock.leavingId != null -> Modifier.clickable { VideoDock.expand() }
                 // Vídeo na TV: tocar reabre o leitor dele (pedido do Bruno).
                 !cast.photo && !VideoDock.lastCastPhoto && VideoDock.lastCast != null -> Modifier.clickable { VideoDock.reopenCast() }
                 // Foto na TV: tocar reabre o visor nessa foto, para continuar a trocar (pedido do Bruno).
@@ -150,12 +154,17 @@ fun CastMiniBar(withNavigationPadding: Boolean, musicShown: Boolean = false, onO
 private fun DlnaMiniBar(tv: DlnaNow, withNavigationPadding: Boolean) {
     val context = LocalContext.current
     val status by tv.player.status.collectAsStateWithLifecycle()
+    CastBar.Showing()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .background(TeldraColors.bg2)
-            .then(if (!VideoDock.lastCastPhoto && VideoDock.lastCast != null) Modifier.clickable { VideoDock.reopenCast() } else Modifier)
+            .then(when {
+                VideoDock.leavingId != null -> Modifier.clickable { VideoDock.expand() }
+                !VideoDock.lastCastPhoto && VideoDock.lastCast != null -> Modifier.clickable { VideoDock.reopenCast() }
+                else -> Modifier
+            })
             .then(if (withNavigationPadding) Modifier.navigationBarsPadding() else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
@@ -178,4 +187,13 @@ private fun DlnaMiniBar(tv: DlnaNow, withNavigationPadding: Boolean) {
             Icon(Icons.Filled.Stop, contentDescription = musicString(R.string.video_stop_casting), modifier = Modifier.size(20.dp))
         }
     }
+}
+
+/** The bar is on the screen: it already leaves room for Android's buttons, and the app above it must not. */
+object CastBar {
+    private var count by mutableIntStateOf(0)
+    val shown: Boolean get() = count > 0
+
+    @Composable
+    internal fun Showing() = DisposableEffect(Unit) { count++; onDispose { count-- } }
 }

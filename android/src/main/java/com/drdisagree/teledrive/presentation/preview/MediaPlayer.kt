@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -162,6 +163,8 @@ fun MediaPlayer(
     val castServer = koinInject<CastStreamServer>()
     val sourceMaker = remember(content) { mutableStateOf<(suspend () -> androidx.media3.exoplayer.source.MediaSource)?>(null) }
     var builtSubsVersion by remember(content) { mutableIntStateOf(0) }
+    var builtDelay by remember(content) { mutableStateOf(0L) }
+    val externalSub = remember(content) { mutableStateOf<ExternalSubtitle?>(null) }
     val subsVersions by VideoSubtitleChoices.versions.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { VideoSubtitleChoices.loadStyle(context) }
     val subStyle by VideoSubtitleChoices.style.collectAsStateWithLifecycle()
@@ -191,10 +194,11 @@ fun MediaPlayer(
         // Legendas em ficheiro à parte na mesma pasta («Filme.srt», «Filme.pt.srt»…),
         // as escolhidas à mão e o atraso (VideoSubtitleChoices).
         builtSubsVersion = VideoSubtitleChoices.versions.value[fileId] ?: 0
-        val sidecars = sidecarSubtitles.find(fileId).toSubtitleConfigurations(
-            VideoSubtitleChoices.delayMs(fileId)
-        ) { sub, ms -> castServer.localSubtitleUrlFor(sub.fileId, ms) }
+        builtDelay = VideoSubtitleChoices.delayMs(fileId)
+        val sidecarFiles = sidecarSubtitles.find(fileId)
+        val sidecars = sidecarFiles.toSubtitleConfigurations(builtDelay) { sub, ms -> castServer.localSubtitleUrlFor(sub.fileId, ms) }
         holder.value = builder.build().apply {
+            externalSub.value = ExternalSubtitle(this).also { it.wanted = sidecarFiles.firstOrNull()?.fileId; addListener(it) }
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setPreferredAudioLanguage(audioLanguage.ifEmpty { null })
                 .setPreferredTextLanguage(subtitleLanguage.ifEmpty { null })
@@ -322,11 +326,13 @@ fun MediaPlayer(
         val maker = sourceMaker.value ?: return@LaunchedEffect
         val at = current.currentPosition
         val wasPlaying = current.playWhenReady
-        current.setMediaSource(maker(), at)
-        current.trackSelectionParameters = current.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-            .build()
+        val source = maker()
+        val delayNow = VideoSubtitleChoices.delayMs(fileId)
+        // The same delay: what changed is a subtitle chosen by hand, and it is the one to show.
+        val added = VideoSubtitleChoices.added(fileId).firstOrNull()?.fileId?.takeIf { delayNow == builtDelay }
+        builtDelay = delayNow
+        externalSub.value?.beforeReopening(added)
+        current.setMediaSource(source, at)
         current.prepare()
         current.playWhenReady = wasPlaying
         builtSubsVersion = subsVersion
@@ -356,7 +362,9 @@ fun MediaPlayer(
         )
         onDispose { VideoSessionService.close(notification) }
     }
-    LaunchedEffect(castUi, dockSession) { if (dockSession >= 0) VideoDock.setCasting(dockSession, castUi) }
+    // Until the TV has the film (or while it waits for data), this screen still has work to do.
+    val tvHasIt = castState.loaded && (castState.tv != null || castState.accepted) && !castState.guard.loading
+    LaunchedEffect(castUi, tvHasIt, dockSession) { if (dockSession >= 0) VideoDock.setCasting(dockSession, castUi, tvHasIt) }
     DisposableEffect(castUi, isActivePage) {
         if (isActivePage) CastScreen.videoCasting = castUi
         onDispose { if (isActivePage) CastScreen.videoCasting = false }
@@ -387,6 +395,13 @@ fun MediaPlayer(
     var locked by remember(content) { mutableStateOf(false) }
     var lockHintVisible by remember(content) { mutableStateOf(false) }
     val visibleControls by rememberUpdatedState(controlsVisible)
+    LaunchedEffect(castUi, useVlc) { if (castUi || useVlc) locked = false }
+    DisposableEffect(locked, docked, isActivePage) {
+        if (isActivePage) CastScreen.locked = locked && !docked
+        onDispose { if (isActivePage) CastScreen.locked = false }
+    }
+    // Locked: Back only shows the button that unlocks.
+    BackHandler(enabled = locked && !docked && isActivePage) { lockHintVisible = true }
     var resizeMode by session::resizeMode
     LaunchedEffect(player) { player?.setPlaybackSpeed(session.speed) }
     var playing by remember(player) { mutableStateOf(player?.isPlaying == true) }
@@ -506,8 +521,9 @@ fun MediaPlayer(
     val pipAvailable by pipController.available.collectAsStateWithLifecycle()
 
     val pipOwner = remember { Any() }
-    DisposableEffect(pipController, pipOwner, player, videoRatio, activePage, audioOnly, useVlc, running, streamGuard.loading) {
-        val ratio = videoRatio.takeIf { activePage && !audioOnly && !useVlc }
+    DisposableEffect(pipController, pipOwner, player, videoRatio, activePage, audioOnly, useVlc, running, streamGuard.loading, castUi) {
+        // On the TV there is nothing to float: only the picture of the casting icon.
+        val ratio = videoRatio.takeIf { activePage && !audioOnly && !useVlc && !castUi }
         pipController.offerVideo(
             pipOwner,
             ratio?.let { PipVideo(it, playing = running || streamGuard.loading, pause = pauseHere, close = {
