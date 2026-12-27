@@ -278,6 +278,21 @@ interface FolderDao {
     @Query("SELECT COUNT(*) FROM folders WHERE parentId = :id OR preTrashParentId = :id")
     suspend fun childCount(id: String): Int
 
+    /**
+     * Folders only guessed from old caption paths (they never got a clock) and with nothing left
+     * inside.
+     */
+    @Query(
+        """SELECT id FROM folders
+           WHERE chatId = :chatId AND changedAt = 0 AND trashedAt IS NULL AND pendingPublish = 0
+             AND isAvailableOffline = 0 AND createdAt < :createdBefore
+             AND NOT EXISTS (SELECT 1 FROM files
+                              WHERE files.folderId = folders.id OR files.preTrashFolderId = folders.id)
+             AND NOT EXISTS (SELECT 1 FROM folders AS child
+                              WHERE child.parentId = folders.id OR child.preTrashParentId = folders.id)"""
+    )
+    suspend fun emptyGuessedFolders(chatId: Long, createdBefore: Long): List<String>
+
     @Query("DELETE FROM folders WHERE id = :id")
     suspend fun delete(id: String)
 

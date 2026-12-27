@@ -71,11 +71,12 @@ class FolderStateSynchronizer(
                 RemoteFolderRead.Unavailable -> error("Folder state download failed")
             }
         }
+        applyLocally(chatId, merged(chatId, remote))
+        if (remote != null) dropGuessedFolders(chatId, remote.folders.mapTo(mutableSetOf()) { it.id })
         val state = merged(chatId, remote).copy(
             indexMessageId = pointIndexAt ?: remote?.indexMessageId,
             extra = remote?.extra.orEmpty()
         )
-        applyLocally(chatId, state)
 
         val staging = File(storagePaths.cacheDir, RemoteFolderState.FILE_NAME)
         val payload = FolderStateCodec.encode(state).toByteArray(Charsets.UTF_8)
@@ -129,9 +130,11 @@ class FolderStateSynchronizer(
         }.getOrNull()
     }
 
-    /** Never publishes, so applying other devices' changes cannot echo back. */
+    /**
+     * Never publishes, so applying other devices' changes cannot echo back. Changes made here and
+     * not sent yet are no reason to skip it: the newer clock wins per folder, and they stay pending.
+     */
     suspend fun pull(): Int = mutex.withLock {
-        if (folderDao.pendingPublishCount() > 0) return@withLock 0
         val chatId = storageChatId()
         var remote: RemoteFolderState? = null
         for (document in findStateDocuments(chatId)) {
@@ -141,6 +144,63 @@ class FolderStateSynchronizer(
         val found = remote ?: return@withLock 0
         indexMessageId = found.indexMessageId
         applyLocally(chatId, merged(chatId, found))
+    }
+
+    /** The newest folder document [refresh] already applied, per drive. */
+    private val appliedDocuments = mutableMapOf<Long, Long>()
+
+    /**
+     * Brings the folders of any drive up to date in a couple of requests, only reading. [found] are
+     * documents already at hand; without them the server looks for the newest, instead of paging
+     * through the whole drive. Only the main drive's folders are ever published from here.
+     */
+    suspend fun refresh(chatId: Long, found: List<RemoteDocument> = emptyList()): Int = mutex.withLock {
+        val documents = newestBurst(
+            found.ifEmpty {
+                telegramClient.searchDocuments(chatId, RemoteFolderState.MARKER, SEARCH_LIMIT)
+                    .ifEmpty { telegramClient.searchDocuments(chatId, RemoteFolderState.FILE_NAME, SEARCH_LIMIT) }
+                    .filter { it.isFolderState() }
+            }
+        )
+        val newest = documents.firstOrNull()?.messageId ?: return@withLock 0
+        if (appliedDocuments[chatId] == newest && folderDao.allFolders(chatId).isNotEmpty()) return@withLock 0
+        val reads = documents.map { read(it) }
+        val remote = reads.filterIsInstance<RemoteFolderRead.Ok>()
+            .fold(null as RemoteFolderState?) { all, read -> combined(all, read.state) }
+            ?: return@withLock 0
+        val isMain = settingsRepository.preferences.first().storageChatId == chatId
+        if (isMain) indexMessageId = remote.indexMessageId
+        val changed = applyLocally(chatId, merged(chatId, remote), publishMerges = isMain) +
+                dropGuessedFolders(chatId, remote.folders.mapTo(mutableSetOf()) { it.id })
+        if (reads.all { it is RemoteFolderRead.Ok }) appliedDocuments[chatId] = newest
+        changed
+    }
+
+    /**
+     * Before the folder document was read, a drive's folders were rebuilt from the paths in the
+     * captions. What is left of those after a move is an empty copy of the old place.
+     */
+    private suspend fun dropGuessedFolders(chatId: Long, known: Set<String>): Int {
+        val createdBefore = System.currentTimeMillis() - GUESSED_GRACE_MS
+        var dropped = 0
+        repeat(MAX_DEPTH) {
+            val empty = folderDao.emptyGuessedFolders(chatId, createdBefore).filterNot { it in known }
+            if (empty.isEmpty()) return dropped
+            empty.forEach { folderDao.delete(it) }
+            dropped += empty.size
+        }
+        return dropped
+    }
+
+    private fun RemoteDocument.isFolderState(): Boolean =
+        fileName == RemoteFolderState.FILE_NAME || caption.startsWith(RemoteFolderState.MARKER)
+
+    /** Two devices can publish at the same time: every document close to the newest one counts. */
+    private fun newestBurst(found: List<RemoteDocument>): List<RemoteDocument> {
+        val newest = found.maxByOrNull { it.messageId } ?: return emptyList()
+        return found
+            .filter { newest.dateSeconds - it.dateSeconds <= SAME_BURST_SECONDS }
+            .sortedByDescending { it.messageId }
     }
 
     private suspend fun read(document: RemoteDocument): RemoteFolderRead {
@@ -187,7 +247,11 @@ class FolderStateSynchronizer(
      * Updates instead of REPLACE: REPLACE deletes the row first, and the foreign keys would take
      * its subfolders with it.
      */
-    private suspend fun applyLocally(chatId: Long, state: RemoteFolderState): Int {
+    private suspend fun applyLocally(
+        chatId: Long,
+        state: RemoteFolderState,
+        publishMerges: Boolean = true
+    ): Int {
         var changed = 0
         for (entry in state.folders.sortedBy { depthOf(it, state.folders) }) {
             val existing = folderDao.byId(entry.id)
@@ -233,7 +297,7 @@ class FolderStateSynchronizer(
         tombstoneDao.upsert(
             state.deleted.map { FolderTombstoneEntity(it.id, chatId, it.deletedAt) }
         )
-        changed += folderMerger.mergeDuplicates(chatId)
+        changed += folderMerger.mergeDuplicates(chatId, publishMerges)
         val all = folderDao.allFolders(chatId)
         for (deletion in state.deleted) {
             val folder = all.firstOrNull { it.id == deletion.id } ?: continue
@@ -309,18 +373,12 @@ class FolderStateSynchronizer(
                 if (strict) throw e
                 break
             }
-            found += page.documents.filter {
-                it.fileName == RemoteFolderState.FILE_NAME ||
-                        it.caption.startsWith(RemoteFolderState.MARKER)
-            }
+            found += page.documents.filter { it.isFolderState() }
             if (found.isNotEmpty() && pagesAfterFirst++ >= EXTRA_PAGES) break
             if (page.nextFromMessageId == 0L) break
             fromMessageId = page.nextFromMessageId
         }
-        val newest = found.maxByOrNull { it.messageId } ?: return emptyList()
-        return found
-            .filter { newest.dateSeconds - it.dateSeconds <= SAME_BURST_SECONDS }
-            .sortedByDescending { it.messageId }
+        return newestBurst(found)
     }
 
     private suspend fun storageChatId(): Long {
@@ -337,6 +395,9 @@ class FolderStateSynchronizer(
         private val MAGIC = byteArrayOf(0x54, 0x44, 0x46, 0x53) // "TDFS"
         private val TRANSFER_LIMIT = 5.minutes
         private const val PAGE_SIZE = 100
+        private const val SEARCH_LIMIT = 20
+        /** An upload creates its folder a moment before its file row. */
+        private const val GUESSED_GRACE_MS = 10L * 60 * 1000
         private const val SQL_BATCH = 500
         private const val MAX_PAGES = 200
         private const val MAX_DEPTH = 64
