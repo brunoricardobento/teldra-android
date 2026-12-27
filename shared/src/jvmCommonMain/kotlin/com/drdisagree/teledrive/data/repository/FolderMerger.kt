@@ -35,7 +35,10 @@ class FolderMerger(
             if (groups.isEmpty()) return merged
             val now = System.currentTimeMillis()
             for (group in groups) {
-                val ordered = group.sortedWith(compareBy<FolderEntity>({ it.createdAt }, { it.id }))
+                // A folder only guessed from an old path (no clock) never replaces the real one.
+                val ordered = group.sortedWith(
+                    compareBy<FolderEntity>({ it.changedAt == 0L }, { it.createdAt }, { it.id })
+                )
                 val survivor = ordered.first()
                 ordered.drop(1).forEach { loser ->
                     fileDao.moveAllBetweenFolders(loser.id, survivor.id)

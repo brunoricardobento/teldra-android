@@ -168,6 +168,17 @@ class MovedOnPcTest {
         assertEquals("Images/Photos", folderOf("a"))
     }
 
+    @Test
+    fun `other drive - a guessed folder never takes the place of the real one`() = runBlocking {
+        turnOnOther()
+        folders.upsert(guessed("older", "Images", null).copy(createdAt = 0))
+        channelHas(OTHER_CHAT, photoPath = "Photos", photosIn = "images")
+
+        sync.syncChannel(OTHER_CHAT)
+
+        assertEquals(setOf("images", "photos"), folders.allFolders(OTHER_CHAT).map { it.id }.toSet())
+    }
+
     private fun entry(id: String, name: String, parentId: String?) =
         RemoteFolderEntry(id = id, parentId = parentId, name = name, createdAt = 1, modifiedAt = 1)
 
