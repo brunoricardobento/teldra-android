@@ -16,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - run: |
           set -o pipefail
-          ./gradlew :shared:desktopTest --tests '*MovedOnPcTest' 2>&1 | tee /tmp/out.txt || {
-            grep -E '^e: |FAILED|AssertionError|ComparisonFailure|Exception|expected|MovedOnPcTest.kt:[0-9]+' /tmp/out.txt | head -45 | while read -r l; do echo "::error::$l"; done; exit 1; }
+          ./gradlew :shared:desktopTest --tests '*MainDriveMoveTest' 2>&1 | tee /tmp/out.txt || {
+            grep -E '^e: |FAILED|AssertionError|ComparisonFailure|Exception|expected|Test.kt:[0-9]+' /tmp/out.txt | head -45 | while read -r l; do echo "::error::$l"; done; exit 1; }
       - if: always()
-        run: python3 -c "import glob,re;[print('::notice::'+m) for f in glob.glob('shared/build/test-results/**/*MovedOnPc*.xml',recursive=True) for m in re.findall(r'<testcase name=\"[^\"]*\"[^>]*>(?:\s*<failure message=\"[^\"]*\")?',open(f).read())]"
+        run: python3 -c "import glob,re;[print('::notice::'+m) for f in glob.glob('shared/build/test-results/**/*MainDrive*.xml',recursive=True) for m in re.findall(r'<testcase name=\"[^\"]*\"[^>]*>(?:\s*<failure message=\"[^\"]*\")?',open(f).read())]"
