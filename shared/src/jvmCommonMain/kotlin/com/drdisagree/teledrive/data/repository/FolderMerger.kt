@@ -18,13 +18,13 @@ class FolderMerger(
     private val mergedFolders: MergedFolders
 ) {
 
-    suspend fun mergeDuplicates(chatId: Long): Int {
-        val merged = database.inImmediateTransaction { mergeAll(chatId) }
+    suspend fun mergeDuplicates(chatId: Long, publish: Boolean = true): Int {
+        val merged = database.inImmediateTransaction { mergeAll(chatId, publish) }
         if (merged > 0) SafeLog.d(TAG, "Merged $merged duplicate folders")
         return merged
     }
 
-    private suspend fun mergeAll(chatId: Long): Int {
+    private suspend fun mergeAll(chatId: Long, publish: Boolean): Int {
         var merged = 0
         repeat(MAX_PASSES) {
             val groups = folderDao.allFolders(chatId)
@@ -35,7 +35,10 @@ class FolderMerger(
             if (groups.isEmpty()) return merged
             val now = System.currentTimeMillis()
             for (group in groups) {
-                val ordered = group.sortedWith(compareBy<FolderEntity>({ it.createdAt }, { it.id }))
+                // A folder only guessed from an old path (no clock) never replaces the real one.
+                val ordered = group.sortedWith(
+                    compareBy<FolderEntity>({ it.changedAt == 0L }, { it.createdAt }, { it.id })
+                )
                 val survivor = ordered.first()
                 ordered.drop(1).forEach { loser ->
                     fileDao.moveAllBetweenFolders(loser.id, survivor.id)
@@ -48,7 +51,7 @@ class FolderMerger(
                     merged++
                 }
             }
-            folderDao.markPendingPublish()
+            if (publish) folderDao.markPendingPublish()
         }
         return merged
     }

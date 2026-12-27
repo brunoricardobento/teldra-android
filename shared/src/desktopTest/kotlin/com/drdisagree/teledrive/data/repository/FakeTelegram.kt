@@ -93,6 +93,12 @@ internal class FakeTelegram : TelegramClient by unused() {
         )
     }
 
+    override suspend fun searchDocuments(chatId: Long, query: String, limit: Int): List<RemoteDocument> =
+        (documents + listOfNotNull(folderStateDocument) + storedFiles.keys)
+            .filter { it.caption.startsWith(query) || it.fileName == query }
+            .sortedByDescending { it.messageId }
+            .take(limit)
+
     fun uploadedFolderState(): RemoteFolderState = Json { ignoreUnknownKeys = true }
         .decodeFromString(
             RemoteFolderState.serializer(),

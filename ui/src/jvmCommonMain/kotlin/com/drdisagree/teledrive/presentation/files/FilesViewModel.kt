@@ -183,7 +183,10 @@ class FilesViewModel(
         _refreshing.update { true }
         viewModelScope.launch {
             val startedAt = System.currentTimeMillis()
-            when (val result = syncRepository.fullResync()) {
+            // Inside a folder, the drive to read is the one the folder belongs to.
+            val drive = folderId?.let { fileRepository.getFolder(it)?.chatId }
+            val read = drive?.let { syncRepository.fullResyncChannel(it) } ?: syncRepository.fullResync()
+            when (val result = read) {
                 is AppResult.Success -> {
                     val stats = result.value
                     if (stats.inserted > 0 || stats.updated > 0) {

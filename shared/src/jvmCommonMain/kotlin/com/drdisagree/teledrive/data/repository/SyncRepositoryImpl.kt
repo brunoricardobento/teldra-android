@@ -43,15 +43,16 @@ import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -109,6 +110,9 @@ class SyncRepositoryImpl(
 
     override suspend fun syncOnStart(): AppResult<SyncStats> {
         fileDao.repairBackedUpStates()
+        // Reading the files of several drives can take long; where the folders are, only seconds.
+        val main = settingsRepository.preferences.first().storageChatId
+        (listOfNotNull(main) + otherDrives()).forEach { refreshFolders(it) }
         return runSync(incremental = fileDao.fileCount(activeChannel.id()) > 0).also {
             // Teldra: os outros discos ligados ao mesmo tempo também ficam em dia.
             val prefs = settingsRepository.preferences.first()
@@ -153,7 +157,33 @@ class SyncRepositoryImpl(
         if (syncMutex.isLocked) return null
         val since = System.currentTimeMillis() - lastFullSyncAt
         if (since in 0 until CATCH_UP_INTERVAL_MS) return null
-        return runSync(incremental = false, quiet = true)
+        // The folders first: the read of a big main drive takes a while.
+        otherDrives().forEach { refreshFolders(it) }
+        return runSync(incremental = false, quiet = true).also {
+            otherDrives().filter { isFullReadDue(it) }.forEach { chatId ->
+                runSync(incremental = false, quiet = true, only = chatId)
+            }
+        }
+    }
+
+    /** The drives that are on beside the main one. */
+    private suspend fun otherDrives(): List<Long> {
+        val prefs = settingsRepository.preferences.first()
+        return prefs.extraActiveChats.filter { it != prefs.storageChatId }
+    }
+
+    /**
+     * Files moved, renamed or deleted elsewhere while the app was closed only show in a read to the
+     * end. The main drive gets one on every return to the app; the others, twice a day at most.
+     */
+    private suspend fun isFullReadDue(chatId: Long): Boolean {
+        val last = settingsRepository.preferences.first().fullReadTimes[chatId] ?: return true
+        return System.currentTimeMillis() - last !in 0 until OTHER_FULL_READ_INTERVAL_MS
+    }
+
+    private suspend fun refreshFolders(chatId: Long, found: List<RemoteDocument> = emptyList()) {
+        runCatching { folderStateSynchronizer.refresh(chatId, found) }
+            .onFailure { SafeLog.w(TAG, "Folder state refresh failed", it) }
     }
 
     private suspend fun runSync(
@@ -231,6 +261,8 @@ class SyncRepositoryImpl(
 
         if (!incremental && fileDao.fileCount(chatId) == 0) setFullyIndexed(chatId, false)
         var fromSnapshot = 0
+        // Before the files, so that each one finds its folder where it is now.
+        if (only != null) refreshFolders(chatId)
         if (only != null && !incremental && fileDao.fileCount(chatId) == 0) {
             fromSnapshot = applySnapshot(chatId, quiet)
         }
@@ -383,6 +415,9 @@ class SyncRepositoryImpl(
             }
             detached = detach(stale)
             setFullyIndexed(chatId, true)
+            settingsRepository.update {
+                it.copy(fullReadTimes = it.fullReadTimes + (chatId to System.currentTimeMillis()))
+            }
         }
         _lockedFileCounts.update { counts ->
             val known = if (partial) maxOf(counts[chatId] ?: 0, locked) else locked
@@ -406,15 +441,22 @@ class SyncRepositoryImpl(
     }
 
     override suspend fun followRemoteChanges() {
-        activeChannel.observe().filterNotNull().collectLatest { chatId ->
-            runCatching { telegramClient.openChat(chatId) }
-            try {
-                ChangeBatcher(LIVE_BATCH_MS).run(telegramClient.messageChanges(chatId)) { updated, deleted ->
-                    applyRemoteChanges(chatId, updated, deleted)
-                }
-            } finally {
-                withContext(NonCancellable) { runCatching { telegramClient.closeChat(chatId) } }
+        settingsRepository.preferences
+            .map { prefs -> setOfNotNull(prefs.storageChatId) + prefs.extraActiveChats }
+            .distinctUntilChanged()
+            .collectLatest { chats ->
+                coroutineScope { chats.forEach { chatId -> launch { followChat(chatId) } } }
             }
+    }
+
+    private suspend fun followChat(chatId: Long) {
+        runCatching { telegramClient.openChat(chatId) }
+        try {
+            ChangeBatcher(LIVE_BATCH_MS).run(telegramClient.messageChanges(chatId)) { updated, deleted ->
+                applyRemoteChanges(chatId, updated, deleted)
+            }
+        } finally {
+            withContext(NonCancellable) { runCatching { telegramClient.closeChat(chatId) } }
         }
     }
 
@@ -432,7 +474,10 @@ class SyncRepositoryImpl(
                 .filter { it !in pendingDeletes }
                 .mapNotNull { telegramClient.getDocument(chatId, it) }
 
-            if (documents.any { it.isFolderState() }) {
+            val folderStates = documents.filter { it.isFolderState() }
+            if (folderStates.isNotEmpty() && chatId in otherDrives()) {
+                refreshFolders(chatId, folderStates)
+            } else if (folderStates.isNotEmpty()) {
                 runCatching { folderStateSynchronizer.pull() }
                     .onFailure { SafeLog.w(TAG, "Folder state pull failed", it) }
                 if (folderDao.pendingPublishCount() > 0) publishScheduler.kick()
@@ -771,6 +816,7 @@ class SyncRepositoryImpl(
         private const val MAX_PAGES = 2000
         private const val SQL_BATCH = 500
         private const val CATCH_UP_INTERVAL_MS = 60_000L
+        private const val OTHER_FULL_READ_INTERVAL_MS = 12L * 60 * 60 * 1000
         private const val LIVE_BATCH_MS = 2_000L
     }
 

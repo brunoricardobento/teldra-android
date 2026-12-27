@@ -150,6 +150,9 @@ interface TelegramClient {
 
     suspend fun fetchDocuments(chatId: Long, fromMessageId: Long, limit: Int): RemoteDocumentPage
 
+    /** Newest documents of the chat that match [query], found by the server in one request. */
+    suspend fun searchDocuments(chatId: Long, query: String, limit: Int): List<RemoteDocument>
+
     suspend fun getDocument(chatId: Long, messageId: Long): RemoteDocument?
 
     suspend fun editCaption(chatId: Long, messageId: Long, caption: String)

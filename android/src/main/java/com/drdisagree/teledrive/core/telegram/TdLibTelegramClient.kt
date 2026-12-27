@@ -1264,12 +1264,13 @@ class TdLibTelegramClient(
     private suspend fun searchMessages(
         chatId: Long,
         fromMessageId: Long,
-        limit: Int
+        limit: Int,
+        query: String = ""
     ): TdApi.FoundChatMessages = send(
         TdApi.SearchChatMessages(
             chatId,
             null,
-            "",
+            query,
             null,
             fromMessageId,
             0,
@@ -1277,6 +1278,13 @@ class TdLibTelegramClient(
             null
         )
     )
+
+    override suspend fun searchDocuments(
+        chatId: Long,
+        query: String,
+        limit: Int
+    ): List<RemoteDocument> =
+        searchMessages(chatId, 0L, limit, query).messages.mapNotNull { it.toRemoteDocument() }
 
     override suspend fun getDocument(chatId: Long, messageId: Long): RemoteDocument? =
         runCatching { send(TdApi.GetMessage(chatId, messageId)).toRemoteDocument() }

@@ -153,6 +153,11 @@ class SettingsRepositoryImpl(
             diskTelegramActive = this[PreferenceKeys.DISK_TELEGRAM_ACTIVE] ?: defaults.diskTelegramActive,
             extraActiveChats = this[PreferenceKeys.EXTRA_ACTIVE_CHATS]?.mapNotNull { it.toLongOrNull() }?.toSet() ?: defaults.extraActiveChats,
             fullyIndexedChats = this[PreferenceKeys.FULLY_INDEXED_CHATS]?.mapNotNull { it.toLongOrNull() }?.toSet() ?: defaults.fullyIndexedChats,
+            fullReadTimes = this[PreferenceKeys.FULL_READ_TIMES]?.mapNotNull { entry ->
+                val chatId = entry.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+                val at = entry.substringAfter(':', "").toLongOrNull() ?: return@mapNotNull null
+                chatId to at
+            }?.toMap() ?: defaults.fullReadTimes,
             diskDriveActive = this[PreferenceKeys.DISK_DRIVE_ACTIVE] ?: defaults.diskDriveActive,
             albumGridSize = this[PreferenceKeys.ALBUM_GRID_SIZE] ?: defaults.albumGridSize,
             layoutDensity = enumOrDefault(
@@ -260,6 +265,7 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.DISK_TELEGRAM_ACTIVE] = prefs.diskTelegramActive
         this[PreferenceKeys.EXTRA_ACTIVE_CHATS] = prefs.extraActiveChats.map { it.toString() }.toSet()
         this[PreferenceKeys.FULLY_INDEXED_CHATS] = prefs.fullyIndexedChats.map { it.toString() }.toSet()
+        this[PreferenceKeys.FULL_READ_TIMES] = prefs.fullReadTimes.map { (chatId, at) -> "$chatId:$at" }.toSet()
         this[PreferenceKeys.DISK_DRIVE_ACTIVE] = prefs.diskDriveActive
         this[PreferenceKeys.GRID_SIZE] = prefs.gridSize
         this[PreferenceKeys.ALBUM_GRID_SIZE] = prefs.albumGridSize

@@ -47,6 +47,8 @@ data class UserPreferences(
     val extraActiveChats: Set<Long> = emptySet(),
     /** Drives read to the end at least once; the others are read in full, not only the new messages. */
     val fullyIndexedChats: Set<Long> = emptySet(),
+    /** When each drive was last read to the end (ms), so the ones that are not the main are not read too often. */
+    val fullReadTimes: Map<Long, Long> = emptyMap(),
     val diskDriveActive: Boolean = true,
     val albumGridSize: Int = 3,
     val layoutDensity: LayoutDensity = LayoutDensity.COMFORTABLE,
