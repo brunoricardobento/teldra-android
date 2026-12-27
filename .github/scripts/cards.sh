@@ -11,11 +11,25 @@ cards() {
 START=$(date +%s)
 adb shell pm grant "$P" android.permission.POST_NOTIFICATIONS
 adb logcat -c
-say "== Paused for 5 minutes with the app idle, then Play from outside"
-rig open 5; adb shell input keyevent HOME; sleep 2; adb shell input keyevent MEDIA_PAUSE; sleep 5
-adb shell input keyevent SLEEP; sleep 290; cards "paused 5 min"
-say "  process: $(adb shell dumpsys activity processes | tr -d '\r' | grep -E "isFrozen|$P" | grep -iE 'frozen|Proc #' | head -4 | tr '\n' ' ')"
-adb shell input keyevent MEDIA_PLAY; sleep 6; cards "play"
+frozen() { say "  [$1] frozen: $(adb shell dumpsys activity processes | tr -d '\r' | awk -v p=":$P/" '/ProcessRecord\{/&&/^ *\*/{on=index($0,p)>0} on&&/isFrozen=/{match($0,/isFrozen=[a-z]*/);print substr($0,RSTART,RLENGTH)}' | tr '\n' ' ') pid $(adb shell pidof "$P" | tr -d '\r')"; }
+state() { say "  [$1] $(adb shell dumpsys media_session | tr -d '\r' | grep -A12 'teldra-video' | grep -oE 'state=[A-Z]+\([0-9]\)' | head -1)"; }
+paused() { adb shell am force-stop "$P"; sleep 1; rig open 5; adb shell input keyevent HOME; sleep 2; adb shell input keyevent MEDIA_PAUSE; sleep 4; }
+tap() {
+  adb shell cmd statusbar expand-notifications; sleep 3
+  adb exec-out uiautomator dump /dev/tty > /tmp/ui.xml 2>/dev/null
+  B=$(tr '>' '\n' < /tmp/ui.xml | grep -iE 'content-desc="(Play|Reproduzir)' | grep -oE 'bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+  set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2))
+  say "  play button at: ${B:-not found}"; sleep 6; adb shell cmd statusbar collapse
+}
+say "== 1. Screen off for 60 s, Play key"
+paused; adb shell input keyevent SLEEP; sleep 60; frozen before; state before; adb shell input keyevent MEDIA_PLAY; sleep 6; frozen after; state after
+adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2
+say "== 2. Frozen by hand, Play key"
+paused; adb shell am freeze --sticky "$P" 2>&1 | head -2; sleep 2; frozen before; adb shell input keyevent MEDIA_PLAY; sleep 6; frozen after; state after
+say "== 3. Not frozen, Play on the card"
+paused; frozen before; tap; frozen after; state after
+say "== 4. Frozen by hand, Play on the card"
+paused; adb shell am freeze --sticky "$P" 2>&1 | head -2; sleep 2; frozen before; tap; frozen after; state after
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20
 split -l 12 /tmp/cards.txt /tmp/cards.part.
