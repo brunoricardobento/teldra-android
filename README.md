@@ -14,7 +14,7 @@ This is the Android app of [Teldra](https://github.com/brunoricardobento/Teldra)
 - **Music player** with an "Up next" queue, lyrics (.lrc), playlists (.m3u8), sleep timer and lock-screen controls.
 - **Video player** based on VLC, which opens formats the phone cannot play by itself, with subtitles.
 - **Gallery** with photos, videos and music from every drive.
-- **Cast to your TV** (Chromecast), with subtitles and conversion for videos the TV cannot play.
+- **Cast to your TV** (Chromecast and DLNA TVs such as Samsung and LG), with subtitles, a choice of audio track and conversion for videos the Chromecast cannot play.
 - **Your drives in other apps**, through Android's file picker.
 - **Telegram proxy** for countries where Telegram is blocked.
 - **8 languages**: English, Portuguese (Portugal and Brazil), Spanish, Italian, Russian, Indonesian and Simplified Chinese.
@@ -37,7 +37,7 @@ This is the Android app of [Teldra](https://github.com/brunoricardobento/Teldra)
 
 ## Install
 
-Download **Teldra-Android.apk** from this repository's [latest release](../../releases/latest) (the same file is in the [Teldra release](https://github.com/brunoricardobento/Teldra/releases/latest)) and open it on your phone. Android asks you to allow installing apps from your browser or file manager the first time. Requires Android 8.0 or newer.
+Download **Teldra-Android.apk** from this repository's [latest release](../../releases/latest) and open it on your phone. Android asks you to allow installing apps from your browser or file manager the first time. Requires Android 8.0 or newer.
 
 The app checks that same page for new versions and offers to update itself.
 
@@ -57,7 +57,7 @@ For Google Drive, the app walks you through creating your own OAuth credential.
 
     ./gradlew :android:assembleDebug
 
-The APK is written to `android/build/outputs/apk/debug/`, signed with your local debug key, so it cannot update the official app. The official APK, signed with Teldra's own key, is in this repository's [Releases](../../releases/latest) and in the [Teldra releases](https://github.com/brunoricardobento/Teldra/releases/latest).
+The APK is written to `android/build/outputs/apk/debug/`, signed with your local debug key, so it cannot update the official app. The official APK, signed with Teldra's own key, is in this repository's [Releases](../../releases/latest).
 
 ## Support the project
 
