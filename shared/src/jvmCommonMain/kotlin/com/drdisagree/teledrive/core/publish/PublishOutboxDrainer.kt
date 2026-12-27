@@ -76,17 +76,27 @@ class PublishOutboxDrainer(
         }
 
         repeat(MAX_FOLDER_PUSHES) {
-            if (folderDao.pendingPublishCount() == 0) return true
-            val before = folderSnapshot()
-            val pushed = runCatching { folderStateSynchronizer.push() }
-                .onFailure { SafeLog.w(TAG, "Folder state push failed", it) }
-                .isSuccess
-            if (!pushed) return false
-            database.inImmediateTransaction {
-                if (folderSnapshot() == before) folderDao.clearPendingPublish()
+            val drives = folderDao.drivesPendingPublish()
+            if (drives.isEmpty()) return true
+            var allPushed = true
+            for (chatId in drives) {
+                if (isStopped()) return false
+                val before = folderSnapshot(chatId)
+                val pushed = runCatching { folderStateSynchronizer.push(chatId) }
+                    .onFailure { SafeLog.w(TAG, "Folder state push failed", it) }
+                    .isSuccess
+                // A drive that cannot be written now does not hold the other ones back.
+                if (!pushed) {
+                    allPushed = false
+                    continue
+                }
+                database.inImmediateTransaction {
+                    if (folderSnapshot(chatId) == before) folderDao.clearPendingPublish(chatId)
+                }
             }
+            if (!allPushed) return false
         }
-        return folderDao.pendingPublishCount() == 0
+        return folderDao.drivesPendingPublish().isEmpty()
     }
 
     private suspend fun waitOut(
@@ -121,9 +131,9 @@ class PublishOutboxDrainer(
         }
     }
 
-    private suspend fun folderSnapshot() = Pair(
-        folderDao.allFoldersAnyOwner().map { it.copy(pendingPublish = false) }.sortedBy { it.id },
-        tombstoneDao.all().sortedBy { it.id }
+    private suspend fun folderSnapshot(chatId: Long) = Pair(
+        folderDao.allFolders(chatId).map { it.copy(pendingPublish = false) }.sortedBy { it.id },
+        tombstoneDao.inChat(chatId).sortedBy { it.id }
     )
 
     /**

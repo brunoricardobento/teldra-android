@@ -32,7 +32,7 @@ class MainDriveMoveTest {
     @Test
     fun `a change of this phone still waiting to be sent does not hold the move back`() = runBlocking {
         indexed()
-        folders.markPendingPublish()
+        folders.markPendingPublish(TEST_CHAT)
         channelHas(photosIn = "images")
 
         sync.fullResync()
@@ -54,7 +54,7 @@ class MainDriveMoveTest {
     private suspend fun indexed() {
         channelHas(photosIn = null)
         sync.fullResync()
-        folders.clearPendingPublish()
+        folders.clearPendingPublish(TEST_CHAT)
         assertEquals("Photos", harness.folderPaths.pathOf("photos"))
     }
 

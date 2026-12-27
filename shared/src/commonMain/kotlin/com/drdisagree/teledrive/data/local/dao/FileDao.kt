@@ -62,9 +62,6 @@ interface FileDao {
     @Query("UPDATE files SET pendingPublish = 1 WHERE id IN (:ids)")
     suspend fun markPendingPublish(ids: List<String>)
 
-    @Query("UPDATE files SET pendingPublish = 1 WHERE folderId IN (:folderIds)")
-    suspend fun markPendingPublishInFolders(folderIds: List<String>)
-
     @Query("SELECT id, folderId, remoteBase FROM files WHERE folderId IN (:folderIds)")
     suspend fun publishedFoldersIn(folderIds: List<String>): List<PublishedFolder>
 
