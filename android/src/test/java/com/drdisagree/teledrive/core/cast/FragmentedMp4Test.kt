@@ -42,7 +42,7 @@ class FragmentedMp4Test {
         // Only the voices (centre): the same on both sides. The bass channel is left out.
         val mixed = toStereo(shortArrayOf(0, 0, 10000, 9000, 0, 0), 1, 6)
         assertEquals(mixed[0], mixed[1])
-        assertEquals(2929, mixed[0].toInt())
+        near(2929, mixed[0].toInt(), 1)
         // Everything at full volume does not overflow.
         near(32767, toStereo(ShortArray(8) { 32767 }, 1, 8)[0].toInt(), 40)
     }

@@ -61,7 +61,7 @@ class FragmentedMp4(
             box("ftyp", "iso5".toByteArray(), u32(512), "iso5iso6avc1mp41".toByteArray()),
             box(
                 "moov",
-                box("mvhd", u32(0, 0, 0, 1000, durationMs, 0x10000), u16(0x100, 0), u32(0, 0), MATRIX, u32(0, 0, 0, 0, 0, 0, 0, 3)),
+                box("mvhd", u32(0, 0, 0, 1000, durationMs, 0x10000), u16(0x100, 0), u32(0, 0), MATRIX, u32(0, 0, 0, 0, 0, 0, 3)),
                 track(1, true, VIDEO_SCALE, avc1),
                 track(2, false, rate, mp4a),
                 box("mvex", box("mehd", u32(0, durationMs)), box("trex", u32(0, 1, 1, 0, 0, 0)), box("trex", u32(0, 2, 1, 0, 0, 0))),

@@ -99,3 +99,66 @@ jobs:
         run: |
           h=$(grep -o '"identityHash": "[^"]*"' shared/schemas/*/20.json); echo "ESQUEMA $h"
 
+
+  conversor:
+    name: Conversor de som (emulador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Descodificador de áudio FFmpeg
+        uses: ./.github/actions/build-ffmpeg-decoder
+
+      - name: Filmes de teste
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          D=android/src/androidTest/assets; mkdir -p $D
+          V='testsrc=size=1280x720:rate=24000/1001'
+          # A short beep every 5 s: it shows whether picture and sound stay in step.
+          B='aevalsrc=if(lt(mod(t\,5)\,0.2)\,0.6*sin(2*PI*880*t)\,0):s=48000'
+          H='-c:v libx264 -preset veryfast -pix_fmt yuv420p -bf 3 -g 48'
+          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -t 40 -map 0:v -map 1:a -map 1:a $H -c:a:0 eac3 -ac:a:0 6 -c:a:1 aac -ac:a:1 2 $D/eac3.mkv
+          ffmpeg -v error -y -f lavfi -i "$V" -f lavfi -i "$B" -t 40 $H -c:a dca -strict -2 -ac 6 $D/dts.mkv
+          ls -l $D
+
+      - name: Compilar a app de teste
+        run: |
+          set -o pipefail
+          ./gradlew :android:assembleDebug :android:assembleDebugAndroidTest -PwithFfmpegDecoder -PsplitAbis=false -Pabi=x86_64 2>&1 | tee /tmp/saida.txt || {
+            grep -E '^e: |FAILED|error:' /tmp/saida.txt | head -30 | while read -r l; do echo "::error::$l"; done; exit 1; }
+
+      - name: Converter no emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | sdkmanager --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' >/dev/null
+          echo no | avdmanager create avd -n t -k 'system-images;android-34;google_apis;x86_64' -d pixel_6 >/dev/null
+          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/tmp/emu.txt 2>&1 &)
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb install -r -t "$(find android/build/outputs/apk/debug -name '*.apk' | head -1)"
+          adb install -r -t "$(find android/build/outputs/apk/androidTest -name '*.apk' | head -1)"
+          adb logcat -c
+          R=$(adb shell pm list instrumentation | sed -n 's/^instrumentation:\([^ ]*\).*teledrive.*/\1/p' | head -1)
+          adb shell am instrument -w -e class com.drdisagree.teledrive.core.cast.SoundConverterTest "$R" | tee /tmp/res.txt
+          adb logcat -d | grep -E 'TELDRA|TeldraCast|AndroidRuntime' | tail -40
+          PKG=$(adb shell pm list instrumentation | sed -n 's/.*target=\([^)]*\)).*/\1/p' | grep teledrive | head -1 | tr -d '\r')
+          grep -q '^OK' /tmp/res.txt || bad=1
+          for f in eac3-0 eac3-17 dts-9 aac-9; do
+            adb exec-out run-as "$PKG" cat files/$f.mp4 > $f.mp4
+            s=$(adb exec-out run-as "$PKG" cat files/$f.mp4.start)
+            st=$(ffprobe -v error -show_entries stream=codec_name,channels,start_time,duration -of csv=p=0 $f.mp4 | tr '\n' ' ')
+            er=$(ffmpeg -v warning -i $f.mp4 -f null - 2>&1 | head -5 | tr '\n' ' ')
+            # Where each beep is, in film time: it has to be a multiple of 5 s.
+            bp=$(ffmpeg -hide_banner -i $f.mp4 -vn -af silencedetect=n=-35dB:d=1 -f null - 2>&1 | sed -n 's/.*silence_end: \([0-9.]*\).*/\1/p' | awk -v s="$s" '{printf "%.3f ", $1 + s/1000000 - 0.2}')
+            echo "::notice::$f inicio=$s [$st] bips: $bp avisos: $er"
+          done
+          if [ -n "$bad" ]; then grep -vE '^$' /tmp/res.txt | head -40 | while read -r l; do echo "::error::$l"; done; exit 1; fi
