@@ -150,10 +150,10 @@ jobs:
           adb install -r -t "$(find android/build/outputs/apk/debug -name '*.apk' | head -1)"
           adb install -r -t "$(find android/build/outputs/apk/androidTest -name '*.apk' | head -1)"
           adb logcat -c
-          R=$(adb shell pm list instrumentation | sed -n 's/^instrumentation:\([^ ]*\).*teledrive.*/\1/p' | head -1)
+          R=$(adb shell pm list instrumentation | sed -n 's/^instrumentation:\([^ ]*teldra[^ ]*\).*/\1/p' | head -1)
           adb shell am instrument -w -e class com.drdisagree.teledrive.core.cast.SoundConverterTest "$R" | tee /tmp/res.txt
           adb logcat -d | grep -E 'TELDRA|TeldraCast|AndroidRuntime' | tail -40
-          PKG=$(adb shell pm list instrumentation | sed -n 's/.*target=\([^)]*\)).*/\1/p' | grep teledrive | head -1 | tr -d '\r')
+          PKG=$(adb shell pm list instrumentation | sed -n 's/.*target=\([^)]*\)).*/\1/p' | grep teldra | head -1 | tr -d '\r')
           grep -q '^OK' /tmp/res.txt || bad=1
           for f in eac3-0 eac3-17 dts-9 aac-9; do
             adb exec-out run-as "$PKG" cat files/$f.mp4 > $f.mp4
