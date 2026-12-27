@@ -295,8 +295,10 @@ class MusicController(
     fun pause() {
         // Connecting only to pause would take over the TV, and the pause would go to the film on it.
         if (controller == null && !store.sessionLive.value) return
-        if (tvShowingVideo()) return
-        withController { c -> if (c.isPlaying || c.playWhenReady) c.pause() }
+        val c = controller
+        val remote = c != null && runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false)
+        if ((c == null || remote) && tvShowingVideo()) return
+        withController { if (it.isPlaying || it.playWhenReady) it.pause() }
     }
     fun togglePlay() = withController { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     fun next() = withController { it.seekToNext() }
