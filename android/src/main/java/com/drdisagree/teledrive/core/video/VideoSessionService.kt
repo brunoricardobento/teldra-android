@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.drdisagree.teledrive.core.media.MediaCard
 import com.drdisagree.teledrive.presentation.MainActivity
 
 /**
@@ -68,16 +69,21 @@ private class VideoSessionPlayer(player: Player, private val queue: VideoQueueCo
 @UnstableApi
 class VideoSessionService : MediaSessionService() {
 
+    private val card by lazy { MediaCard(this, MediaCard.VIDEO) }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
         // Media3 holds the card in place for 10 minutes after a pause (foreground service), and
         // Android does not let that one be swiped away. Paused, it is let go at once.
         setForegroundServiceTimeoutMs(0)
+        setMediaNotificationProvider(card)
+        card.start()
         current?.let { attach(it) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (card.swipedWhilePlaying(intent, current?.player)) return START_STICKY
         current?.let { attach(it) }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -95,6 +101,7 @@ class VideoSessionService : MediaSessionService() {
 
     override fun onDestroy() {
         instance = null
+        card.stop()
         sessions.toList().forEach { runCatching { removeSession(it) } }
         val pending = current
         val app = applicationContext

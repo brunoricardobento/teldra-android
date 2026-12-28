@@ -22,6 +22,7 @@ import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.flow.collectLatest
+import com.drdisagree.teledrive.core.media.MediaCard
 import com.drdisagree.teledrive.presentation.MainActivity
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -68,8 +69,24 @@ class MusicPlaybackService : MediaLibraryService() {
     /** O leitor atual foi feito sem o Chromecast («Reproduzir neste aparelho»). */
     private var sessionLocalOnly = false
 
+    private val card by lazy { MediaCard(this, MediaCard.MUSIC) }
+
+    /**
+     * Paused on the phone, the card can be swiped away at once (Media3 holds it for 10 minutes).
+     * With the TV that hold stays: it keeps the phone serving the music with the screen off.
+     */
+    private fun holdCard() =
+        setForegroundServiceTimeoutMs(if (sp.isRemote()) DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS else 0)
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (session != null && card.swipedWhilePlaying(intent, sp)) return START_STICKY
+        return super.onStartCommand(intent, flags, startId)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        setMediaNotificationProvider(card)
+        card.start()
         ensureSession()
         // A biblioteca para o Android Auto: segue o índice do disco ativo.
         scope.launch {
@@ -121,6 +138,7 @@ class MusicPlaybackService : MediaLibraryService() {
             .build()
         sp = buildSessionPlayer(player)
         sp.addListener(listener)
+        holdCard()
 
         val openApp = PendingIntent.getActivity(
             this, 0,
@@ -222,6 +240,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        card.stop()
         if (session != null) saveSession()
         runCatching { TeldraMusicWidget.update(this, widgetState().copy(playing = false)) }
         scope.cancel()
@@ -240,6 +259,8 @@ class MusicPlaybackService : MediaLibraryService() {
     // ---------------------------------------------------------------- estado
 
     private val listener = object : Player.Listener {
+        override fun onDeviceInfoChanged(deviceInfo: androidx.media3.common.DeviceInfo) = holdCard()
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             mediaItem ?: return
             val queue = store.queue.value
