@@ -354,7 +354,7 @@ class FileRepositoryImpl(
             changedAt = now
         )
         folderDao.upsert(folder)
-        markFolderStateDirty()
+        markFolderStateDirty(chatId)
         return AppResult.Success(folder.toDomain())
     }
 
@@ -395,7 +395,7 @@ class FileRepositoryImpl(
             return AppResult.Failure(AppError.FolderNameTaken)
         }
         folderDao.rename(id, sanitized, System.currentTimeMillis())
-        markFolderStateDirty()
+        markFolderStateDirty(driveOf(id))
         markFolderContentsDirty(id)
         return AppResult.Success(Unit)
     }
@@ -527,7 +527,7 @@ class FileRepositoryImpl(
             )
         }
         folderDao.move(id, targetParentId, System.currentTimeMillis())
-        markFolderStateDirty()
+        markFolderStateDirty(driveOf(id))
         markFolderContentsDirty(id)
         return AppResult.Success(Unit)
     }
@@ -557,25 +557,19 @@ class FileRepositoryImpl(
      * Captions carry the folder id, and that id does not change when a folder moves or gets a new
      * name: the folder document alone tells the other devices. Editing every caption only to
      * refresh its path cost one request per file and made Telegram ask for pauses (FloodWait).
-     * Only files whose caption lacks the id still need it. The folder document is published for
-     * the main drive only, so on the other drives every caption still carries the change.
+     * Only files whose caption lacks the id still need it.
      */
     private suspend fun markFolderContentsDirty(folderId: String) {
         val chatId = driveOf(folderId)
-        val folderDocumentPublished = chatId == activeChannel.id()
         var frontier = listOf(folderId)
         var guard = 0
         while (frontier.isNotEmpty() && guard++ < MAX_FOLDER_DEPTH) {
             frontier.chunked(SQL_BATCH).forEach { batch ->
-                if (folderDocumentPublished) {
-                    fileDao.publishedFoldersIn(batch)
-                        .filter { FileBase.fromText(it.remoteBase)?.folderId != it.folderId }
-                        .map { it.id }
-                        .chunked(SQL_BATCH)
-                        .forEach { fileDao.markPendingPublish(it) }
-                } else {
-                    fileDao.markPendingPublishInFolders(batch)
-                }
+                fileDao.publishedFoldersIn(batch)
+                    .filter { FileBase.fromText(it.remoteBase)?.folderId != it.folderId }
+                    .map { it.id }
+                    .chunked(SQL_BATCH)
+                    .forEach { fileDao.markPendingPublish(it) }
             }
             frontier = frontier.flatMap { parent ->
                 folderDao.childrenOf(parent, chatId).map { it.id }
@@ -590,8 +584,8 @@ class FileRepositoryImpl(
         publishScheduler.kick()
     }
 
-    private suspend fun markFolderStateDirty() {
-        folderDao.markPendingPublish()
+    private suspend fun markFolderStateDirty(chatId: Long?) {
+        folderDao.markPendingPublish(chatId)
         publishScheduler.kick()
     }
 
@@ -620,17 +614,17 @@ class FileRepositoryImpl(
 
     override suspend fun setFolderFavorite(id: String, favorite: Boolean) {
         folderDao.setFavorite(id, favorite, System.currentTimeMillis())
-        markFolderStateDirty()
+        markFolderStateDirty(driveOf(id))
     }
 
     override suspend fun setFolderHidden(id: String, hidden: Boolean) {
         folderDao.setHidden(id, hidden, System.currentTimeMillis())
-        markFolderStateDirty()
+        markFolderStateDirty(driveOf(id))
     }
 
     override suspend fun setFolderArchived(id: String, archived: Boolean) {
         folderDao.setArchived(id, archived, System.currentTimeMillis())
-        markFolderStateDirty()
+        markFolderStateDirty(driveOf(id))
     }
 
     override suspend fun importLocalFile(

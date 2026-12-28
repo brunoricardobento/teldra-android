@@ -51,7 +51,7 @@ class FolderMerger(
                     merged++
                 }
             }
-            if (publish) folderDao.markPendingPublish()
+            if (publish) folderDao.markPendingPublish(chatId)
         }
         return merged
     }

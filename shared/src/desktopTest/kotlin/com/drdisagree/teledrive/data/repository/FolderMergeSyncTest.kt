@@ -36,7 +36,7 @@ class FolderMergeSyncTest {
     fun `pushing merges in folders created and renamed elsewhere`() = runBlocking {
         folders.upsert(folder("x", "Old", changedAt = recent + 1_000))
         folders.upsert(folder("mine", "Mine", changedAt = recent + 5_000))
-        folders.markPendingPublish()
+        folders.markPendingPublish(TEST_CHAT)
         telegram.publishFolderState(
             RemoteFolderState(
                 folders = listOf(entry("x", "Renamed", recent + 2_000), entry("theirs", "Theirs", recent + 1_500))
@@ -141,7 +141,7 @@ class FolderMergeSyncTest {
     @Test
     fun `a failed download stops the push before anything is replaced`() = runBlocking {
         folders.upsert(folder("x", "Mine", changedAt = recent + 1_000))
-        folders.markPendingPublish()
+        folders.markPendingPublish(TEST_CHAT)
         telegram.publishFolderState(RemoteFolderState(folders = listOf(entry("y", "Theirs", recent + 1_000))))
         telegram.failDownloads = true
 
@@ -155,7 +155,7 @@ class FolderMergeSyncTest {
     @Test
     fun `a failed lookup stops the push instead of publishing only local folders`() = runBlocking {
         folders.upsert(folder("x", "Mine", changedAt = recent + 1_000))
-        folders.markPendingPublish()
+        folders.markPendingPublish(TEST_CHAT)
         telegram.publishFolderState(RemoteFolderState(folders = listOf(entry("y", "Theirs", recent + 1_000))))
         telegram.onFetch = { throw com.drdisagree.teledrive.core.telegram.TelegramException(429, "FLOOD_WAIT_30", 30) }
 
@@ -169,7 +169,7 @@ class FolderMergeSyncTest {
     @Test
     fun `an unreadable folder state is never replaced nor deleted`() = runBlocking {
         folders.upsert(folder("x", "Mine", changedAt = recent + 1_000))
-        folders.markPendingPublish()
+        folders.markPendingPublish(TEST_CHAT)
         // Cifrado com uma chave que este aparelho não tem (cabeçalho TDFS + lixo).
         telegram.publishRawFolderState("TDFS" + "x".repeat(64))
 

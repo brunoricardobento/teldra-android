@@ -56,12 +56,15 @@ class FolderStateSynchronizer(
      * desistir: a mudança fica pendente e o documento dos outros aparelhos nunca é apagado nem
      * substituído por um só com as pastas daqui.
      */
-    suspend fun push() = mutex.withLock { publish(pointIndexAt = null) }
+    suspend fun push() = mutex.withLock { publish(storageChatId(), pointIndexAt = null) }
 
-    suspend fun pointIndexAt(messageId: Long) = mutex.withLock { publish(pointIndexAt = messageId) }
+    /** The same for the folders of any drive: each one has a document of its own. */
+    suspend fun push(chatId: Long) = mutex.withLock { publish(chatId, pointIndexAt = null) }
 
-    private suspend fun publish(pointIndexAt: Long?) {
-        val chatId = storageChatId()
+    suspend fun pointIndexAt(messageId: Long) =
+        mutex.withLock { publish(storageChatId(), pointIndexAt = messageId) }
+
+    private suspend fun publish(chatId: Long, pointIndexAt: Long?) {
         val existing = findStateDocuments(chatId, strict = true)
         var remote: RemoteFolderState? = null
         for (document in existing) {
@@ -103,8 +106,11 @@ class FolderStateSynchronizer(
             staging.delete()
         }
         tombstoneDao.deleteOlderThan(deletionCutoff())
-        indexMessageId = state.indexMessageId
+        if (isMain(chatId)) indexMessageId = state.indexMessageId
     }
+
+    private suspend fun isMain(chatId: Long): Boolean =
+        settingsRepository.preferences.first().storageChatId == chatId
 
     /**
      * Sealed with the disk's own key, or the shared one, when encryption is on; older plaintext documents stay readable by
@@ -152,7 +158,7 @@ class FolderStateSynchronizer(
     /**
      * Brings the folders of any drive up to date in a couple of requests, only reading. [found] are
      * documents already at hand; without them the server looks for the newest, instead of paging
-     * through the whole drive. Only the main drive's folders are ever published from here.
+     * through the whole drive. Reading another drive never leads to a publish.
      */
     suspend fun refresh(chatId: Long, found: List<RemoteDocument> = emptyList()): Int = mutex.withLock {
         val documents = newestBurst(
@@ -168,7 +174,7 @@ class FolderStateSynchronizer(
         val remote = reads.filterIsInstance<RemoteFolderRead.Ok>()
             .fold(null as RemoteFolderState?) { all, read -> combined(all, read.state) }
             ?: return@withLock 0
-        val isMain = settingsRepository.preferences.first().storageChatId == chatId
+        val isMain = isMain(chatId)
         if (isMain) indexMessageId = remote.indexMessageId
         val changed = applyLocally(chatId, merged(chatId, remote), publishMerges = isMain) +
                 dropGuessedFolders(chatId, remote.folders.mapTo(mutableSetOf()) { it.id })
@@ -359,12 +365,21 @@ class FolderStateSynchronizer(
         return depth
     }
 
-    /** Com [strict], uma procura falhada lança o erro em vez de contar como «não há documento». */
+    /**
+     * Com [strict], uma procura falhada lança o erro em vez de contar como «não há documento».
+     * The server is asked too, because the paging stops at [MAX_PAGES]: on a bigger drive an old
+     * document would look like none, and be replaced by the folders of this phone alone.
+     */
     private suspend fun findStateDocuments(chatId: Long, strict: Boolean = false): List<RemoteDocument> {
         val found = mutableListOf<RemoteDocument>()
         var fromMessageId = 0L
         var pages = 0
         var pagesAfterFirst = 0
+        var reachedEnd = false
+        if (strict) {
+            found += telegramClient.searchDocuments(chatId, RemoteFolderState.MARKER, SEARCH_LIMIT)
+                .filter { it.isFolderState() }
+        }
         while (pages++ < MAX_PAGES) {
             val page = try {
                 telegramClient.fetchDocuments(chatId, fromMessageId, PAGE_SIZE)
@@ -375,10 +390,14 @@ class FolderStateSynchronizer(
             }
             found += page.documents.filter { it.isFolderState() }
             if (found.isNotEmpty() && pagesAfterFirst++ >= EXTRA_PAGES) break
-            if (page.nextFromMessageId == 0L) break
+            if (page.nextFromMessageId == 0L) {
+                reachedEnd = true
+                break
+            }
             fromMessageId = page.nextFromMessageId
         }
-        return newestBurst(found)
+        if (strict && found.isEmpty() && !reachedEnd) error("Folder state not found in the part that was read")
+        return newestBurst(found.distinctBy { it.messageId })
     }
 
     private suspend fun storageChatId(): Long {

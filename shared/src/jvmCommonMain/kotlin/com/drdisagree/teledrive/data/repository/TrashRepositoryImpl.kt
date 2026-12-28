@@ -90,13 +90,13 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun moveFolderToTrash(id: String): AppResult<Unit> {
-        val descendants = collectDescendantFolderIds(id)
-        val chatId = activeChannel.id()
+        val chatId = driveOf(id)
+        val descendants = collectDescendantFolderIds(id, chatId)
         val fileIds = descendants.flatMap { fileDao.filesInFolder(it, chatId) }.map { it.id }
         val trashedAt = System.currentTimeMillis()
         fileIds.chunked(SQL_BATCH).forEach { fileDao.moveToTrash(it, trashedAt) }
         descendants.reversed().forEach { folderDao.moveToTrash(it, trashedAt) }
-        markFolderStateDirty()
+        markFolderStateDirty(chatId)
         return AppResult.Success(Unit)
     }
 
@@ -106,8 +106,11 @@ class TrashRepositoryImpl(
         publishScheduler.kick()
     }
 
-    private suspend fun markFolderStateDirty() {
-        folderDao.markPendingPublish()
+    private suspend fun driveOf(folderId: String): Long? =
+        folderDao.byId(folderId)?.chatId ?: activeChannel.id()
+
+    private suspend fun markFolderStateDirty(chatId: Long?) {
+        folderDao.markPendingPublish(chatId)
         publishScheduler.kick()
     }
 
@@ -136,7 +139,7 @@ class TrashRepositoryImpl(
             orphaned.map { it.id }.chunked(SQL_BATCH).forEach { fileDao.move(it, null, now) }
         }
         renameClashes(ids)
-        markFolderStateDirty()
+        entities.map { it.chatId ?: activeChannel.id() }.distinct().forEach { markFolderStateDirty(it) }
         markFilesDirty(ids)
         return AppResult.Success(Unit)
     }
@@ -150,8 +153,9 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun restoreFolder(id: String): AppResult<Unit> {
-        val folderIds = collectTrashedDescendantFolderIds(id)
-        val fileIds = trashedFileIdsIn(folderIds, activeChannel.id())
+        val chatId = driveOf(id)
+        val folderIds = collectTrashedDescendantFolderIds(id, chatId)
+        val fileIds = trashedFileIdsIn(folderIds, chatId)
         val restoredAt = System.currentTimeMillis()
         folderIds.reversed().forEach { folderDao.restoreFromTrash(it, restoredAt) }
         restoreAncestors(folderDao.byId(id)?.parentId)
@@ -160,7 +164,7 @@ class TrashRepositoryImpl(
             folderDao.move(id, null, System.currentTimeMillis())
         }
         fileIds.chunked(SQL_BATCH).forEach { fileDao.restoreFromTrash(it) }
-        markFolderStateDirty()
+        markFolderStateDirty(chatId)
         markFilesDirty(fileIds)
         return AppResult.Success(Unit)
     }
@@ -232,14 +236,14 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun deleteFolderPermanently(id: String): AppResult<Unit> {
-        val folderIds = collectTrashedDescendantFolderIds(id)
-        val chatId = activeChannel.id()
+        val chatId = driveOf(id)
+        val folderIds = collectTrashedDescendantFolderIds(id, chatId)
         val fileIds = trashedFileIdsIn(folderIds, chatId)
         val result = deleteFilesPermanently(fileIds)
         if (result is AppResult.Failure) return result
         recordDeleted(folderIds.map { it to chatId })
         folderIds.reversed().forEach { folderDao.delete(it) }
-        markFolderStateDirty()
+        markFolderStateDirty(chatId)
         return AppResult.Success(Unit)
     }
 
@@ -271,7 +275,7 @@ class TrashRepositoryImpl(
         val folders = folderDao.trashInChat(chatId)
         recordDeleted(folders.map { it.id to it.chatId })
         folders.forEach { folderDao.delete(it.id) }
-        if (folders.isNotEmpty()) markFolderStateDirty()
+        folders.map { it.chatId }.distinct().forEach { markFolderStateDirty(it) }
         return AppResult.Success(Unit)
     }
 
@@ -284,7 +288,7 @@ class TrashRepositoryImpl(
         val folders = folderDao.trashOlderThan(threshold)
         recordDeleted(folders.map { it.id to it.chatId })
         folders.forEach { folderDao.delete(it.id) }
-        if (folders.isNotEmpty()) markFolderStateDirty()
+        folders.map { it.chatId }.distinct().forEach { markFolderStateDirty(it) }
         return AppResult.Success(files.size + folders.size)
     }
 
@@ -305,11 +309,10 @@ class TrashRepositoryImpl(
         }
     }
 
-    private suspend fun collectTrashedDescendantFolderIds(rootId: String): List<String> {
+    private suspend fun collectTrashedDescendantFolderIds(rootId: String, chatId: Long?): List<String> {
         val result = mutableListOf(rootId)
         var frontier = listOf(rootId)
         var guard = 0
-        val chatId = activeChannel.id()
         while (frontier.isNotEmpty() && guard++ < MAX_FOLDER_DEPTH) {
             frontier = frontier.chunked(SQL_BATCH)
                 .flatMap { folderDao.trashedChildrenOf(it, chatId) }
@@ -322,13 +325,13 @@ class TrashRepositoryImpl(
     private suspend fun trashedFileIdsIn(folderIds: List<String>, chatId: Long?): List<String> =
         folderIds.chunked(SQL_BATCH).flatMap { fileDao.trashedInFolders(it, chatId) }.map { it.id }
 
-    private suspend fun collectDescendantFolderIds(rootId: String): List<String> {
+    private suspend fun collectDescendantFolderIds(rootId: String, chatId: Long?): List<String> {
         val result = mutableListOf(rootId)
         var frontier = listOf(rootId)
         var guard = 0
         while (frontier.isNotEmpty() && guard++ < MAX_FOLDER_DEPTH) {
             frontier = frontier.flatMap { parent ->
-                folderDao.childrenOf(parent, activeChannel.id()).map { it.id }
+                folderDao.childrenOf(parent, chatId).map { it.id }
             }
             result.addAll(frontier)
         }

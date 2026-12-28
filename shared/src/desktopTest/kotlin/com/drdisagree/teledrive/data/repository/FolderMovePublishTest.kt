@@ -48,14 +48,15 @@ class FolderMovePublishTest {
     }
 
     @Test
-    fun `on a drive whose folder document is not published every caption still goes`() = runBlocking {
+    fun `on another drive the folder document is enough too`() = runBlocking {
         indexedPhotos()
         folders.update(folder("photos", "Photos", chatId = OTHER_CHAT))
         folders.update(folder("sub", "Sub", "photos", chatId = OTHER_CHAT))
 
         repository().renameFolder("photos", "Album")
 
-        assertEquals(setOf("a", "b"), files.pendingPublish(10).map { it.id }.toSet())
+        assertEquals(0, files.pendingPublishCount())
+        assertEquals(listOf(OTHER_CHAT), folders.drivesPendingPublish())
     }
 
     @Test
@@ -63,7 +64,7 @@ class FolderMovePublishTest {
         indexedPhotos()
         repository().moveFolder("photos", "images")
         harness.folderState.push()
-        folders.clearPendingPublish()
+        folders.clearPendingPublish(TEST_CHAT)
 
         harness.newSync().fullResync()
 
@@ -79,7 +80,7 @@ class FolderMovePublishTest {
         repository().moveFolder("photos", "images")
         folders.upsert(folder("new", "Photos"))
         harness.folderState.push()
-        folders.clearPendingPublish()
+        folders.clearPendingPublish(TEST_CHAT)
         // The newest message is read first, so the stale path of "a" is seen before "c".
         telegramHas(photos() + document(5, harness.caption(manifest("c", "c.jpg", folderPath = "Photos")), size = 5_000))
 

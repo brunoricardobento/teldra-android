@@ -17,11 +17,15 @@ interface FolderDao {
     @Update
     suspend fun update(folder: FolderEntity)
 
-    @Query("UPDATE folders SET pendingPublish = 1")
-    suspend fun markPendingPublish()
+    /** Every drive has its own folder document, so what is waiting to be sent is kept per drive. */
+    @Query("UPDATE folders SET pendingPublish = 1 WHERE chatId IS :chatId")
+    suspend fun markPendingPublish(chatId: Long?)
 
-    @Query("UPDATE folders SET pendingPublish = 0")
-    suspend fun clearPendingPublish()
+    @Query("UPDATE folders SET pendingPublish = 0 WHERE chatId IS :chatId")
+    suspend fun clearPendingPublish(chatId: Long?)
+
+    @Query("SELECT DISTINCT chatId FROM folders WHERE pendingPublish = 1 AND chatId IS NOT NULL")
+    suspend fun drivesPendingPublish(): List<Long>
 
     @Query("SELECT COUNT(*) FROM folders WHERE pendingPublish = 1")
     suspend fun pendingPublishCount(): Int
