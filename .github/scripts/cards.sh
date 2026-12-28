@@ -23,15 +23,14 @@ API=$(adb shell getprop ro.build.version.sdk | tr -d '\r'); mkdir -p /tmp/shots
 drag() { adb shell input touchscreen swipe 900 "$1" 80 "$1" 250; sleep 3; }
 adb shell settings put system screen_off_timeout 600000; adb shell locksettings set-disabled false; adb shell settings put secure lock_screen_lock_after_timeout 0
 adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
+sleep 20
+clear_card() { adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 5; }
 for W in open music; do
   adb shell am force-stop "$P"; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2
-  say "== $W"
-  rig $W 6; lock; sysui 1-playing; for y in 700 850; do drag $y; done; sysui 2-swiped; lock; sysui 3-nextlock
-  adb shell input keyevent MEDIA_PAUSE; sleep 4; sysui 4-paused; for y in 700 850; do drag $y; done; sysui 5-paused-swiped; lock; sysui 6-paused-nextlock
-  row end
-  adb shell wm dismiss-keyguard; sleep 2; adb shell input keyevent MEDIA_PLAY; sleep 3; listener allow_listener
-  for t in 1 2 3; do adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 4; done; row "playing, swiped with a signal 3 times"
-  adb shell input keyevent MEDIA_PAUSE; sleep 3; row paused; adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 5; row "paused, swiped with a signal"; listener disallow_listener; sleep 2
+  say "== $W"; rig $W 6; listener allow_listener
+  clear_card; row "playing, cleared"; clear_card; row "playing, cleared again"
+  adb shell input keyevent MEDIA_PAUSE; sleep 4; row "paused"; clear_card; row "paused, cleared"
+  listener disallow_listener
 done
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20
