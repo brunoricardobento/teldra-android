@@ -102,10 +102,12 @@ class CardRigListener : NotificationListenerService() {
 
 class CardRigDismiss : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val l = CardRigListener.now ?: run { Log.i("RIG", "listener missing"); return }
-        l.activeNotifications.filter { it.packageName == context.packageName }.forEach {
-            Log.i("RIG", "dismiss id=${it.id} clearable=${it.isClearable} ongoing=${it.isOngoing} flags=${it.notification.flags.toString(16)}")
-            l.cancelNotification(it.key)
+        val nm = context.getSystemService(android.app.NotificationManager::class.java)
+        nm.activeNotifications.forEach {
+            Log.i("RIG", "dismiss id=${it.id} ongoing=${it.isOngoing} flags=${it.notification.flags.toString(16)}")
+            // What the system does with a swipe: takes it out (if it may) and sends its intent.
+            if (!it.isOngoing) nm.cancel(it.id)
+            it.notification.deleteIntent.send()
         }
     }
 }

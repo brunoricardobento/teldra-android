@@ -27,12 +27,11 @@ sleep 20
 clear_card() { adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 5; }
 for W in open music; do
   adb shell am force-stop "$P"; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2
-  say "== $W"; rig $W 6; listener allow_listener
+  say "== $W"; rig $W 6
   clear_card; row "playing, cleared"; clear_card; row "playing, cleared again"
   adb shell input keyevent MEDIA_PAUSE; sleep 4; row "paused"; clear_card; row "paused, cleared"
-  listener disallow_listener
 done
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
-adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20
+adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20 || true
 split -l 12 /tmp/cards.txt /tmp/cards.part.
 for f in /tmp/cards.part.*; do echo "::notice::$(sed -z 's/%/%25/g;s/\n/%0A/g' "$f")"; done
