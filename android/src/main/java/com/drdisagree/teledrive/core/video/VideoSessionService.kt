@@ -69,7 +69,7 @@ private class VideoSessionPlayer(player: Player, private val queue: VideoQueueCo
 @UnstableApi
 class VideoSessionService : MediaSessionService() {
 
-    private val card by lazy { MediaCard(this, MediaCard.VIDEO, movable = true) }
+    private val card by lazy { MediaCard(this, MediaCard.VIDEO, renewed = true) }
 
     override fun onCreate() {
         super.onCreate()

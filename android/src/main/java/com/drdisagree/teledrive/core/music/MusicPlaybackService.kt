@@ -69,7 +69,7 @@ class MusicPlaybackService : MediaLibraryService() {
     /** O leitor atual foi feito sem o Chromecast («Reproduzir neste aparelho»). */
     private var sessionLocalOnly = false
 
-    private val card by lazy { MediaCard(this, MediaCard.MUSIC, movable = false) }
+    private val card by lazy { MediaCard(this, MediaCard.MUSIC, renewed = false) }
 
     /**
      * Paused on the phone, the card can be swiped away at once (Media3 holds it for 10 minutes).

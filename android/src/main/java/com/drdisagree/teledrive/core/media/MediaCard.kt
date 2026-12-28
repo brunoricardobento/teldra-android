@@ -27,10 +27,10 @@ import com.google.common.collect.ImmutableList
  * that card again. So each time the screen is turned off or unlocked the card is posted anew.
  * Paused, it is taken out and put back. During playback it can't be taken out, so it moves to the
  * other of its two numbers, which Android takes for a card it has not seen. Not for music
- * ([movable] false): there Android would keep the old one next to it, as something to resume.
+ * ([renewed] false): Android offers to resume it, and a card taken out stays there as an old one.
  */
 @UnstableApi
-class MediaCard(private val service: MediaSessionService, private val firstId: Int, private val movable: Boolean) : MediaNotification.Provider {
+class MediaCard(private val service: MediaSessionService, private val firstId: Int, private val renewed: Boolean) : MediaNotification.Provider {
 
     private val base = DefaultMediaNotificationProvider(service)
     private val notifications = service.getSystemService(NotificationManager::class.java)
@@ -42,6 +42,7 @@ class MediaCard(private val service: MediaSessionService, private val firstId: I
     }
 
     fun start() {
+        if (!renewed) return
         val events = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) }
         ContextCompat.registerReceiver(service, screen, events, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
@@ -66,7 +67,7 @@ class MediaCard(private val service: MediaSessionService, private val firstId: I
         if (shown.notification.flags and HELD == 0) {
             notifications.cancel(id)
             main.postDelayed(service::triggerNotificationUpdate, GAP_MS)
-        } else if (movable) {
+        } else {
             val old = id
             id = if (old == firstId) firstId + 1 else firstId
             service.triggerNotificationUpdate()
