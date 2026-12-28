@@ -24,11 +24,13 @@ import com.google.common.collect.ImmutableList
  * away when paused (which stops the player).
  *
  * On the lock screen Android only hides a swiped card: it does not tell the app, and does not show
- * that card again. So each time the screen is turned off or unlocked the card is posted anew,
- * under the other of its two numbers, which Android takes for a card it has not seen.
+ * that card again. So each time the screen is turned off or unlocked the card is posted anew.
+ * Paused, it is taken out and put back. During playback it can't be taken out, so it moves to the
+ * other of its two numbers, which Android takes for a card it has not seen. Not for music
+ * ([movable] false): there Android would keep the old one next to it, as something to resume.
  */
 @UnstableApi
-class MediaCard(private val service: MediaSessionService, private val firstId: Int) : MediaNotification.Provider {
+class MediaCard(private val service: MediaSessionService, private val firstId: Int, private val movable: Boolean) : MediaNotification.Provider {
 
     private val base = DefaultMediaNotificationProvider(service)
     private val notifications = service.getSystemService(NotificationManager::class.java)
@@ -55,19 +57,21 @@ class MediaCard(private val service: MediaSessionService, private val firstId: I
      */
     fun swipedWhilePlaying(intent: Intent?, player: Player?): Boolean {
         if (intent?.getBooleanExtra(MediaNotification.NOTIFICATION_DISMISSED_EVENT_KEY, false) != true || player?.running != true) return false
-        post()
+        service.triggerNotificationUpdate()
         return true
     }
 
     private fun renew() {
-        if (runCatching { notifications.activeNotifications.any { it.id == id } }.getOrDefault(false)) post()
-    }
-
-    private fun post() {
-        val old = id
-        id = if (old == firstId) firstId + 1 else firstId
-        service.triggerNotificationUpdate()
-        main.postDelayed({ if (old != id) notifications.cancel(old) }, OVERLAP_MS)
+        val shown = runCatching { notifications.activeNotifications.firstOrNull { it.id == id } }.getOrNull() ?: return
+        if (shown.notification.flags and HELD == 0) {
+            notifications.cancel(id)
+            main.postDelayed(service::triggerNotificationUpdate, GAP_MS)
+        } else if (movable) {
+            val old = id
+            id = if (old == firstId) firstId + 1 else firstId
+            service.triggerNotificationUpdate()
+            main.postDelayed({ if (old != id) notifications.cancel(old) }, GAP_MS)
+        }
     }
 
     override fun createNotification(
@@ -100,6 +104,7 @@ class MediaCard(private val service: MediaSessionService, private val firstId: I
     companion object {
         const val VIDEO = 1101
         const val MUSIC = 1201
-        private const val OVERLAP_MS = 700L
+        private const val GAP_MS = 500L
+        private const val HELD = Notification.FLAG_FOREGROUND_SERVICE or Notification.FLAG_ONGOING_EVENT
     }
 }

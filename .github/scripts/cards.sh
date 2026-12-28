@@ -29,6 +29,8 @@ for W in open music; do
   rig $W 6; lock; sysui 1-playing; for y in 700 850; do drag $y; done; sysui 2-swiped; lock; sysui 3-nextlock
   adb shell input keyevent MEDIA_PAUSE; sleep 4; sysui 4-paused; for y in 700 850; do drag $y; done; sysui 5-paused-swiped; lock; sysui 6-paused-nextlock
   row end
+  adb shell input keyevent MEDIA_PLAY; sleep 3; listener allow_listener; adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 4; row "playing, swiped with a signal"
+  adb shell input keyevent MEDIA_PAUSE; sleep 3; lock; adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 5; row "paused, swiped with a signal"; listener disallow_listener
 done
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20
