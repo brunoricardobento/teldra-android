@@ -17,16 +17,17 @@ row() { say "  [$1] on screen: $(seen) | flags: $(adb shell dumpsys notification
 swipe() {
   Y=$(grep "text=\"$TITLE" /tmp/ui.txt | grep -oE 'bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | sed -n 2p); say "  swipe at y=${Y:-none}"
   [ -n "$Y" ] && adb shell input swipe 950 "$((Y+20))" 60 "$((Y+20))" 150; sleep 4; }
-lock() { adb shell input keyevent SLEEP; sleep 3; adb shell input keyevent WAKEUP; sleep 4; }
+lock() { adb shell input keyevent POWER; sleep 8; adb shell input keyevent WAKEUP; sleep 4; say "  locked: $(adb shell dumpsys window | tr -d '\r' | grep -oE "mDreamingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+" | sort -u | tr "\n" " ")"; }
 sysui() { adb shell dumpsys activity service com.android.systemui/.SystemUIService 2>/dev/null | tr -d '\r' > /tmp/s.txt; say "  [$1] system: $(grep -oE '\|(1101|1102|1201|1202)\||[ (,]active=[a-z]+|isClearable=[a-z]+|isPlaying=[a-z]+' /tmp/s.txt | uniq | head -12 | tr '\n' ' ')"; adb exec-out screencap -p > "/tmp/shots/$API-$W-$1.png"; }
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r'); mkdir -p /tmp/shots
 drag() { adb shell input touchscreen swipe 900 "$1" 80 "$1" 250; sleep 3; }
-adb shell settings put system screen_off_timeout 600000
+adb shell settings put system screen_off_timeout 600000; adb shell locksettings set-disabled false; adb shell settings put secure lock_screen_lock_after_timeout 0
+adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
 for W in open music; do
   adb shell am force-stop "$P"; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2
   say "== $W"
-  rig $W 6; lock; sysui 1-playing; for y in 700 800 900; do drag $y; done; sysui 2-swiped; lock; sysui 3-nextlock
-  adb shell input keyevent MEDIA_PAUSE; sleep 4; sysui 4-paused; for y in 700 800 900; do drag $y; done; sysui 5-paused-swiped; lock; sysui 6-paused-nextlock
+  rig $W 6; lock; sysui 1-playing; for y in 700 850; do drag $y; done; sysui 2-swiped; lock; sysui 3-nextlock
+  adb shell input keyevent MEDIA_PAUSE; sleep 4; sysui 4-paused; for y in 700 850; do drag $y; done; sysui 5-paused-swiped; lock; sysui 6-paused-nextlock
   row end
 done
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
