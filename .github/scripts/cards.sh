@@ -18,19 +18,16 @@ swipe() {
   Y=$(grep "text=\"$TITLE" /tmp/ui.txt | grep -oE 'bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | sed -n 2p); say "  swipe at y=${Y:-none}"
   [ -n "$Y" ] && adb shell input swipe 950 "$((Y+20))" 60 "$((Y+20))" 150; sleep 4; }
 lock() { adb shell input keyevent SLEEP; sleep 3; adb shell input keyevent WAKEUP; sleep 4; }
-listener() { adb shell cmd notification "$1" "$P/com.drdisagree.teledrive.rig.CardRigListener"; sleep 3; }
-adb shell settings put system screen_off_timeout 600000; adb shell locksettings set-disabled false
-for what in open music; do
-  [ $what = open ] && TITLE="Regresso" || TITLE="Cancao"
+sysui() { adb shell dumpsys activity service com.android.systemui/.SystemUIService 2>/dev/null | tr -d '\r' > /tmp/s.txt; say "  [$1] system: $(grep -oE '\|(1101|1102|1201|1202)\||[ (,]active=[a-z]+|isClearable=[a-z]+|isPlaying=[a-z]+' /tmp/s.txt | uniq | head -12 | tr '\n' ' ')"; adb exec-out screencap -p > "/tmp/shots/$API-$W-$1.png"; }
+API=$(adb shell getprop ro.build.version.sdk | tr -d '\r'); mkdir -p /tmp/shots
+drag() { adb shell input touchscreen swipe 900 "$1" 80 "$1" 250; sleep 3; }
+adb shell settings put system screen_off_timeout 600000
+for W in open music; do
   adb shell am force-stop "$P"; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2
-  say "== $what: playing, on the lock screen"
-  rig $what 6; row start; lock; row "locked"; swipe; row "swiped"; lock; row "next lock"
-  say "== $what: playing, swiped with a signal"
-  listener allow_listener; adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 4; row "after"
-  adb shell input keyevent MEDIA_PAUSE; sleep 4; row "paused"
-  swipe; row "paused, swiped on the lock screen"; lock; row "paused, next lock"
-  adb shell am broadcast -n "$P/com.drdisagree.teledrive.rig.CardRigDismiss" >/dev/null; sleep 5; row "paused, swiped with a signal"
-  listener disallow_listener
+  say "== $W"
+  rig $W 6; lock; sysui 1-playing; for y in 700 800 900; do drag $y; done; sysui 2-swiped; lock; sysui 3-nextlock
+  adb shell input keyevent MEDIA_PAUSE; sleep 4; sysui 4-paused; for y in 700 800 900; do drag $y; done; sysui 5-paused-swiped; lock; sysui 6-paused-nextlock
+  row end
 done
 adb logcat -d | grep -E ' RIG ' | sed 's/.*RIG *: //' | while read -r l; do echo "  log: $l" >> /tmp/cards.txt; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' | head -20

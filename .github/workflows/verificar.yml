@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix: { api: [34, 36] }
@@ -26,6 +28,8 @@ jobs:
           ./gradlew :android:assembleDebug -PsplitAbis=false -Pabi=x86_64 2>&1 | tee /tmp/saida.txt || {
             grep -E '^e: |FAILED|error:' /tmp/saida.txt | head -30 | while read -r l; do echo "::error::$l"; done; exit 1; }
       - name: Emulador
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -38,6 +42,9 @@ jobs:
           sleep 15
           adb install -r -t "$(find android/build/outputs/apk/debug -name '*.apk' | head -1)"
           bash .github/scripts/cards.sh
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          montage /tmp/shots/*.png -tile 6x -geometry 360x+4+4 cards-${{ matrix.api }}.png
+          gh release create "cards-shots-${{ matrix.api }}-${{ github.run_number }}" cards-${{ matrix.api }}.png --draft --title "Cards ${{ matrix.api }}" --notes "Temporary"
 
   testes:
     name: Testes
