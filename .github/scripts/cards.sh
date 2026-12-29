@@ -29,7 +29,8 @@ rig music 6; adb shell input keyevent MEDIA_PAUSE; sleep 3; adb shell input keye
 rig home 6; look A3-reopened; rig film 8; lock; look A4-film; drag; look A5-swiped; lock; look A6-next-lock
 adb shell input keyevent MEDIA_PAUSE; sleep 4; look A7-paused; drag; look A8-swiped; lock; look A9-next-lock
 fresh "B: music paused, then a film"
-rig music 6; adb shell input keyevent MEDIA_PAUSE; sleep 3; rig film 8; lock; look B1-film; unlock; rig shut 4; look B2-closed
+rig music 6; adb shell input keyevent MEDIA_PAUSE; sleep 3; rig film 8; lock; look B1-film; unlock; rig shut 4; look B2-closed; lock; look B3-locked; unlock
+rig music 6; look B4-music-again
 fresh "C: music playing, then a film"
 rig music 6; rig film 8; lock; look C1-film
 fresh "D: a film in VLC after music"

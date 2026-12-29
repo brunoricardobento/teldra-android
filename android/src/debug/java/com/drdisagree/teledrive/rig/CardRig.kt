@@ -46,6 +46,7 @@ class CardRig : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.drdisagree.teledrive.core.common.SafeLog.verbose = true
         setContent {
             MaterialTheme {
                 val list = VideoPlaylist(1, 2, hasPrevious = false, hasNext = true, previous = {}, next = {}, close = { film.value = null })

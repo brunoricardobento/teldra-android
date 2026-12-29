@@ -19,6 +19,7 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.flow.collectLatest
@@ -537,11 +538,20 @@ class MusicPlaybackService : MediaLibraryService() {
     private inner class SessionCallback : MediaLibrarySession.Callback {
 
         /**
-         * Android asks this way whether it may offer the last music after its card is gone. It must
-         * not: that is one more card of the music, there also when a video is open, and it takes the
-         * place of the real one when [MediaCard] puts it back.
+         * Android asks whether it may offer the last music after its card is gone. It must not:
+         * that is one more card, there also when a video is open, and a card that [MediaCard] puts
+         * back would inherit its hidden state. Media3 answers the phone's interface with the
+         * commands of its own notification controller, so the library is taken out of those.
          */
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            if (session.isMediaNotificationController(controller)) {
+                val all = MediaSession.ConnectionResult.AcceptedResultBuilder(session).build().availableSessionCommands
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(
+                        all.buildUpon().remove(SessionCommand(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT)).build()
+                    )
+                    .build()
+            }
             val offersLast = controller.packageName == "com.android.systemui" &&
                 controller.connectionHints.getBoolean(android.service.media.MediaBrowserService.BrowserRoot.EXTRA_RECENT)
             return if (offersLast) MediaSession.ConnectionResult.reject() else super.onConnect(session, controller)

@@ -95,7 +95,7 @@ class MusicStore(context: Context) {
     fun saveSession(session: SavedSession) = write("sessao.json", SavedSession.serializer(), session)
 
     /**
-     * Something is playing or paused, or was before a video took its place. Only then does the
+     * Something is playing or paused, or was before a photo took its place. Only then does the
      * restored list get a media card: a saved list alone shows nothing until it is asked to play.
      */
     @Volatile var live: Boolean = false
