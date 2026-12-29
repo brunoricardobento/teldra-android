@@ -298,7 +298,24 @@ class MusicController(
         val c = controller
         val remote = c != null && runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false)
         if ((c == null || remote) && tvShowingVideo()) return
-        withController { if (it.isPlaying || it.playWhenReady) it.pause() }
+        withController {
+            if (it.isPlaying || it.playWhenReady) it.pause()
+            if (!remote) scope.launch { makeRoomForVideo(it) }
+        }
+    }
+
+    /**
+     * The screen of the video was counted while the music still played, so the music player stayed
+     * open, with its card next to the one of the video. Now that it is paused, it closes.
+     */
+    private suspend fun makeRoomForVideo(paused: MediaController) {
+        delay(400)
+        if (store.videoCastScreens.value == 0 || controller !== paused || paused.playWhenReady) return
+        paused.removeListener(listener)
+        paused.release()
+        controller = null
+        _state.value = MusicUiState()
+        store.videoTookOver()
     }
     fun togglePlay() = withController { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     fun next() = withController { it.seekToNext() }

@@ -69,7 +69,7 @@ private class VideoSessionPlayer(player: Player, private val queue: VideoQueueCo
 @UnstableApi
 class VideoSessionService : MediaSessionService() {
 
-    private val card by lazy { MediaCard(this, MediaCard.VIDEO, renewed = true) }
+    private val card by lazy { MediaCard(this, MediaCard.VIDEO) }
 
     override fun onCreate() {
         super.onCreate()
@@ -106,7 +106,9 @@ class VideoSessionService : MediaSessionService() {
         val pending = current
         val app = applicationContext
         super.onDestroy()
-        // Um vídeo novo abriu enquanto o serviço fechava: volta a abrir.
+        MediaCard.note("video service closed, video open: ${pending != null}")
+        // Um vídeo novo abriu enquanto o serviço fechava: volta a abrir. With the app out of sight
+        // Android refuses it, and the card comes back when the app does (see [wake]).
         if (pending != null) runCatching { app.startService(Intent(app, VideoSessionService::class.java)) }
     }
 
@@ -127,11 +129,20 @@ class VideoSessionService : MediaSessionService() {
                 .setSessionActivity(openApp)
                 .build()
             current = session
+            MediaCard.note("video opened, service running: ${instance != null}")
             val service = instance
             if (service != null) service.attach(session)
             else context.startService(Intent(context, VideoSessionService::class.java))
             session
         }.getOrNull()
+
+        /** The video is on screen again: its card has to be there, even if Android closed the service meanwhile. */
+        fun wake(context: Context) {
+            if (current == null) return
+            val service = instance
+            if (service != null) service.card.restore()
+            else runCatching { context.startService(Intent(context, VideoSessionService::class.java)) }
+        }
 
         /** Takes the card of the open video away, with the app out of sight. */
         fun closeCurrent() = close(current)

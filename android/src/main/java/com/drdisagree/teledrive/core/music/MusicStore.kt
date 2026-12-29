@@ -62,6 +62,11 @@ class MusicStore(context: Context) {
     /** Outro modo (foto, vídeo, VLC) tomou a TV: o leitor de música larga o Chromecast. */
     val tvTaken = MutableStateFlow(false)
 
+    /** A video opened over the music, which is now paused: the music player closes, and its card with it. */
+    private val _videoTakesOver = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val videoTakesOver: kotlinx.coroutines.flow.SharedFlow<Unit> = _videoTakesOver
+    fun videoTookOver() { _videoTakesOver.tryEmit(Unit) }
+
     /** O serviço da música tem o leitor (e o CastPlayer) montado. */
     val sessionLive = MutableStateFlow(false)
 

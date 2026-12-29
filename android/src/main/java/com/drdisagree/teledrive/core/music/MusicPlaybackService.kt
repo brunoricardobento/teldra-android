@@ -69,7 +69,7 @@ class MusicPlaybackService : MediaLibraryService() {
     /** O leitor atual foi feito sem o Chromecast («Reproduzir neste aparelho»). */
     private var sessionLocalOnly = false
 
-    private val card by lazy { MediaCard(this, MediaCard.MUSIC, renewed = false) }
+    private val card by lazy { MediaCard(this, MediaCard.MUSIC) }
 
     /**
      * Paused on the phone, the card can be swiped away at once (Media3 holds it for 10 minutes).
@@ -102,6 +102,11 @@ class MusicPlaybackService : MediaLibraryService() {
         scope.launch {
             kotlinx.coroutines.flow.combine(store.videoCastScreens, store.tvTaken) { n, taken -> n > 0 || taken }.collect { busy ->
                 if (busy && session != null && !sp.playWhenReady) sleepForVideo()
+            }
+        }
+        scope.launch {
+            store.videoTakesOver.collect {
+                if (store.videoCastScreens.value > 0 && session != null && !sp.playWhenReady) sleepForVideo()
             }
         }
         scope.launch { tickLoop() }
@@ -169,6 +174,8 @@ class MusicPlaybackService : MediaLibraryService() {
         }
         session = null
         store.sessionLive.value = false
+        MediaCard.clear(this, MediaCard.MUSIC)
+        MediaCard.note("music makes room for a video")
         stopSelf()
     }
 
@@ -528,6 +535,17 @@ class MusicPlaybackService : MediaLibraryService() {
     // ---------------------------------------------------------------- sessão
 
     private inner class SessionCallback : MediaLibrarySession.Callback {
+
+        /**
+         * Android asks this way whether it may offer the last music after its card is gone. It must
+         * not: that is one more card of the music, there also when a video is open, and it takes the
+         * place of the real one when [MediaCard] puts it back.
+         */
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            val offersLast = controller.packageName == "com.android.systemui" &&
+                controller.connectionHints.getBoolean(android.service.media.MediaBrowserService.BrowserRoot.EXTRA_RECENT)
+            return if (offersLast) MediaSession.ConnectionResult.reject() else super.onConnect(session, controller)
+        }
 
         override fun onAddMediaItems(
             mediaSession: MediaSession,

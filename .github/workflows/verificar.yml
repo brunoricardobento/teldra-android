@@ -114,5 +114,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "apk-cartoes-30" Teldra-Android.apk --draft --target "${{ github.sha }}" \
-            --title "Teldra Android — cartões (30)" --notes "Compilação interna (rascunho)."
+          gh release create "apk-cartoes-31" Teldra-Android.apk --draft --target "${{ github.sha }}" \
+            --title "Teldra Android — cartões (31)" --notes "Compilação interna (rascunho)."
