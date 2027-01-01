@@ -23,9 +23,10 @@ on:
           - teste
           - normal
           - só compilar
+          - só VirusTotal
           - emulador
       versao:
-        description: "Versão a publicar, por exemplo 3.17.0 (nos testes, o -beta1, -beta2… é automático)"
+        description: "Versão a publicar, por exemplo 3.17.0 (nos testes, o -beta1, -beta2… é automático). Em «só VirusTotal», uma já publicada"
         type: string
         default: ""
       aceitar_alarmes:
@@ -41,7 +42,7 @@ concurrency:
 jobs:
   android:
     name: Android
-    if: github.event_name == 'push' || inputs.tipo != 'emulador'
+    if: github.event_name == 'push' || (inputs.tipo != 'emulador' && inputs.tipo != 'só VirusTotal')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -165,6 +166,33 @@ jobs:
           CODE: ${{ steps.plan.outputs.code }}
           TAG: ${{ steps.plan.outputs.tag }}
         run: .github/scripts/publish-apk.sh Teldra-Android.apk
+
+  # Scans an APK that is already published. Builds nothing and publishes nothing.
+  virustotal:
+    name: VirusTotal
+    if: github.event_name == 'workflow_dispatch' && inputs.tipo == 'só VirusTotal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.versao }}
+        run: |
+          VERSION="${VERSION#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta[0-9]+)?$ ]] || { echo "::error::Escreve uma versão já publicada, por exemplo 3.17.0-beta1."; exit 1; }
+          gh release download "v$VERSION" --pattern Teldra-Android.apk
+
+      - name: VirusTotal
+        env:
+          VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          KIND: release
+          ACCEPT_ALERTS: ${{ inputs.aceitar_alarmes }}
+        run: .github/scripts/virustotal.sh Teldra-Android.apk
 
   # Emulador Android (sem conta do Telegram): instala a app, toca músicas de
   # teste pelo leitor real e guarda capturas de ecrã no artefacto «Teldra-emulador».
