@@ -56,6 +56,9 @@ import com.drdisagree.teledrive.core.media.PipController
 import com.drdisagree.teledrive.core.media.PipVideo
 import com.drdisagree.teledrive.core.music.CastStreamServer
 import com.drdisagree.teledrive.core.video.SidecarSubtitles
+import com.drdisagree.teledrive.core.video.VideoQueueControls
+import com.drdisagree.teledrive.core.video.VideoSessionService
+import com.drdisagree.teledrive.core.video.VlcCardPlayer
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.music.musicString
 import kotlinx.coroutines.delay
@@ -193,7 +196,7 @@ fun VlcVideoPlayer(
         val l = layout ?: return@DisposableEffect onDispose { }
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_START -> player.attachViews(l, null, true, false)
+                androidx.lifecycle.Lifecycle.Event.ON_START -> { player.attachViews(l, null, true, false); VideoSessionService.wake(context) }
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
                     if (castTarget == null && preferences?.backgroundPlayback != true) { guard.cancelLoading(); player.pause() }
                     player.detachViews()
@@ -264,7 +267,7 @@ fun VlcVideoPlayer(
     }
     LaunchedEffect(isActivePage) { if (!isActivePage && castTarget == null) player.pause() }
 
-    // The same floating window as the normal player, with its own pause button (VLC has no media session).
+    // The same floating window as the normal player, with its own pause button.
     val pipController = koinInject<PipController>()
     val inPipMode by pipController.inPipMode.collectAsState()
     val pipOwner = remember { Any() }
@@ -359,6 +362,33 @@ fun VlcVideoPlayer(
         onLocalPause = { player.pause() },
         onLocalResume = { ms -> player.setTime(ms); player.play() },
     ) else null
+
+    // The media card of the phone, as in the normal player. Casting, the card is the one of the TV.
+    val card = remember {
+        VlcCardPlayer(
+            position = { player.time },
+            onPlay = { if (!guard.loading) player.play() },
+            onPause = pauseHere,
+            onSeek = { player.setTime(it) },
+        )
+    }
+    LaunchedEffect(mediaName, playing, guard.loading, length) {
+        card.update(mediaName.orEmpty().substringBeforeLast('.'), playing || guard.loading, length)
+    }
+    val onPhone = isActivePage && castTarget == null && wanted == null && castState?.casting != true
+    DisposableEffect(onPhone) {
+        val open = if (!onPhone) null else VideoSessionService.open(
+            context, card,
+            VideoQueueControls(
+                hasPrevious = { playlistNow?.hasPrevious == true },
+                hasNext = { playlistNow?.hasNext == true },
+                previous = { playlistNow?.previous?.invoke() },
+                next = { playlistNow?.next?.invoke() },
+                close = { playlistNow?.close?.invoke() },
+            )
+        )
+        onDispose { VideoSessionService.close(open) }
+    }
 
     Box(
         modifier
