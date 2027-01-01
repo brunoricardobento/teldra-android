@@ -1,13 +1,19 @@
 package com.drdisagree.teledrive.core.video
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.drdisagree.teledrive.core.media.MediaCard
 import com.drdisagree.teledrive.presentation.MainActivity
 
 /**
@@ -44,6 +50,8 @@ private class VideoSessionPlayer(player: Player, private val queue: VideoQueueCo
     override fun seekToPreviousMediaItem() = seekToPrevious()
     override fun stop() {
         pause()
+        // Swiped away with the app out of sight, the screen only closes on return: the card goes now.
+        Handler(Looper.getMainLooper()).post { VideoSessionService.closeCurrent() }
         queue.close()
     }
 
@@ -61,13 +69,21 @@ private class VideoSessionPlayer(player: Player, private val queue: VideoQueueCo
 @UnstableApi
 class VideoSessionService : MediaSessionService() {
 
+    private val card by lazy { MediaCard(this, MediaCard.VIDEO) }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Media3 holds the card in place for 10 minutes after a pause (foreground service), and
+        // Android does not let that one be swiped away. Paused, it is let go at once.
+        setForegroundServiceTimeoutMs(0)
+        setMediaNotificationProvider(card)
+        card.start()
         current?.let { attach(it) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (card.swipedWhilePlaying(intent, current?.player)) return START_STICKY
         current?.let { attach(it) }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -85,11 +101,14 @@ class VideoSessionService : MediaSessionService() {
 
     override fun onDestroy() {
         instance = null
+        card.stop()
         sessions.toList().forEach { runCatching { removeSession(it) } }
         val pending = current
         val app = applicationContext
         super.onDestroy()
-        // Um vídeo novo abriu enquanto o serviço fechava: volta a abrir.
+        MediaCard.note("video service closed, video open: ${pending != null}")
+        // Um vídeo novo abriu enquanto o serviço fechava: volta a abrir. With the app out of sight
+        // Android refuses it, and the card comes back when the app does (see [wake]).
         if (pending != null) runCatching { app.startService(Intent(app, VideoSessionService::class.java)) }
     }
 
@@ -110,11 +129,20 @@ class VideoSessionService : MediaSessionService() {
                 .setSessionActivity(openApp)
                 .build()
             current = session
+            MediaCard.note("video opened, service running: ${instance != null}")
             val service = instance
             if (service != null) service.attach(session)
             else context.startService(Intent(context, VideoSessionService::class.java))
             session
         }.getOrNull()
+
+        /** The video is on screen again: its card has to be there, even if Android closed the service meanwhile. */
+        fun wake(context: Context) {
+            if (current == null) return
+            val service = instance
+            if (service != null) service.card.restore()
+            else runCatching { context.startService(Intent(context, VideoSessionService::class.java)) }
+        }
 
         /** Takes the card of the open video away, with the app out of sight. */
         fun closeCurrent() = close(current)

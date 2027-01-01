@@ -67,6 +67,7 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         com.drdisagree.teledrive.core.crash.CrashReporter.install(this)
         SafeLog.verbose = BuildConfig.DEBUG
+        com.drdisagree.teledrive.core.media.MediaCard.clearLeftovers(this)
         startKoin {
             androidContext(this@TeleDriveApplication)
             workManagerFactory()

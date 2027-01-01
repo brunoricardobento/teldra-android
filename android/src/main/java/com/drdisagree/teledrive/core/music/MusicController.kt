@@ -75,7 +75,7 @@ class MusicController(
             // A TV ficou livre: o minileitor da música volta (em pausa, como estava).
             if (store.tvTaken.value) {
                 store.tvTaken.value = false
-                scope.launch { delay(800); if (store.videoCastScreens.value == 0) connect() }
+                scope.launch { delay(800); if (store.videoCastScreens.value == 0 && store.live) connect() }
             } else if (controller == null && store.sessionLive.value) {
                 // The music goes on on the phone: its controls have to be there.
                 scope.launch { delay(800); if (controller == null && store.videoCastScreens.value == 0) connect() }
@@ -132,8 +132,9 @@ class MusicController(
 
     /**
      * Ecrã de vídeo com o botão de transmitir aberto/fechado. Com a música parada, o
-     * leitor de música larga a ligação (e o Chromecast) até o vídeo fechar; depois
-     * volta a ligar-se e o minileitor reaparece onde estava.
+     * leitor de música larga a ligação (e o Chromecast) até o ecrã fechar; depois de uma
+     * foto volta a ligar-se e o minileitor reaparece onde estava, depois de um vídeo não
+     * (ver [pause]).
      */
     fun videoCastScreen(open: Boolean) {
         val playing = controller?.isPlaying == true
@@ -148,7 +149,7 @@ class MusicController(
                 // O vídeo (ou a foto) continua na TV depois de fechar o leitor: o leitor de
                 // música só volta quando a TV acabar, senão tomava o Chromecast.
                 while (store.videoCastScreens.value == 0 && tvShowingVideo()) kotlinx.coroutines.delay(3000)
-                if (store.videoCastScreens.value == 0) connect()
+                if (store.videoCastScreens.value == 0 && store.live) connect()
             }
         }
     }
@@ -293,12 +294,36 @@ class MusicController(
 
     /** Pausa a música (abrir um vídeo: vídeo e música não tocam ao mesmo tempo, regra do Bruno). */
     fun pause() {
+        // Bruno's rule: closing the video leaves everything stopped, so the music does not come
+        // back by itself, neither to the bar nor to the media card. The list stays saved.
+        if (store.videoCastScreens.value > 0) {
+            store.live = false
+            _live.value = false
+        }
         // Connecting only to pause would take over the TV, and the pause would go to the film on it.
         if (controller == null && !store.sessionLive.value) return
         val c = controller
         val remote = c != null && runCatching { c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false)
         if ((c == null || remote) && tvShowingVideo()) return
-        withController { if (it.isPlaying || it.playWhenReady) it.pause() }
+        withController {
+            if (it.isPlaying || it.playWhenReady) it.pause()
+            if (!remote) scope.launch { makeRoomForVideo(it) }
+        }
+    }
+
+    /**
+     * The screen of the video was counted while the music still played, so the music player stayed
+     * open, with its card next to the one of the video. Now that it is paused, it closes.
+     */
+    private suspend fun makeRoomForVideo(paused: MediaController) {
+        delay(400)
+        if (store.videoCastScreens.value == 0 || controller !== paused || paused.playWhenReady) return
+        paused.removeListener(listener)
+        paused.release()
+        controller = null
+        _live.value = false
+        _state.value = MusicUiState()
+        store.videoTookOver()
     }
     fun togglePlay() = withController { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     fun next() = withController { it.seekToNext() }

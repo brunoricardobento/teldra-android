@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,6 +85,8 @@ import com.drdisagree.teledrive.core.music.MusicTrack
 import com.drdisagree.teledrive.presentation.components.FastScroller
 import com.drdisagree.teledrive.presentation.music.ProvideMusicLanguage
 import com.drdisagree.teledrive.presentation.music.musicString
+import com.drdisagree.teledrive.presentation.preview.LocalVideoPlaylist
+import com.drdisagree.teledrive.presentation.preview.VideoPlaylist
 import com.drdisagree.teledrive.presentation.preview.VlcVideoPlayer
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -482,12 +485,18 @@ private fun DriveBrowser(auth: GDriveAuth, onChangeKey: () -> Unit, onBack: () -
 
     video?.let { (item, subs) ->
         FullScreen(onDismiss = { video = null }) {
-            VlcVideoPlayer(
-                fileId = GDriveApi.ID_PREFIX + item.targetId,
-                isActivePage = true,
-                fileName = item.name,
-                subtitles = subs,
-            )
+            // Stop, here and in the media card, closes the video as in the other players.
+            val alone = remember {
+                VideoPlaylist(position = 1, total = 1, hasPrevious = false, hasNext = false, previous = {}, next = {}, close = { video = null })
+            }
+            CompositionLocalProvider(LocalVideoPlaylist provides alone) {
+                VlcVideoPlayer(
+                    fileId = GDriveApi.ID_PREFIX + item.targetId,
+                    isActivePage = true,
+                    fileName = item.name,
+                    subtitles = subs,
+                )
+            }
         }
     }
     image?.let { f ->

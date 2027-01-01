@@ -32,6 +32,8 @@ object CastQueueWindow {
         val toTv = runCatching { target.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE }.getOrDefault(false) ||
             target is androidx.media3.cast.RemoteCastPlayer
         if (!toTv) {
+            // A film or a photo of another screen: the phone's music player has nothing to do with it.
+            if (PlayerTransferState.fromPlayer(source).mediaItems.any { isFromTv(it.mediaId) }) return@TransferCallback
             DefaultCastPlayerTransferCallback().transferState(source, target)
             return@TransferCallback
         }

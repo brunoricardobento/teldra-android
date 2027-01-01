@@ -19,9 +19,11 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.flow.collectLatest
+import com.drdisagree.teledrive.core.media.MediaCard
 import com.drdisagree.teledrive.presentation.MainActivity
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -68,8 +70,24 @@ class MusicPlaybackService : MediaLibraryService() {
     /** O leitor atual foi feito sem o Chromecast («Reproduzir neste aparelho»). */
     private var sessionLocalOnly = false
 
+    private val card by lazy { MediaCard(this, MediaCard.MUSIC) }
+
+    /**
+     * Paused on the phone, the card can be swiped away at once (Media3 holds it for 10 minutes).
+     * With the TV that hold stays: it keeps the phone serving the music with the screen off.
+     */
+    private fun holdCard() =
+        setForegroundServiceTimeoutMs(if (sp.isRemote()) DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS else 0)
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (session != null && card.swipedWhilePlaying(intent, sp)) return START_STICKY
+        return super.onStartCommand(intent, flags, startId)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        setMediaNotificationProvider(card)
+        card.start()
         ensureSession()
         // A biblioteca para o Android Auto: segue o índice do disco ativo.
         scope.launch {
@@ -85,6 +103,11 @@ class MusicPlaybackService : MediaLibraryService() {
         scope.launch {
             kotlinx.coroutines.flow.combine(store.videoCastScreens, store.tvTaken) { n, taken -> n > 0 || taken }.collect { busy ->
                 if (busy && session != null && !sp.playWhenReady) sleepForVideo()
+            }
+        }
+        scope.launch {
+            store.videoTakesOver.collect {
+                if (store.videoCastScreens.value > 0 && session != null && !sp.playWhenReady) sleepForVideo()
             }
         }
         scope.launch { tickLoop() }
@@ -121,6 +144,7 @@ class MusicPlaybackService : MediaLibraryService() {
             .build()
         sp = buildSessionPlayer(player)
         sp.addListener(listener)
+        holdCard()
 
         val openApp = PendingIntent.getActivity(
             this, 0,
@@ -151,6 +175,8 @@ class MusicPlaybackService : MediaLibraryService() {
         }
         session = null
         store.sessionLive.value = false
+        MediaCard.clear(this, MediaCard.MUSIC)
+        MediaCard.note("music makes room for a video")
         stopSelf()
     }
 
@@ -200,6 +226,7 @@ class MusicPlaybackService : MediaLibraryService() {
     /** Parado de fora: grava a sessão para «Retomar», limpa a lista e fecha o serviço. */
     private fun onStopRequested() {
         saveSession()
+        store.live = false
         sp.clearMediaItems()
         store.setQueue(emptyList())
         stopSelf()
@@ -221,6 +248,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        card.stop()
         if (session != null) saveSession()
         runCatching { TeldraMusicWidget.update(this, widgetState().copy(playing = false)) }
         scope.cancel()
@@ -239,6 +267,8 @@ class MusicPlaybackService : MediaLibraryService() {
     // ---------------------------------------------------------------- estado
 
     private val listener = object : Player.Listener {
+        override fun onDeviceInfoChanged(deviceInfo: androidx.media3.common.DeviceInfo) = holdCard()
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             mediaItem ?: return
             val queue = store.queue.value
@@ -252,6 +282,7 @@ class MusicPlaybackService : MediaLibraryService() {
                 return
             }
 
+            if (isFromTv(mediaItem.mediaId)) return
             val track = MusicItems.trackOf(mediaItem)
             store.recordPlay(track.id)
             if (ResumePositions.isLong(track)) {
@@ -287,6 +318,7 @@ class MusicPlaybackService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying && sp.currentMediaItem?.let { isFromTv(it.mediaId) } == false) store.live = true
             pushWidget()
             if (!isPlaying) {
                 recordPosition()
@@ -453,6 +485,7 @@ class MusicPlaybackService : MediaLibraryService() {
 
     private fun recordPosition() {
         val item = sp.currentMediaItem ?: return
+        if (isFromTv(item.mediaId)) return
         store.recordPosition(MusicItems.trackOf(item), sp.currentPosition, sp.playbackParameters.speed)
     }
 
@@ -462,6 +495,7 @@ class MusicPlaybackService : MediaLibraryService() {
     private fun saveSession() {
         if (!::sp.isInitialized || session == null || sp.mediaItemCount == 0) return
         val ids = items().map { it.mediaId }
+        if (ids.any(::isFromTv)) return               // the TV is showing something else: keep the last list of music
         val signature = listOf(ids, sp.shuffleModeEnabled, sp.repeatMode, store.queue.value).hashCode()
         val index = sp.currentMediaItemIndex.coerceAtLeast(0)
         if (signature == savedSignature) {
@@ -494,12 +528,34 @@ class MusicPlaybackService : MediaLibraryService() {
         sp.repeatMode = saved.repeat.toPlayer()
         sp.shuffleModeEnabled = saved.shuffle
         store.setQueue(saved.queue)
-        sp.prepare()                                  // pronto, mas sem tocar
+        // Preparing it brings up the media card. With nothing played yet that was a card for a song
+        // nobody asked for, on opening the app or closing a video; Play prepares it by itself.
+        if (store.live) sp.prepare()
     }
 
     // ---------------------------------------------------------------- sessão
 
     private inner class SessionCallback : MediaLibrarySession.Callback {
+
+        /**
+         * Android asks whether it may offer the last music after its card is gone. It must not:
+         * that is one more card, there also when a video is open, and a card that [MediaCard] puts
+         * back would inherit its hidden state. Media3 answers the phone's interface with the
+         * commands of its own notification controller, so the library is taken out of those.
+         */
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            if (session.isMediaNotificationController(controller)) {
+                val all = MediaSession.ConnectionResult.AcceptedResultBuilder(session).build().availableSessionCommands
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(
+                        all.buildUpon().remove(SessionCommand(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT)).build()
+                    )
+                    .build()
+            }
+            val offersLast = controller.packageName == "com.android.systemui" &&
+                controller.connectionHints.getBoolean(android.service.media.MediaBrowserService.BrowserRoot.EXTRA_RECENT)
+            return if (offersLast) MediaSession.ConnectionResult.reject() else super.onConnect(session, controller)
+        }
 
         override fun onAddMediaItems(
             mediaSession: MediaSession,

@@ -263,6 +263,7 @@ fun MediaPlayer(
             if (event == Lifecycle.Event.ON_STOP && !backgroundAllowed) {
                 player?.pause()
             }
+            if (event == Lifecycle.Event.ON_START) VideoSessionService.wake(context)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }

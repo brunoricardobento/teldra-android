@@ -25,6 +25,8 @@ import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.drdisagree.teledrive.R
+import com.drdisagree.teledrive.core.media.LockWatch
+import com.drdisagree.teledrive.core.media.MediaCard
 import com.drdisagree.teledrive.presentation.MainActivity
 
 /**
@@ -68,6 +70,9 @@ class CastKeepAliveService : Service() {
     private var title = ""
     private var length = -1L
     private var playing: Boolean? = null
+    private val lock = LockWatch(this, ::renew)
+    private var id = NOTIFICATION
+    private var started = false
     private val clock = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() { com.drdisagree.teledrive.core.cast.CastVideo.tick(); refresh(); clock.postDelayed(this, 1_000) }
@@ -91,7 +96,26 @@ class CastKeepAliveService : Service() {
             isActive = true
         }
         session = media
+        lock.start()
         clock.post(tick)
+    }
+
+    private fun show() {
+        ServiceCompat.startForeground(
+            this, id, notification(),
+            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+        )
+        started = true
+    }
+
+    /** The card moves to its other number, which Android takes for one it has not seen (see [LockWatch]). */
+    private fun renew() {
+        if (!started) return
+        val old = id
+        id = if (old == NOTIFICATION) NOTIFICATION + 1 else NOTIFICATION
+        runCatching { show() }
+        getSystemService(NotificationManager::class.java).cancel(old)
+        MediaCard.note("casting card renewed")
     }
 
     private fun toggle() { CastRemote.togglePlay(); clock.postDelayed({ refresh() }, 300) }
@@ -136,7 +160,7 @@ class CastKeepAliveService : Service() {
                 .setState(if (now.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, now.positionMs, if (now.playing) 1f else 0f)
                 .build()
         )
-        if (changed) getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        if (changed) getSystemService(NotificationManager::class.java).notify(id, notification())
     }
 
     /** With a remote volume the phone's keys change the TV, also with the screen locked. */
@@ -205,10 +229,7 @@ class CastKeepAliveService : Service() {
         intent?.action?.let { command(it); return START_NOT_STICKY }
         val next = intent?.getStringExtra(EXTRA_DEVICE).orEmpty()
         if (next != device) { device = next; length = -1L }
-        ServiceCompat.startForeground(
-            this, NOTIFICATION, notification(),
-            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
-        )
+        show()
         if (wake == null) {
             wake = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "teldra:transmitir")
@@ -229,6 +250,7 @@ class CastKeepAliveService : Service() {
     }
 
     override fun onDestroy() {
+        lock.stop()
         clock.removeCallbacksAndMessages(null)
         if (session === media) session = null
         runCatching { media?.release() }
@@ -248,6 +270,7 @@ class CastKeepAliveService : Service() {
         private const val ACTION_TOGGLE = "tocar"
         private const val ACTION_BACK = "recuar"
         private const val ACTION_FORWARD = "avancar"
+        /** This one and the next. */
         private const val NOTIFICATION = 51
         private const val STEP_MS = 10_000L
 
