@@ -1,8 +1,8 @@
 name: APK
 
-# Compila o APK do Teldra para Android em cada envio para o main (ou à mão,
-# em Actions > APK > Run workflow). Só Android: os trabalhos de Windows, Linux
-# e macOS do TeleDrive original foram retirados para não gastar minutos.
+# A push to main tests and builds the APK, and keeps it in a draft only the owner sees. It never publishes.
+# By hand (Actions > APK > Run workflow): builds and publishes, as a test (pre-release) or as the normal version.
+# Android only. Keep this file's name: the versionCode comes from its run number (see release-plan.sh).
 
 on:
   push:
@@ -13,21 +13,66 @@ on:
       - NOTICE
       - website/**
   workflow_dispatch:
+    inputs:
+      tipo:
+        description: "O que fazer"
+        type: choice
+        required: true
+        default: teste
+        options:
+          - teste
+          - normal
+          - só compilar
+          - só VirusTotal
+          - emulador
+      versao:
+        description: "Versão a publicar, por exemplo 3.17.0 (nos testes, o -beta1, -beta2… é automático). Em «só VirusTotal», uma já publicada"
+        type: string
+        default: ""
+      aceitar_alarmes:
+        description: "Publicar mesmo com alarmes do VirusTotal (só depois de os veres)"
+        type: boolean
+        default: false
 
+# A newer push replaces the one that is building, but nothing ever interrupts a publication.
 concurrency:
-  group: apk-${{ github.ref }}
-  cancel-in-progress: true
+  group: apk-${{ github.event_name == 'push' && github.ref || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   android:
     name: Android
+    if: github.event_name == 'push' || (inputs.tipo != 'emulador' && inputs.tipo != 'só VirusTotal')
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       contents: write          # para publicar o APK como release
-    env:
-      TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Check the version
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ inputs.tipo == 'teste' && 'test' || inputs.tipo == 'normal' && 'release' || 'build' }}
+          VERSION: ${{ inputs.versao }}
+        run: .github/scripts/release-plan.sh
+
+      # Without the keys nothing is published, and it is better to know it before the build.
+      - name: Check that the keys are there
+        env:
+          TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TELDRA_KEY_ALIAS }}
+          VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          KIND: ${{ steps.plan.outputs.kind }}
+        run: |
+          for v in TELDRA_KS KEYSTORE_PASSWORD KEY_ALIAS; do
+            [ -n "${!v}" ] || { echo "::error::Faltam os Secrets da chave de assinatura"; exit 1; }
+          done
+          if [ "$KIND" = release ] && [ -z "$VT_KEY" ]; then
+            echo "::error::Falta o segredo VIRUSTOTAL_API_KEY, obrigatório na publicação normal"; exit 1
+          fi
 
       - uses: actions/setup-java@v6
         with:
@@ -51,15 +96,18 @@ jobs:
       # TELDRA_KEY_ALIAS). É o mesmo que se testa e o que se publica (16/12, decisão do Bruno).
       - name: Compilar o APK (chave própria)
         env:
+          TELDRA_KS: ${{ secrets.TELDRA_KEYSTORE_BASE64 }}
           KEYSTORE_FILE: ${{ runner.temp }}/teldra-release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.TELDRA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+          NAME: ${{ steps.plan.outputs.name }}
+          CODE: ${{ steps.plan.outputs.code }}
         run: |
-          test -n "$TELDRA_KS" || { echo "Faltam os Secrets da chave de assinatura"; exit 1; }
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
           echo "$TELDRA_KS" | base64 -d > "$KEYSTORE_FILE"
-          ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
-          rm -f "$KEYSTORE_FILE"
+          ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a \
+            -PandroidVersionName="$NAME" -PandroidVersionCode="$CODE"
           cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" Teldra-Android.apk
 
       # libVLC finds these classes by name from native code: if R8 strips or renames one,
@@ -77,31 +125,82 @@ jobs:
           done
           exit $missing
 
-      # Release em RASCUNHO (não pública): só o dono do repositório a vê e descarrega.
-      # O APK público vai à mão para as releases vX.Y.Z do Teldra e deste repositório.
-      # Fica só o rascunho mais recente.
-      - name: Guardar o APK num rascunho de release
+      - name: Check the signature and the version of the APK
+        env:
+          NAME: ${{ steps.plan.outputs.name }}
+          CODE: ${{ steps.plan.outputs.code }}
+        run: .github/scripts/check-apk.sh Teldra-Android.apk "$NAME" "$CODE"
+
+      # Draft (not public): only the owner of the repository sees it and downloads it.
+      # Only the newest draft of main is kept. Published releases are never touched.
+      - name: Keep the APK in a draft
+        if: steps.plan.outputs.kind == 'build'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="apk-${{ github.run_number }}"
-          MSG="$(git log -1 --format=%s ${{ github.sha }})"
-          gh release create "$TAG" Teldra-Android.apk --draft --target "${{ github.sha }}" \
-            --title "Teldra Android — compilação ${{ github.run_number }}" \
+          TAG="apk-$GITHUB_RUN_NUMBER"
+          MSG="$(git log -1 --format=%s)"
+          gh release create "$TAG" Teldra-Android.apk --draft --target "$GITHUB_SHA" \
+            --title "Teldra Android — compilação $GITHUB_RUN_NUMBER" \
             --notes "Compilação interna (rascunho). Commit ${GITHUB_SHA::7}: ${MSG}"
-          # Só fica o rascunho desta compilação: apaga os rascunhos apk-* antigos (por id,
-          # porque os rascunhos não têm tag). As releases publicadas nunca são tocadas.
-          gh api "repos/${{ github.repository }}/releases?per_page=100" \
-            --jq ".[] | select(.draft and (.tag_name | startswith(\"apk-\")) and .tag_name != \"$TAG\") | .id" | \
-            while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/releases/$id" || true; done
+          [ "$GITHUB_REF" = refs/heads/main ] || exit 0
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.draft and (.tag_name | test(\"^apk-[0-9]+$\")) and .tag_name != \"$TAG\") | .id" | \
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true; done
+
+      - name: VirusTotal
+        if: steps.plan.outputs.kind != 'build'
+        env:
+          VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          KIND: ${{ steps.plan.outputs.kind }}
+          ACCEPT_ALERTS: ${{ inputs.aceitar_alarmes }}
+        run: .github/scripts/virustotal.sh Teldra-Android.apk
+
+      # Last step on purpose: whatever fails before this leaves the published version as it is.
+      - name: Publish
+        if: steps.plan.outputs.kind != 'build'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ steps.plan.outputs.kind }}
+          NAME: ${{ steps.plan.outputs.name }}
+          CODE: ${{ steps.plan.outputs.code }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: .github/scripts/publish-apk.sh Teldra-Android.apk
+
+  # Scans an APK that is already published. Builds nothing and publishes nothing.
+  virustotal:
+    name: VirusTotal
+    if: github.event_name == 'workflow_dispatch' && inputs.tipo == 'só VirusTotal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.versao }}
+        run: |
+          VERSION="${VERSION#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta[0-9]+)?$ ]] || { echo "::error::Escreve uma versão já publicada, por exemplo 3.17.0-beta1."; exit 1; }
+          gh release download "v$VERSION" --pattern Teldra-Android.apk
+
+      - name: VirusTotal
+        env:
+          VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          KIND: release
+          ACCEPT_ALERTS: ${{ inputs.aceitar_alarmes }}
+        run: .github/scripts/virustotal.sh Teldra-Android.apk
 
   # Emulador Android (sem conta do Telegram): instala a app, toca músicas de
   # teste pelo leitor real e guarda capturas de ecrã no artefacto «Teldra-emulador».
   emulador:
     name: Emulador
-    # Só à mão (Actions > APK > Run workflow): corria em cada envio, gastava ~11 min e o único teste
+    # Só à mão (Actions > APK > Run workflow > emulador): corria em cada envio, gastava ~11 min e o único teste
     # (leitor de música) falhava desde 13/12 sem ninguém precisar dele (15/12).
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.tipo == 'emulador'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
