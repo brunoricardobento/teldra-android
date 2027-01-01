@@ -16,8 +16,9 @@ android {
         applicationId = "io.github.brunoricardobento.teldra"
         minSdk = 26
         targetSdk = 37
-        versionCode = libs.versions.appVersionCode.get().toInt()
-        versionName = libs.versions.appVersion.get()
+        // GitHub Actions passes these two. Not through the catalog: the desktop module rejects names like 3.17.0-beta1.
+        versionCode = (providers.gradleProperty("androidVersionCode").orNull ?: libs.versions.appVersionCode.get()).toInt()
+        versionName = providers.gradleProperty("androidVersionName").orNull ?: libs.versions.appVersion.get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

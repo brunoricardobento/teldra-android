@@ -73,14 +73,6 @@ jobs:
             echo "::error::Falta o segredo VIRUSTOTAL_API_KEY, obrigatório na publicação normal"; exit 1
           fi
 
-      - name: Set the version
-        env:
-          NAME: ${{ steps.plan.outputs.name }}
-          CODE: ${{ steps.plan.outputs.code }}
-        run: |
-          sed -i "s/^appVersion = .*/appVersion = \"$NAME\"/; s/^appVersionCode = .*/appVersionCode = \"$CODE\"/" gradle/libs.versions.toml
-          grep -E '^appVersion' gradle/libs.versions.toml
-
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -108,10 +100,13 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.TELDRA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.TELDRA_KEYSTORE_PASSWORD }}
+          NAME: ${{ steps.plan.outputs.name }}
+          CODE: ${{ steps.plan.outputs.code }}
         run: |
           trap 'rm -f "$KEYSTORE_FILE"' EXIT
           echo "$TELDRA_KS" | base64 -d > "$KEYSTORE_FILE"
-          ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a
+          ./gradlew :android:assembleRelease -PwithFfmpegDecoder -PsplitAbis=false -Pabi=arm64-v8a \
+            -PandroidVersionName="$NAME" -PandroidVersionCode="$CODE"
           cp "$(ls android/build/outputs/apk/release/*-release.apk | head -1)" Teldra-Android.apk
 
       # libVLC finds these classes by name from native code: if R8 strips or renames one,
